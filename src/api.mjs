@@ -1,21 +1,26 @@
-const root = "/demo";
-export const apiMode = import.meta.env.VITE_DEMO_MODE === "api";
-async function request(path, init = {}) {
-  const response = await fetch(root + path, {
-    ...init,
-    credentials: "same-origin",
-    headers: { Accept: "application/json", ...init.headers },
-  });
-  if (!response.ok) throw new Error("The demo service returned HTTP " + response.status + ".");
-  return response.json();
+export const traceStorageKey = "relay-supply-request-log-v1";
+const routes = {
+  catalog: ["GET", "/demo/read/items", "iis-read", "win-iis-read-od"],
+  order: ["POST", "/demo/write/orders", "iis-write", "win-iis-write-od"],
+  restock: ["POST", "/demo/write/stock-adjustments", "iis-write", "win-iis-write-od"],
+};
+
+export function describeRequest(action, origin, timestamp = new Date().toISOString()) {
+  const route = routes[action];
+  if (!route) throw new Error("Unknown demo route: " + action);
+  const [method, path, service, nodePool] = route;
+  return { timestamp, mode: "simulated", method, path, url: new URL(path, origin).href,
+    gateway: "public-https", intendedService: service, intendedNodePool: nodePool, sent: false };
 }
-function mutate(path, body) {
-  return request(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
-    body: JSON.stringify(body),
-  });
+
+export function recordRequest(action, browser = window, logger = console) {
+  const trace = describeRequest(action, browser.location.origin);
+  try {
+    const saved = JSON.parse(browser.localStorage.getItem(traceStorageKey) || "[]");
+    const previous = Array.isArray(saved) ? saved : [];
+    browser.localStorage.setItem(traceStorageKey, JSON.stringify([...previous, trace].slice(-100)));
+  } catch { /* Storage can be unavailable; the console trace still works. */ }
+  logger.info("[Relay trace] SIMULATED " + trace.method + " " + trace.path
+    + " -> " + trace.intendedService + " / " + trace.intendedNodePool, trace);
+  return trace;
 }
-export const readItems = () => request("/read/items");
-export const sendOrder = (id) => mutate("/write/orders", { itemId: id, quantity: 1 });
-export const sendRestock = (id) => mutate("/write/stock-adjustments", { itemId: id, delta: 5 });

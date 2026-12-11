@@ -12,6 +12,8 @@ npm run dev
 
 Use Node 24 (Node 22.12 or newer works). `npm run build` produces `dist/`, ready to copy to the root of an IIS website. `Dockerfile.windows` is the proposed image assembly step on a compatible Windows runner; the Windows image and GKE deployment are not part of this PR.
 
-## Optional API mode
+## Inspect the simulated requests
 
-`VITE_DEMO_MODE=api npm run build` switches to same-origin API calls and never falls back to browser-local writes. It expects `GET /demo/read/items` with `{items: [...]}` using the catalog fields in `src/model.mjs`, and `POST /demo/write/orders` / `POST /demo/write/stock-adjustments` with the requested item and quantity/delta. Both write calls expect the committed `{stock: n}`. The write calls send an `Idempotency-Key`. The lab gateway and APIs must enforce authentication, read/write routing and retailer authorization; the client toggle is not a security boundary. No backend is included here.
+In the browser console, filter for `[Relay trace]`. Opening the catalog or retailer view logs `GET /demo/read/items` routed to `iis-read` / `win-iis-read-od`. Confirming an order logs `POST /demo/write/orders`; restocking logs `POST /demo/write/stock-adjustments`. Both mutations show `iis-write` / `win-iis-write-od`. The log shows the URL, intended public Gateway path, Service, and node pool. These are design targets, not observed infrastructure.
+
+The demo does not send these API requests. Inventory and the latest 100 request traces live in browser local storage; the trace key is `relay-supply-request-log-v1`. No credentials, headers, or request bodies are logged. There is no backend or IIS/GKE dependency when running on GitHub Pages.

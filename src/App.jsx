@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { items, categories, filterItems, order, restock } from "./model.mjs";
-import { apiMode, readItems, sendOrder, sendRestock } from "./api.mjs";
+import { recordRequest } from "./api.mjs";
 import "./style.css";
 
 const formatPrice = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -25,41 +25,27 @@ function Art({ name }) {
   return <svg className="product-art" viewBox="0 0 180 144" aria-hidden="true" focusable="false"><circle cx="90" cy="72" r="57" className="orbit"/><g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">{shapes[name]}</g></svg>;
 }
 function App() {
-  const [catalog, setCatalog] = useState(() => apiMode ? [] : demoItems());
+  const [catalog, setCatalog] = useState(demoItems);
   const [view, setView] = useState("shop");
   const [keyword, setKeyword] = useState("");
   const [category, setCategory] = useState("All");
   const [pick, setPick] = useState(null);
-  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(apiMode);
   const selected = catalog.find((item) => item.id === pick);
   const visible = filterItems(catalog, keyword, category);
-  useEffect(() => {
-    if (!apiMode) return undefined;
-    let active = true;
-    readItems().then((data) => { if (active) setCatalog(data.items); })
-      .catch((err) => { if (active) setError(err.message); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
-  useEffect(() => { if (!apiMode) saveStock(catalog); }, [catalog]);
+  useEffect(() => { recordRequest("catalog"); }, [view]);
+  useEffect(() => { saveStock(catalog); }, [catalog]);
 
   function go(page) { setView(page); setPick(null); setNotice(""); setError(""); }
-  async function handle(item, action) {
-    if (busy) return;
-    setBusy(true); setError(""); setNotice("");
+  function handle(item, action) {
+    setError(""); setNotice("");
+    recordRequest(action);
     try {
-      if (apiMode) {
-        const data = await (action === "order" ? sendOrder(item.id) : sendRestock(item.id));
-        if (!Number.isSafeInteger(data.stock) || data.stock < 0) throw new Error("Write succeeded, but returned no valid stock. Refresh before retrying.");
-        setCatalog((list) => list.map((entry) => entry.id === item.id ? { ...entry, stock: data.stock } : entry));
-      } else setCatalog(action === "order" ? order(catalog, item.id) : restock(catalog, item.id));
+      setCatalog(action === "order" ? order(catalog, item.id) : restock(catalog, item.id));
       setPick(null);
       setNotice(action === "order" ? "Mock order placed for " + item.name + ". No payment was taken." : "Added five units to " + item.name + ".");
     } catch (err) { setError(err.message); }
-    finally { setBusy(false); }
   }
 
   return <>
@@ -71,11 +57,11 @@ function App() {
       <section className="hero"><div><p className="eyebrow">{view === "shop" ? "01 / Storefront" : "02 / Retailer console"}</p>
         <h1>{view === "shop" ? "Good gear. Easy orders." : "View and adjust stock."}</h1>
         <p>{view === "shop" ? "Browse three useful devices and place a mock order." : "See the same inventory as the storefront and add test stock."}</p></div>
-        <div className="stamp"><span aria-hidden="true"></span>{apiMode ? "Connected demo" : "Local demo"}</div>
+        <div className="stamp"><span aria-hidden="true"></span>Local demo</div>
       </section>
       <div role="status" aria-live="polite" className="feedback">{notice}</div>
       {error && <p role="alert" className="error">{error}</p>}
-      {loading ? <p role="status">Loading devices...</p> : view === "shop" ?
+      {view === "shop" ?
         <section aria-labelledby="catalog">
           <div className="toolbar"><h2 id="catalog">Device catalog</h2><label>Search devices<input type="search" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Headphones, hub..."/></label></div>
           <div className="chips" aria-label="Device categories">{categories.map((c) => <button type="button" key={c} aria-pressed={category === c} onClick={() => setCategory(c)}>{c}</button>)}</div>
@@ -84,14 +70,14 @@ function App() {
             <div className={"visual " + item.tone}><Art name={item.art}/></div>
             <div className="card-body"><div className="card-top"><span>{item.category}</span><span>{item.stock > 0 ? item.stock + " in stock" : "Out of stock"}</span></div>
               <h3>{item.name}</h3><p>{item.blurb}</p><div className="card-bottom"><strong>{formatPrice.format(item.price)}</strong>
-              <button type="button" disabled={item.stock <= 0 || busy} onClick={() => { setPick(item.id); setNotice(""); setError(""); }} aria-label={"Order " + item.name}>Order</button></div>
+              <button type="button" disabled={item.stock <= 0} onClick={() => { setPick(item.id); setNotice(""); setError(""); }} aria-label={"Order " + item.name}>Order</button></div>
               {selected?.id === item.id && <div className="confirm"><span>Place this mock order?</span><div>
-                <button type="button" disabled={busy} onClick={() => handle(item, "order")}>Confirm order</button>
-                <button className="secondary" type="button" disabled={busy} onClick={() => setPick(null)}>Cancel</button></div></div>}
+                <button type="button" onClick={() => handle(item, "order")}>Confirm order</button>
+                <button className="secondary" type="button" onClick={() => setPick(null)}>Cancel</button></div></div>}
             </div></article>)}</div>
         </section> : <section aria-labelledby="inventory"><h2 id="inventory">Device inventory</h2><ul className="stock">{catalog.map((item) =>
             <li key={item.id}><div><strong>{item.name}</strong><span>{item.stock} in stock</span></div>
-              <button type="button" disabled={busy} aria-label={"Restock " + item.name} onClick={() => handle(item, "restock")}>Add 5 units</button></li>)}</ul></section>}
+              <button type="button" aria-label={"Restock " + item.name} onClick={() => handle(item, "restock")}>Add 5 units</button></li>)}</ul></section>}
     </main>
     <footer className="wrap"><b>Relay Supply</b><span>Fictional storefront. Test inventory only.</span></footer>
   </>;
