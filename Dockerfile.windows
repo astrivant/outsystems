@@ -1,0 +1,4 @@
+# Build dist/ with npm ci && npm run build on Node first.
+# Pin the exact approved MCR image and match the Windows host build before GKE deployment.
+FROM mcr.microsoft.com/windows/servercore/iis:windowsservercore-ltsc2022
+COPY dist/ C:/inetpub/wwwroot/
