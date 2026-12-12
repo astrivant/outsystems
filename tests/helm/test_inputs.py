@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -43,7 +44,7 @@ def test_hpa_schema_properties(tmp_path: Path) -> None:
     # The single-chart path executor takes its baseline from values.yaml; custom --values selects recursive discovery.
     run_tool(
         [
-            "hypothesis-helm",
+            str(Path(sys.executable).with_name("hypothesis-helm")),
             "test",
             str(chart),
             "--paths",
