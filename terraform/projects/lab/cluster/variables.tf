@@ -147,3 +147,13 @@ variable "generator_enabled" {
   type        = bool
   default     = false
 }
+
+variable "network_tag_prefix" {
+  description = "Foundation-delivered logical prefix binding role nodes to shared firewall rules."
+  type        = string
+  default     = "outsystems"
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,42}$", var.network_tag_prefix))
+    error_message = "Supply a lowercase logical network tag prefix with at most 43 characters."
+  }
+}

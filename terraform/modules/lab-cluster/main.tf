@@ -129,7 +129,10 @@ resource "google_container_node_pool" "role" {
       "lab.astrivant.com/class"    = each.value.class
       "lab.astrivant.com/capacity" = each.value.spot ? "spot" : "on-demand"
     }
-    tags = [each.value.class == "load" ? "outsystems-generator" : "outsystems-backend"]
+    tags = [
+      "${var.network_tag_prefix}-${each.value.class}",
+      "${var.network_tag_prefix}-${each.value.class == "load" ? "generator" : "backend"}",
+    ]
     dynamic "taint" {
       for_each = each.value.class == "default" ? [] : [each.value.class]
       content {

@@ -1,0 +1,65 @@
+# Controller phase after the separately owned CRDs are Established.
+workloads:
+  enabled: false
+keda:
+  enabled: true
+  crds:
+    install: false
+  nodeSelector:
+    lab.astrivant.com/class: core
+  tolerations:
+  - key: lab.astrivant.com/class
+    operator: Equal
+    value: core
+    effect: NoSchedule
+  operator:
+    replicaCount: 2
+  metricsServer:
+    replicaCount: 2
+  webhooks:
+    replicaCount: 2
+external-secrets:
+  enabled: true
+  installCRDs: false
+  replicaCount: 2
+  leaderElect: true
+  nodeSelector:
+    kubernetes.io/os: linux
+    lab.astrivant.com/class: core
+  tolerations:
+  - key: lab.astrivant.com/class
+    operator: Equal
+    value: core
+    effect: NoSchedule
+  webhook:
+    replicaCount: 2
+    nodeSelector:
+      kubernetes.io/os: linux
+      lab.astrivant.com/class: core
+    tolerations:
+    - key: lab.astrivant.com/class
+      operator: Equal
+      value: core
+      effect: NoSchedule
+  certController:
+    replicaCount: 2
+    nodeSelector:
+      kubernetes.io/os: linux
+      lab.astrivant.com/class: core
+    tolerations:
+    - key: lab.astrivant.com/class
+      operator: Equal
+      value: core
+      effect: NoSchedule
+sealed-secrets:
+  enabled: true
+  nodeSelector:
+    kubernetes.io/os: linux
+    lab.astrivant.com/class: core
+  tolerations:
+  - key: lab.astrivant.com/class
+    operator: Equal
+    value: core
+    effect: NoSchedule
+kube-prometheus-stack:
+  enabled: false

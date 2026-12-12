@@ -456,7 +456,7 @@
               "default": false
             }
           },
-          "additionalProperties": false,
+          "additionalProperties": true,
           "default": {
             "install": false
           }
@@ -502,7 +502,7 @@
               "default": 2
             }
           },
-          "additionalProperties": false,
+          "additionalProperties": true,
           "default": {
             "replicaCount": 2
           }
@@ -516,7 +516,7 @@
               "default": 2
             }
           },
-          "additionalProperties": false,
+          "additionalProperties": true,
           "default": {
             "replicaCount": 2
           }
@@ -567,7 +567,7 @@
               "default": false
             }
           },
-          "additionalProperties": false,
+          "additionalProperties": true,
           "default": {
             "enabled": false
           }

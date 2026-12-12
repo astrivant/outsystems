@@ -1,8 +1,16 @@
 output "cluster_name" {
-  description = "Workload-owned cluster name for the platform phase."
+  description = "Created cluster identity for the separately admitted platform phase."
   value       = module.cluster.cluster_name
+  sensitive   = true
 }
+
+output "endpoint" {
+  description = "IAM-authenticated DNS control-plane endpoint with IP endpoints disabled."
+  value       = module.cluster.endpoint
+  sensitive   = true
+}
+
 output "pool_contract" {
-  description = "Independent reader, writer and application pool limits."
+  description = "Non-sensitive independent role capacities for plan review."
   value       = module.cluster.pool_contract
 }

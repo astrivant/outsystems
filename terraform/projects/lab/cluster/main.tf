@@ -22,4 +22,5 @@ module "cluster" {
   generator_network     = var.generator_network
   labels                = var.labels
   generator_enabled     = var.generator_enabled
+  network_tag_prefix    = var.network_tag_prefix
 }

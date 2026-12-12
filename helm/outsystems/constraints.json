@@ -55,16 +55,34 @@
       }
     },
     "keda": {
-      "additionalProperties": true
+      "additionalProperties": true,
+      "properties": {
+        "crds": {
+          "additionalProperties": true
+        }
+      }
     },
     "external-secrets": {
-      "additionalProperties": true
+      "additionalProperties": true,
+      "properties": {
+        "webhook": {
+          "additionalProperties": true
+        },
+        "certController": {
+          "additionalProperties": true
+        }
+      }
     },
     "sealed-secrets": {
       "additionalProperties": true
     },
     "kube-prometheus-stack": {
-      "additionalProperties": true
+      "additionalProperties": true,
+      "properties": {
+        "crds": {
+          "additionalProperties": true
+        }
+      }
     },
     "network": {
       "properties": {

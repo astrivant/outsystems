@@ -83,3 +83,18 @@ run "default_floor_is_protected" {
   }
   expect_failures = [google_container_cluster.lab]
 }
+
+run "role_tags_bind_the_foundation_gateway" {
+  command = plan
+  variables {
+    network_tag_prefix = "synthetic"
+  }
+  assert {
+    condition = (
+      toset(google_container_node_pool.role["win-iis-read-od"].node_config[0].tags) == toset(["synthetic-iis-read", "synthetic-backend"])
+      && toset(google_container_node_pool.role["win-iis-write-od"].node_config[0].tags) == toset(["synthetic-iis-write", "synthetic-backend"])
+      && !contains(google_container_node_pool.role["linux-sql-write-od"].node_config[0].tags, "synthetic-iis-read")
+    )
+    error_message = "The Gateway targets only IIS role nodes while cluster transport uses the shared backend tag."
+  }
+}

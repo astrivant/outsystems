@@ -9,7 +9,7 @@ output "cluster_name" {
 }
 
 output "endpoint" {
-  description = "Private control-plane endpoint, supplied to an authorized platform runner."
-  value       = var.enabled ? google_container_cluster.lab[0].endpoint : null
+  description = "IAM-authenticated DNS endpoint, supplied to the separate platform phase."
+  value       = var.enabled ? google_container_cluster.lab[0].control_plane_endpoints_config[0].dns_endpoint_config[0].endpoint : null
   sensitive   = true
 }

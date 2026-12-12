@@ -120,3 +120,33 @@ def test_generator_has_no_private_backend_or_control_plane_egress() -> None:
     sql = next(item for item in policies if item["metadata"]["name"] == "sql-clients")
     assert sql["metadata"]["namespace"] == "sql-data"
     assert sql["spec"]["ingress"][0]["ports"] == [{"protocol": "TCP", "port": 1433}]
+
+
+def test_controller_profile_preserves_the_dedicated_core_class() -> None:
+    """
+    Render the exact locked upstream controllers and inspect their effective scheduling.
+
+    Returns:
+        None: Every controller Deployment stays on Linux core capacity with explicit toleration.
+    """
+    result = subprocess.check_output(
+        [
+            "helm",
+            "template",
+            "controllers",
+            str(ROOT / "helm/outsystems"),
+            "--namespace",
+            "platform-system",
+            "--values",
+            str(ROOT / "helm/outsystems/references/values-controllers.yaml"),
+        ],
+        text=True,
+    )
+    resources = [item for item in yaml.safe_load_all(result) if item]
+    assert all(item["kind"] != "CustomResourceDefinition" for item in resources)
+    deployments = [item for item in resources if item["kind"] == "Deployment"]
+    assert len(deployments) == 7
+    for item in deployments:
+        spec = item["spec"]["template"]["spec"]
+        assert spec["nodeSelector"] == {"kubernetes.io/os": "linux", "lab.astrivant.com/class": "core"}
+        assert {"key": "lab.astrivant.com/class", "operator": "Equal", "value": "core", "effect": "NoSchedule"} in spec["tolerations"]
