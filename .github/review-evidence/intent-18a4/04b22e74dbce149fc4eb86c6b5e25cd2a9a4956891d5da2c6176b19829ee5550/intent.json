@@ -1,0 +1,1340 @@
+{
+  "inputs": {
+    "renderer/image_provenance/__init__.py": "4f6fbee00f2aaec7b9603b4501711ecad6481df8dea44c2061e59c80aef7fdd6",
+    "renderer/image_provenance/cli.py": "8bf7fd1726fc851d2b1c2f52b262886a7065b39cbe2934a77cc813119a447fc6",
+    "renderer/image_provenance/core.py": "19d15d127c0b30fff8d3c3ff19763375a0acbad3c3145b535d42af742e4e5e3f",
+    "renderer/pr_files/__init__.py": "8ba23c3c18fb2390baa4b588062636cc4c347be53500b388084edc94b81df1e0",
+    "renderer/pr_files/cli.py": "c12da118d495408b93c63c68d0618819228e642ee182781584a42fb10ca8def8",
+    "renderer/pr_files/complete.py": "06ce1d778ead4a9b5d01e841a402f1a5a3bd96d1e54a5019701c3a5b42c7e229",
+    "renderer/pr_files/descriptions.py": "38f75acbd8a930cc9bdb82a6ba1537dc1bb77550a998924216262dec8dc8636d",
+    "renderer/pr_files/grouping.py": "f32cc09ecbca42a26a978c7e2dfa8aa36353cc2c0ae4c43a03faaaf51f9fc750",
+    "renderer/pr_files/models.py": "1543595d1fac65d569f225d02714c5ab13231753181ade47622a3fb515c97b5d",
+    "renderer/pr_files/plotting.py": "abf126ccde82612feaa305b5d05d6144e66c0b345dc1aecf5dc6626f1b11931a",
+    "renderer/pr_intent/__init__.py": "0cc1ccc65f5e7f158bb61bbb067e64990a4e45763ce03e4747fe04200a09adfc",
+    "renderer/pr_intent/cli.py": "38d15c347145e3d3af18553fec00555fb4f05f63bd8bf0e6409c581c6da7ce80",
+    "renderer/pr_intent/client.py": "ee8132f0c830e4514610cc1769c25eba126f02083f6aeb5ae6fefdde37ea8e67",
+    "renderer/pr_intent/graph.py": "487f8897e19e1cfc4b6ed9c0041746fc3c7170573bc732c296b03572270dd586",
+    "renderer/pr_intent/plotting.py": "38591921ebcc5d8a29a2e5b18c62404e283964498ed16b8924632626bad231f6",
+    "renderer/pr_intent/source.py": "9f91202a3047b8c8ae17822dc9f4cd5ed10f392b64d87d03894437eb1928bb9a",
+    "renderer/pr_language.py": "432083a1b472452a34dbc2495d4a459028bb1bdf67d4073859eb97523a543a9d",
+    "renderer/pr_presentation.py": "e1502b1ceea631fe8f631e65b55655a4d14613fd8eb2a885b1df44edc0f8982f",
+    "renderer/resources/fonts/EBGaramond-Regular.otf": "d3e1471a4a0f836716bad35326d3c0ab5caddb74ae5c1917f99f8225abf43a7d",
+    "renderer/resources/intent-result.schema.json": "19e00a10d5a159220f5035bd378da53110017ece9e6286aeb2438b858f01f9a4",
+    "renderer/review_paths/core.py": "192487505ae783c2a2fc42c38cb121b7b65f187e9f54266febffa67f640e3227",
+    "environment/poetry.lock": "2cd3b89141edfdf8f61a3e50006d806c839dab1ae7060bb408d922c0b8b2b6b1",
+    "data/palette": "df3607dacd40a0c4dbfb4b0053752953f4b40d060401fe4e42a3d842f6a8a15c"
+  },
+  "source": {
+    "target": "e723e0f781d16bb6b475fec3b833033c93a22c2a",
+    "base": "e723e0f781d16bb6b475fec3b833033c93a22c2a",
+    "head": "18a4beac2cb47774d73a3cf96c3f5488ac5c9f2f",
+    "tree": "d8bf76d8e723c5d87100970ca4368d31f132a9cb",
+    "staged": false,
+    "deltas": [
+      {
+        "before": ".dockerignore",
+        "after": ".dockerignore",
+        "added": 12,
+        "deleted": 0
+      },
+      {
+        "before": ".github/CODEOWNERS",
+        "after": ".github/CODEOWNERS",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": ".github/workflows/frontend.yml",
+        "after": ".github/workflows/frontend.yml",
+        "added": 12,
+        "deleted": 98
+      },
+      {
+        "before": ".github/workflows/lab-release.yml",
+        "after": ".github/workflows/lab-release.yml",
+        "added": 129,
+        "deleted": 0
+      },
+      {
+        "before": ".github/workflows/stage-frontend.yml",
+        "after": ".github/workflows/stage-frontend.yml",
+        "added": 107,
+        "deleted": 0
+      },
+      {
+        "before": ".github/workflows/stage-infrastructure.yml",
+        "after": ".github/workflows/stage-infrastructure.yml",
+        "added": 62,
+        "deleted": 0
+      },
+      {
+        "before": ".gitignore",
+        "after": ".gitignore",
+        "added": 21,
+        "deleted": 0
+      },
+      {
+        "before": ".pre-commit-config.yaml",
+        "after": ".pre-commit-config.yaml",
+        "added": 34,
+        "deleted": 0
+      },
+      {
+        "before": "Brewfile",
+        "after": "Brewfile",
+        "added": 7,
+        "deleted": 0
+      },
+      {
+        "before": "Dockerfile.linux",
+        "after": "Dockerfile.linux",
+        "added": 9,
+        "deleted": 1
+      },
+      {
+        "before": "Dockerfile.windows",
+        "after": "Dockerfile.windows",
+        "added": 9,
+        "deleted": 3
+      },
+      {
+        "before": "README.md",
+        "after": "README.md",
+        "added": 84,
+        "deleted": 11
+      },
+      {
+        "before": "SKILL.md",
+        "after": "SKILL.md",
+        "added": 17,
+        "deleted": 0
+      },
+      {
+        "before": "docs/delivery.md",
+        "after": "docs/delivery.md",
+        "added": 62,
+        "deleted": 0
+      },
+      {
+        "before": "e2e/demo.spec.mjs",
+        "after": "e2e/demo.spec.mjs",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/.hypothesis-helm.yaml",
+        "after": "helm/outsystems/.hypothesis-helm.yaml",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/Chart.lock",
+        "after": "helm/outsystems/Chart.lock",
+        "added": 15,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/Chart.yaml",
+        "after": "helm/outsystems/Chart.yaml",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/README.md",
+        "after": "helm/outsystems/README.md",
+        "added": 171,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/constraints.json",
+        "after": "helm/outsystems/constraints.json",
+        "added": 101,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/README.md",
+        "after": "helm/outsystems/references/README.md",
+        "added": 40,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-controllers.yaml",
+        "after": "helm/outsystems/references/values-controllers.yaml",
+        "added": 65,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-property-tests.yaml",
+        "after": "helm/outsystems/references/values-property-tests.yaml",
+        "added": 5,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/_helpers.tpl",
+        "after": "helm/outsystems/templates/_helpers.tpl",
+        "added": 12,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/bootstrap.yaml",
+        "after": "helm/outsystems/templates/bootstrap.yaml",
+        "added": 50,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/gateway.yaml",
+        "after": "helm/outsystems/templates/gateway.yaml",
+        "added": 100,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/iis.yaml",
+        "after": "helm/outsystems/templates/iis.yaml",
+        "added": 124,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/network.yaml",
+        "after": "helm/outsystems/templates/network.yaml",
+        "added": 142,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/secrets.yaml",
+        "after": "helm/outsystems/templates/secrets.yaml",
+        "added": 45,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/sql.yaml",
+        "after": "helm/outsystems/templates/sql.yaml",
+        "added": 88,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/validation.yaml",
+        "after": "helm/outsystems/templates/validation.yaml",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/values.schema.json",
+        "after": "helm/outsystems/values.schema.json",
+        "added": 757,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/values.yaml",
+        "after": "helm/outsystems/values.yaml",
+        "added": 158,
+        "deleted": 0
+      },
+      {
+        "before": "package-lock.json",
+        "after": "package-lock.json",
+        "added": 123,
+        "deleted": 0
+      },
+      {
+        "before": "package.json",
+        "after": "package.json",
+        "added": 4,
+        "deleted": 3
+      },
+      {
+        "before": "poetry.lock",
+        "after": "poetry.lock",
+        "added": 2296,
+        "deleted": 0
+      },
+      {
+        "before": "public/runtime.json",
+        "after": "public/runtime.json",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": "pyproject.toml",
+        "after": "pyproject.toml",
+        "added": 46,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/__init__.py",
+        "after": "scripts/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/check.py",
+        "after": "scripts/check.py",
+        "added": 98,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/ci/Start-WindowsDocker.ps1",
+        "after": "scripts/ci/Start-WindowsDocker.ps1",
+        "added": 39,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/check-chart.mjs",
+        "after": "scripts/documentation/check-chart.mjs",
+        "added": 28,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/update-contents.py",
+        "after": "scripts/documentation/update-contents.py",
+        "added": 166,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/processes.py",
+        "after": "scripts/processes.py",
+        "added": 63,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/refresh-roots.py",
+        "after": "scripts/refresh-roots.py",
+        "added": 44,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/App_Code/RelayHandler.cs",
+        "after": "services/iis/App_Code/RelayHandler.cs",
+        "added": 158,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Initialize.ps1",
+        "after": "services/iis/Initialize.ps1",
+        "added": 50,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Queries/bootstrap.sql",
+        "after": "services/iis/Queries/bootstrap.sql",
+        "added": 12,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Queries/items.sql",
+        "after": "services/iis/Queries/items.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Queries/order.sql",
+        "after": "services/iis/Queries/order.sql",
+        "added": 15,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Queries/ready.sql",
+        "after": "services/iis/Queries/ready.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Queries/schema.sql",
+        "after": "services/iis/Queries/schema.sql",
+        "added": 14,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/README.md",
+        "after": "services/iis/README.md",
+        "added": 30,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Start.ps1",
+        "after": "services/iis/Start.ps1",
+        "added": 27,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/runtime.json",
+        "after": "services/iis/runtime.json",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/web.config",
+        "after": "services/iis/web.config",
+        "added": 20,
+        "deleted": 0
+      },
+      {
+        "before": "services/nginx/default.conf",
+        "after": "services/nginx/default.conf",
+        "added": 9,
+        "deleted": 0
+      },
+      {
+        "before": "src/App.jsx",
+        "after": "src/App.jsx",
+        "added": 34,
+        "deleted": 10
+      },
+      {
+        "before": "src/api.mjs",
+        "after": "src/api.mjs",
+        "added": 36,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/README.md",
+        "after": "terraform/README.md",
+        "added": 28,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/.terraform.lock.hcl",
+        "after": "terraform/modules/lab-cluster/.terraform.lock.hcl",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/files/pools.json",
+        "after": "terraform/modules/lab-cluster/files/pools.json",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/main.tf",
+        "after": "terraform/modules/lab-cluster/main.tf",
+        "added": 165,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/outputs.tf",
+        "after": "terraform/modules/lab-cluster/outputs.tf",
+        "added": 15,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/tests/pools.tftest.hcl",
+        "after": "terraform/modules/lab-cluster/tests/pools.tftest.hcl",
+        "added": 100,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/variables.tf",
+        "after": "terraform/modules/lab-cluster/variables.tf",
+        "added": 158,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/versions.tf",
+        "after": "terraform/modules/lab-cluster/versions.tf",
+        "added": 9,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/.terraform.lock.hcl",
+        "after": "terraform/projects/lab/cluster/.terraform.lock.hcl",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/main.tf",
+        "after": "terraform/projects/lab/cluster/main.tf",
+        "added": 26,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/outputs.tf",
+        "after": "terraform/projects/lab/cluster/outputs.tf",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/provider.tf",
+        "after": "terraform/projects/lab/cluster/provider.tf",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/variables.tf",
+        "after": "terraform/projects/lab/cluster/variables.tf",
+        "added": 159,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/versions.tf",
+        "after": "terraform/projects/lab/cluster/versions.tf",
+        "added": 10,
+        "deleted": 0
+      },
+      {
+        "before": "tests/__init__.py",
+        "after": "tests/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "tests/api.test.mjs",
+        "after": "tests/api.test.mjs",
+        "added": 27,
+        "deleted": 0
+      },
+      {
+        "before": "tests/fixtures/process_leaf.py",
+        "after": "tests/fixtures/process_leaf.py",
+        "added": 29,
+        "deleted": 0
+      },
+      {
+        "before": "tests/fixtures/process_parent.py",
+        "after": "tests/fixtures/process_parent.py",
+        "added": 37,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/test_inputs.py",
+        "after": "tests/helm/test_inputs.py",
+        "added": 152,
+        "deleted": 0
+      },
+      {
+        "before": "tests/test_processes.py",
+        "after": "tests/test_processes.py",
+        "added": 49,
+        "deleted": 0
+      },
+      {
+        "before": "tests/test_workflows.py",
+        "after": "tests/test_workflows.py",
+        "added": 45,
+        "deleted": 0
+      }
+    ],
+    "excluded_root": ".github/review-evidence/"
+  },
+  "view": {
+    "nodes": [
+      {
+        "id": "F1",
+        "label": ".dockerignore",
+        "kind": "file",
+        "status": "changed",
+        "weight": 12.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F2",
+        "label": ".github/CODEOWNERS",
+        "kind": "file",
+        "status": "changed",
+        "weight": 2.0,
+        "group": ".github",
+        "context": false
+      },
+      {
+        "id": "F3",
+        "label": ".github/workflows/frontend.yml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 110.0,
+        "group": ".github/workflows",
+        "context": false
+      },
+      {
+        "id": "F4",
+        "label": ".github/workflows/lab-release.yml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 129.0,
+        "group": ".github/workflows",
+        "context": false
+      },
+      {
+        "id": "F5",
+        "label": ".github/workflows/stage-frontend.yml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 107.0,
+        "group": ".github/workflows",
+        "context": false
+      },
+      {
+        "id": "F6",
+        "label": ".github/workflows/stage-infrastructure.yml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 62.0,
+        "group": ".github/workflows",
+        "context": false
+      },
+      {
+        "id": "F7",
+        "label": ".gitignore",
+        "kind": "file",
+        "status": "changed",
+        "weight": 21.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F8",
+        "label": ".pre-commit-config.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 34.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F9",
+        "label": "Brewfile",
+        "kind": "file",
+        "status": "changed",
+        "weight": 7.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F10",
+        "label": "Dockerfile.linux",
+        "kind": "file",
+        "status": "changed",
+        "weight": 10.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F11",
+        "label": "Dockerfile.windows",
+        "kind": "file",
+        "status": "changed",
+        "weight": 12.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F12",
+        "label": "README.md",
+        "kind": "file",
+        "status": "changed",
+        "weight": 95.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F13",
+        "label": "SKILL.md",
+        "kind": "file",
+        "status": "changed",
+        "weight": 17.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F14",
+        "label": "docs/delivery.md",
+        "kind": "file",
+        "status": "changed",
+        "weight": 62.0,
+        "group": "docs",
+        "context": false
+      },
+      {
+        "id": "F15",
+        "label": "e2e/demo.spec.mjs",
+        "kind": "file",
+        "status": "changed",
+        "weight": 19.0,
+        "group": "e2e",
+        "context": false
+      },
+      {
+        "id": "F16",
+        "label": "helm/outsystems/.hypothesis-helm.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 2.0,
+        "group": "helm/outsystems",
+        "context": false
+      },
+      {
+        "id": "F17",
+        "label": "helm/outsystems/Chart.lock",
+        "kind": "file",
+        "status": "changed",
+        "weight": 15.0,
+        "group": "helm/outsystems",
+        "context": false
+      },
+      {
+        "id": "F18",
+        "label": "helm/outsystems/Chart.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 23.0,
+        "group": "helm/outsystems",
+        "context": false
+      },
+      {
+        "id": "F19",
+        "label": "helm/outsystems/README.md",
+        "kind": "file",
+        "status": "changed",
+        "weight": 171.0,
+        "group": "helm/outsystems",
+        "context": false
+      },
+      {
+        "id": "F20",
+        "label": "helm/outsystems/constraints.json",
+        "kind": "file",
+        "status": "changed",
+        "weight": 101.0,
+        "group": "helm/outsystems",
+        "context": false
+      },
+      {
+        "id": "F21",
+        "label": "helm/outsystems/references/README.md",
+        "kind": "file",
+        "status": "changed",
+        "weight": 40.0,
+        "group": "helm/outsystems/references",
+        "context": false
+      },
+      {
+        "id": "F22",
+        "label": "helm/outsystems/references/values-controllers.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 65.0,
+        "group": "helm/outsystems/references",
+        "context": false
+      },
+      {
+        "id": "F23",
+        "label": "helm/outsystems/references/values-property-tests.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 5.0,
+        "group": "helm/outsystems/references",
+        "context": false
+      },
+      {
+        "id": "F24",
+        "label": "helm/outsystems/templates/_helpers.tpl",
+        "kind": "file",
+        "status": "changed",
+        "weight": 12.0,
+        "group": "helm/outsystems/templates",
+        "context": false
+      },
+      {
+        "id": "F25",
+        "label": "helm/outsystems/templates/bootstrap.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 50.0,
+        "group": "helm/outsystems/templates",
+        "context": false
+      },
+      {
+        "id": "F26",
+        "label": "helm/outsystems/templates/gateway.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 100.0,
+        "group": "helm/outsystems/templates",
+        "context": false
+      },
+      {
+        "id": "F27",
+        "label": "helm/outsystems/templates/iis.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 124.0,
+        "group": "helm/outsystems/templates",
+        "context": false
+      },
+      {
+        "id": "F28",
+        "label": "helm/outsystems/templates/network.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 142.0,
+        "group": "helm/outsystems/templates",
+        "context": false
+      },
+      {
+        "id": "F29",
+        "label": "helm/outsystems/templates/secrets.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 45.0,
+        "group": "helm/outsystems/templates",
+        "context": false
+      },
+      {
+        "id": "F30",
+        "label": "helm/outsystems/templates/sql.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 88.0,
+        "group": "helm/outsystems/templates",
+        "context": false
+      },
+      {
+        "id": "F31",
+        "label": "helm/outsystems/templates/validation.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 16.0,
+        "group": "helm/outsystems/templates",
+        "context": false
+      },
+      {
+        "id": "F32",
+        "label": "helm/outsystems/values.schema.json",
+        "kind": "file",
+        "status": "changed",
+        "weight": 757.0,
+        "group": "helm/outsystems",
+        "context": false
+      },
+      {
+        "id": "F33",
+        "label": "helm/outsystems/values.yaml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 158.0,
+        "group": "helm/outsystems",
+        "context": false
+      },
+      {
+        "id": "F34",
+        "label": "package-lock.json",
+        "kind": "file",
+        "status": "changed",
+        "weight": 123.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F35",
+        "label": "package.json",
+        "kind": "file",
+        "status": "changed",
+        "weight": 7.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F36",
+        "label": "poetry.lock",
+        "kind": "file",
+        "status": "changed",
+        "weight": 2296.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F37",
+        "label": "public/runtime.json",
+        "kind": "file",
+        "status": "changed",
+        "weight": 1.0,
+        "group": "public",
+        "context": false
+      },
+      {
+        "id": "F38",
+        "label": "pyproject.toml",
+        "kind": "file",
+        "status": "changed",
+        "weight": 46.0,
+        "group": ".",
+        "context": false
+      },
+      {
+        "id": "F39",
+        "label": "scripts/__init__.py",
+        "kind": "file",
+        "status": "changed",
+        "weight": 3.0,
+        "group": "scripts",
+        "context": false
+      },
+      {
+        "id": "F40",
+        "label": "scripts/check.py",
+        "kind": "file",
+        "status": "changed",
+        "weight": 98.0,
+        "group": "scripts",
+        "context": false
+      },
+      {
+        "id": "F41",
+        "label": "scripts/ci/Start-WindowsDocker.ps1",
+        "kind": "file",
+        "status": "changed",
+        "weight": 39.0,
+        "group": "scripts/ci",
+        "context": false
+      },
+      {
+        "id": "F42",
+        "label": "scripts/documentation/check-chart.mjs",
+        "kind": "file",
+        "status": "changed",
+        "weight": 28.0,
+        "group": "scripts/documentation",
+        "context": false
+      },
+      {
+        "id": "F43",
+        "label": "scripts/documentation/update-contents.py",
+        "kind": "file",
+        "status": "changed",
+        "weight": 166.0,
+        "group": "scripts/documentation",
+        "context": false
+      },
+      {
+        "id": "F44",
+        "label": "scripts/processes.py",
+        "kind": "file",
+        "status": "changed",
+        "weight": 63.0,
+        "group": "scripts",
+        "context": false
+      },
+      {
+        "id": "F45",
+        "label": "scripts/refresh-roots.py",
+        "kind": "file",
+        "status": "changed",
+        "weight": 44.0,
+        "group": "scripts",
+        "context": false
+      },
+      {
+        "id": "F46",
+        "label": "services/iis/App_Code/RelayHandler.cs",
+        "kind": "file",
+        "status": "changed",
+        "weight": 158.0,
+        "group": "services/iis/App_Code",
+        "context": false
+      },
+      {
+        "id": "F47",
+        "label": "services/iis/Initialize.ps1",
+        "kind": "file",
+        "status": "changed",
+        "weight": 50.0,
+        "group": "services/iis",
+        "context": false
+      },
+      {
+        "id": "F48",
+        "label": "services/iis/Queries/bootstrap.sql",
+        "kind": "file",
+        "status": "changed",
+        "weight": 12.0,
+        "group": "services/iis/Queries",
+        "context": false
+      },
+      {
+        "id": "F49",
+        "label": "services/iis/Queries/items.sql",
+        "kind": "file",
+        "status": "changed",
+        "weight": 2.0,
+        "group": "services/iis/Queries",
+        "context": false
+      },
+      {
+        "id": "F50",
+        "label": "services/iis/Queries/order.sql",
+        "kind": "file",
+        "status": "changed",
+        "weight": 15.0,
+        "group": "services/iis/Queries",
+        "context": false
+      },
+      {
+        "id": "F51",
+        "label": "services/iis/Queries/ready.sql",
+        "kind": "file",
+        "status": "changed",
+        "weight": 2.0,
+        "group": "services/iis/Queries",
+        "context": false
+      },
+      {
+        "id": "F52",
+        "label": "services/iis/Queries/schema.sql",
+        "kind": "file",
+        "status": "changed",
+        "weight": 14.0,
+        "group": "services/iis/Queries",
+        "context": false
+      },
+      {
+        "id": "F53",
+        "label": "services/iis/README.md",
+        "kind": "file",
+        "status": "changed",
+        "weight": 30.0,
+        "group": "services/iis",
+        "context": false
+      },
+      {
+        "id": "F54",
+        "label": "services/iis/Start.ps1",
+        "kind": "file",
+        "status": "changed",
+        "weight": 27.0,
+        "group": "services/iis",
+        "context": false
+      },
+      {
+        "id": "F55",
+        "label": "services/iis/runtime.json",
+        "kind": "file",
+        "status": "changed",
+        "weight": 1.0,
+        "group": "services/iis",
+        "context": false
+      },
+      {
+        "id": "F56",
+        "label": "services/iis/web.config",
+        "kind": "file",
+        "status": "changed",
+        "weight": 20.0,
+        "group": "services/iis",
+        "context": false
+      },
+      {
+        "id": "F57",
+        "label": "services/nginx/default.conf",
+        "kind": "file",
+        "status": "changed",
+        "weight": 9.0,
+        "group": "services/nginx",
+        "context": false
+      },
+      {
+        "id": "F58",
+        "label": "src/App.jsx",
+        "kind": "file",
+        "status": "changed",
+        "weight": 44.0,
+        "group": "src",
+        "context": false
+      },
+      {
+        "id": "F59",
+        "label": "src/api.mjs",
+        "kind": "file",
+        "status": "changed",
+        "weight": 36.0,
+        "group": "src",
+        "context": false
+      },
+      {
+        "id": "F60",
+        "label": "terraform/README.md",
+        "kind": "file",
+        "status": "changed",
+        "weight": 28.0,
+        "group": "terraform",
+        "context": false
+      },
+      {
+        "id": "F61",
+        "label": "terraform/modules/lab-cluster/.terraform.lock.hcl",
+        "kind": "file",
+        "status": "changed",
+        "weight": 23.0,
+        "group": "terraform/modules/lab-cluster",
+        "context": false
+      },
+      {
+        "id": "F62",
+        "label": "terraform/modules/lab-cluster/files/pools.json",
+        "kind": "file",
+        "status": "changed",
+        "weight": 16.0,
+        "group": "terraform/modules/lab-cluster/files",
+        "context": false
+      },
+      {
+        "id": "F63",
+        "label": "terraform/modules/lab-cluster/main.tf",
+        "kind": "file",
+        "status": "changed",
+        "weight": 165.0,
+        "group": "terraform/modules/lab-cluster",
+        "context": false
+      },
+      {
+        "id": "F64",
+        "label": "terraform/modules/lab-cluster/outputs.tf",
+        "kind": "file",
+        "status": "changed",
+        "weight": 15.0,
+        "group": "terraform/modules/lab-cluster",
+        "context": false
+      },
+      {
+        "id": "F65",
+        "label": "terraform/modules/lab-cluster/tests/pools.tftest.hcl",
+        "kind": "file",
+        "status": "changed",
+        "weight": 100.0,
+        "group": "terraform/modules/lab-cluster/tests",
+        "context": false
+      },
+      {
+        "id": "F66",
+        "label": "terraform/modules/lab-cluster/variables.tf",
+        "kind": "file",
+        "status": "changed",
+        "weight": 158.0,
+        "group": "terraform/modules/lab-cluster",
+        "context": false
+      },
+      {
+        "id": "F67",
+        "label": "terraform/modules/lab-cluster/versions.tf",
+        "kind": "file",
+        "status": "changed",
+        "weight": 9.0,
+        "group": "terraform/modules/lab-cluster",
+        "context": false
+      },
+      {
+        "id": "F68",
+        "label": "terraform/projects/lab/cluster/.terraform.lock.hcl",
+        "kind": "file",
+        "status": "changed",
+        "weight": 23.0,
+        "group": "terraform/projects/lab/cluster",
+        "context": false
+      },
+      {
+        "id": "F69",
+        "label": "terraform/projects/lab/cluster/main.tf",
+        "kind": "file",
+        "status": "changed",
+        "weight": 26.0,
+        "group": "terraform/projects/lab/cluster",
+        "context": false
+      },
+      {
+        "id": "F70",
+        "label": "terraform/projects/lab/cluster/outputs.tf",
+        "kind": "file",
+        "status": "changed",
+        "weight": 16.0,
+        "group": "terraform/projects/lab/cluster",
+        "context": false
+      },
+      {
+        "id": "F71",
+        "label": "terraform/projects/lab/cluster/provider.tf",
+        "kind": "file",
+        "status": "changed",
+        "weight": 4.0,
+        "group": "terraform/projects/lab/cluster",
+        "context": false
+      },
+      {
+        "id": "F72",
+        "label": "terraform/projects/lab/cluster/variables.tf",
+        "kind": "file",
+        "status": "changed",
+        "weight": 159.0,
+        "group": "terraform/projects/lab/cluster",
+        "context": false
+      },
+      {
+        "id": "F73",
+        "label": "terraform/projects/lab/cluster/versions.tf",
+        "kind": "file",
+        "status": "changed",
+        "weight": 10.0,
+        "group": "terraform/projects/lab/cluster",
+        "context": false
+      },
+      {
+        "id": "F74",
+        "label": "tests/__init__.py",
+        "kind": "file",
+        "status": "changed",
+        "weight": 3.0,
+        "group": "tests",
+        "context": false
+      },
+      {
+        "id": "F75",
+        "label": "tests/api.test.mjs",
+        "kind": "file",
+        "status": "changed",
+        "weight": 27.0,
+        "group": "tests",
+        "context": false
+      },
+      {
+        "id": "F76",
+        "label": "tests/fixtures/process_leaf.py",
+        "kind": "file",
+        "status": "changed",
+        "weight": 29.0,
+        "group": "tests/fixtures",
+        "context": false
+      },
+      {
+        "id": "F77",
+        "label": "tests/fixtures/process_parent.py",
+        "kind": "file",
+        "status": "changed",
+        "weight": 37.0,
+        "group": "tests/fixtures",
+        "context": false
+      },
+      {
+        "id": "F78",
+        "label": "tests/helm/test_inputs.py",
+        "kind": "file",
+        "status": "changed",
+        "weight": 152.0,
+        "group": "tests/helm",
+        "context": false
+      },
+      {
+        "id": "F79",
+        "label": "tests/test_processes.py",
+        "kind": "file",
+        "status": "changed",
+        "weight": 49.0,
+        "group": "tests",
+        "context": false
+      },
+      {
+        "id": "F80",
+        "label": "tests/test_workflows.py",
+        "kind": "file",
+        "status": "changed",
+        "weight": 45.0,
+        "group": "tests",
+        "context": false
+      }
+    ],
+    "links": [],
+    "missing": [
+      ".dockerignore",
+      ".github/CODEOWNERS",
+      ".github/workflows/frontend.yml",
+      ".github/workflows/lab-release.yml",
+      ".github/workflows/stage-frontend.yml",
+      ".github/workflows/stage-infrastructure.yml",
+      ".gitignore",
+      ".pre-commit-config.yaml",
+      "Brewfile",
+      "Dockerfile.linux",
+      "Dockerfile.windows",
+      "README.md",
+      "SKILL.md",
+      "docs/delivery.md",
+      "e2e/demo.spec.mjs",
+      "helm/outsystems/.hypothesis-helm.yaml",
+      "helm/outsystems/Chart.lock",
+      "helm/outsystems/Chart.yaml",
+      "helm/outsystems/README.md",
+      "helm/outsystems/constraints.json",
+      "helm/outsystems/references/README.md",
+      "helm/outsystems/references/values-controllers.yaml",
+      "helm/outsystems/references/values-property-tests.yaml",
+      "helm/outsystems/templates/_helpers.tpl",
+      "helm/outsystems/templates/bootstrap.yaml",
+      "helm/outsystems/templates/gateway.yaml",
+      "helm/outsystems/templates/iis.yaml",
+      "helm/outsystems/templates/network.yaml",
+      "helm/outsystems/templates/secrets.yaml",
+      "helm/outsystems/templates/sql.yaml",
+      "helm/outsystems/templates/validation.yaml",
+      "helm/outsystems/values.schema.json",
+      "helm/outsystems/values.yaml",
+      "package-lock.json",
+      "package.json",
+      "poetry.lock",
+      "public/runtime.json",
+      "pyproject.toml",
+      "scripts/__init__.py",
+      "scripts/check.py",
+      "scripts/ci/Start-WindowsDocker.ps1",
+      "scripts/documentation/check-chart.mjs",
+      "scripts/documentation/update-contents.py",
+      "scripts/processes.py",
+      "scripts/refresh-roots.py",
+      "services/iis/App_Code/RelayHandler.cs",
+      "services/iis/Initialize.ps1",
+      "services/iis/Queries/bootstrap.sql",
+      "services/iis/Queries/items.sql",
+      "services/iis/Queries/order.sql",
+      "services/iis/Queries/ready.sql",
+      "services/iis/Queries/schema.sql",
+      "services/iis/README.md",
+      "services/iis/Start.ps1",
+      "services/iis/runtime.json",
+      "services/iis/web.config",
+      "services/nginx/default.conf",
+      "src/App.jsx",
+      "src/api.mjs",
+      "terraform/README.md",
+      "terraform/modules/lab-cluster/.terraform.lock.hcl",
+      "terraform/modules/lab-cluster/files/pools.json",
+      "terraform/modules/lab-cluster/main.tf",
+      "terraform/modules/lab-cluster/outputs.tf",
+      "terraform/modules/lab-cluster/tests/pools.tftest.hcl",
+      "terraform/modules/lab-cluster/variables.tf",
+      "terraform/modules/lab-cluster/versions.tf",
+      "terraform/projects/lab/cluster/.terraform.lock.hcl",
+      "terraform/projects/lab/cluster/main.tf",
+      "terraform/projects/lab/cluster/outputs.tf",
+      "terraform/projects/lab/cluster/provider.tf",
+      "terraform/projects/lab/cluster/variables.tf",
+      "terraform/projects/lab/cluster/versions.tf",
+      "tests/__init__.py",
+      "tests/api.test.mjs",
+      "tests/fixtures/process_leaf.py",
+      "tests/fixtures/process_parent.py",
+      "tests/helm/test_inputs.py",
+      "tests/test_processes.py",
+      "tests/test_workflows.py"
+    ],
+    "state": "unavailable: native-operation-unavailable",
+    "graph_revision": "",
+    "input_sha256": "",
+    "omitted_dependencies": 0,
+    "omitted_evidence": 0
+  },
+  "palette_sha256": "df3607dacd40a0c4dbfb4b0053752953f4b40d060401fe4e42a3d842f6a8a15c",
+  "seed": 1729,
+  "renderer": 1,
+  "implementation_sha256": "c96e08ae224bd719d65dcf0fb44ee54ecfa863fbbd8cb683f55a0f581902e354",
+  "matplotlib": "3.11.2",
+  "networkx": "3.7",
+  "numpy": "2.5.3",
+  "witful": "0.8.4",
+  "model_calls": 0,
+  "evaluated_at": null,
+  "image_sha256": "0d9d69baa76d168e1a47af574c5ad57a33468d80df5dd2ee5ab9f836e54d7334"
+}
