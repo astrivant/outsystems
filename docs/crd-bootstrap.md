@@ -32,9 +32,10 @@ poetry run python -m scripts.crds \
 
 The final command writes INFO diagnostics to stderr and a JSON receipt to stdout.
 It reports a bundle directory under `.cache/crd-bundles/`, the aggregate manifest
-SHA-256, and definition/schema counts. `--debug` enables diagnostic logging.
+SHA-256, the complete `bundle.json` SHA-256, and definition/schema counts. `--debug` enables diagnostic logging.
 Pass the bundle's absolute path as `crd_bundle_path` and its reported digest as
-`crd_manifest_sha256` to the [platform root](../terraform/projects/lab/platform/README.md).
+`crd_manifest_sha256`, plus the complete receipt digest as `crd_bundle_sha256`,
+to the [platform root](../terraform/projects/lab/platform/README.md).
 Use the same namespace and controller release in both commands.
 
 ## Source and ownership contract
@@ -60,7 +61,8 @@ The compiler preserves upstream definitions, adds the Helm resource-retention
 annotation, and rejects duplicate owners or served identities. The current lock
 produces 42 definitions and 42 served GVKs. A complete compile checks fresh source
 bytes even when a matching derived generation already exists. A changed existing
-generation fails rather than replacing the conflicting files.
+generation fails rather than replacing the conflicting files. Extra files and
+symbolic links also fail admission; Helm receives exactly the compiled inventory.
 
 ## Release size and lifecycle
 
@@ -72,8 +74,11 @@ minimal Helm record; the deployed release Secret size remains a live acceptance
 measurement. Kubernetes limits an individual Secret's data to
 [1 MiB](https://kubernetes.io/docs/concepts/configuration/secret/#size-limit).
 
-Terraform verifies the aggregate digest, namespace, conversion-service identity and
-each leaf manifest digest before release creation. CRD Helm releases precede
+Terraform verifies the independently supplied complete receipt digest, aggregate
+digest, namespace, conversion-service identity and every artifact digest before
+release creation. Its exact file-inventory check covers templates, schemas, chart
+metadata, licenses and notices as well as manifests. Changed or additional templates
+therefore fail the same admission boundary. CRD Helm releases precede
 controllers, which precede workload custom resources. Reverse teardown removes
 workloads and controllers first. The retention annotation preserves the definitions
 and their associated data after release removal; deliberate CRD retirement has a

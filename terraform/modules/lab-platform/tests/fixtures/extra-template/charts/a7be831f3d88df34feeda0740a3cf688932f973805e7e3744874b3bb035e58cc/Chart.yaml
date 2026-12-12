@@ -1,0 +1,4 @@
+apiVersion: v2
+name: synthetic-crds
+version: 0.0.0
+type: application

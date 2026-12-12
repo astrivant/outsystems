@@ -44,6 +44,16 @@ variable "crd_manifest_sha256" {
   }
 }
 
+variable "crd_bundle_sha256" {
+  description = "Independently compiled SHA-256 of bundle.json, binding every chart, schema and notice byte."
+  type        = string
+  default     = ""
+  validation {
+    condition     = !var.enabled || can(regex("^[0-9a-f]{64}$", var.crd_bundle_sha256))
+    error_message = "An enabled platform requires the independently compiled complete bundle digest."
+  }
+}
+
 variable "controller_profile" {
   description = "Reviewed core-placement values file supplied by the workload chart."
   type        = string

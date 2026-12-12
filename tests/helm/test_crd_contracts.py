@@ -14,6 +14,7 @@ from attrs import frozen
 from cattrs import Converter
 
 from scripts.crds.cli import build
+from scripts.crds.compiler import digest
 from scripts.crds.records import Receipt
 from scripts.processes import run_tool
 from scripts.tools import apiextensions_schema, load
@@ -49,7 +50,9 @@ def compiled() -> Compiled:
     relative = output["bundle"]
     assert isinstance(relative, str)
     path = ROOT / relative
-    receipt = Converter(forbid_extra_keys=True).structure(json.loads((path / "bundle.json").read_bytes()), Receipt)
+    raw = (path / "bundle.json").read_bytes()
+    assert output["bundle_sha256"] == digest(raw)
+    receipt = Converter(forbid_extra_keys=True).structure(json.loads(raw), Receipt)
     validator = ROOT / ".cache/tools/bin/kubeconform"
     assert validator.is_file(), "Run poetry run python -m scripts.check helm to install the declared native validator"
     return Compiled(path, receipt, validator)

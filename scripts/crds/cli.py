@@ -19,7 +19,7 @@ from cattrs.errors import ClassValidationError
 from scripts.crds.compiler import compile_sources, digest, encoded, mapping
 from scripts.crds.exceptions import CompilationError
 from scripts.crds.parsing import documents
-from scripts.crds.records import RenderedSource, SourceLock
+from scripts.crds.records import Artifacts, RenderedSource, SourceLock
 from scripts.downloads import pinned_bytes
 from scripts.tools import load
 
@@ -112,7 +112,7 @@ def build(root: Path, namespace: str, release: str) -> dict[str, str | int]:
         release (str): Controller release identity shared with Terraform.
 
     Returns:
-        dict[str, str | int]: Relative bundle path, digest and checked definition/schema counts.
+        dict[str, str | int]: Relative bundle path, manifest/receipt digests and checked definition/schema counts.
 
     Raises:
         CompilationError: A source, license, renderer or existing generation differs from the admitted inputs.
@@ -158,7 +158,38 @@ def build(root: Path, namespace: str, release: str) -> dict[str, str | int]:
     }
     relative = Path(".cache/crd-bundles") / digest(encoded(context))
     destination = root / relative
-    # Recompile from pinned inputs even when a mutable cache generation already exists.
+    write_generation(destination, artifacts)
+    LOGGER.info("CRD compilation passed: definitions=%s schemas=%s", len(artifacts.receipt.charts), len(artifacts.receipt.resource_schemas))
+    return {
+        "bundle": relative.as_posix(),
+        "manifest_sha256": artifacts.receipt.manifest_sha256,
+        "bundle_sha256": digest(artifacts.files["bundle.json"]),
+        "definitions": len(artifacts.receipt.charts),
+        "schemas": len(artifacts.receipt.resource_schemas),
+    }
+
+
+def write_generation(destination: Path, artifacts: Artifacts) -> None:
+    """
+    Resume an owned generation while rejecting changed or unexpected chart inputs.
+
+    Args:
+        destination (Path): Compiler-owned output directory.
+        artifacts (Artifacts): Fresh deterministic compilation result.
+
+    Returns:
+        None: Every output matches its freshly compiled bytes and the exact file inventory.
+
+    Raises:
+        CompilationError: Existing content, extra files or symbolic links differ from the owned generation.
+    """
+    existing = tuple(destination.rglob("*")) if destination.exists() else ()
+    if destination.is_symlink() or any(path.is_symlink() for path in existing):
+        raise CompilationError("Compiled generations require ordinary owned directories and files")
+    actual = {path.relative_to(destination).as_posix() for path in existing if path.is_file()}
+    if actual - artifacts.files.keys():
+        raise CompilationError("Compiled generation contains unexpected files outside its checked inventory")
+    # Compare all known bytes before repairing missing files from an interrupted generation.
     for name, content in artifacts.files.items():
         target = destination / name
         if target.exists() and target.read_bytes() != content:
@@ -168,13 +199,6 @@ def build(root: Path, namespace: str, release: str) -> dict[str, str | int]:
         if not target.exists():
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
-    LOGGER.info("CRD compilation passed: definitions=%s schemas=%s", len(artifacts.receipt.charts), len(artifacts.receipt.resource_schemas))
-    return {
-        "bundle": relative.as_posix(),
-        "manifest_sha256": artifacts.receipt.manifest_sha256,
-        "definitions": len(artifacts.receipt.charts),
-        "schemas": len(artifacts.receipt.resource_schemas),
-    }
 
 
 def main() -> None:

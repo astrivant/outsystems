@@ -3,6 +3,7 @@ mock_provider "helm" {}
 variables {
   chart_path          = "../../../helm/outsystems"
   crd_bundle_path     = "tests/fixtures/crds"
+  crd_bundle_sha256   = "5a18f221f3cc0820d3eb4b148b3777880c1ce86525107264952763c919fae05f"
   crd_manifest_sha256 = "6c3af941c3cfdefd5919b472a615234cd74efd8051ec8b17bbc6391590c8b91b"
   controller_profile  = "../../../helm/outsystems/references/values-controllers.yaml"
 }
@@ -105,6 +106,33 @@ run "conversion_service_requires_matching_release" {
   variables {
     enabled       = true
     release_names = { controllers = "different-controller" }
+  }
+  expect_failures = [terraform_data.bundle]
+}
+
+run "changed_bundle_receipt_requires_review" {
+  command = plan
+  variables {
+    enabled           = true
+    crd_bundle_sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+  expect_failures = [terraform_data.bundle]
+}
+
+run "template_bytes_are_bound_by_the_receipt" {
+  command = plan
+  variables {
+    enabled         = true
+    crd_bundle_path = "tests/fixtures/template-drift"
+  }
+  expect_failures = [terraform_data.bundle]
+}
+
+run "unregistered_templates_fail_inventory_admission" {
+  command = plan
+  variables {
+    enabled         = true
+    crd_bundle_path = "tests/fixtures/extra-template"
   }
   expect_failures = [terraform_data.bundle]
 }

@@ -5,9 +5,11 @@ Check source preservation, ownership, context and bounded CRD chart composition.
 from __future__ import annotations
 
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
+from scripts.crds.cli import write_generation
 from scripts.crds.compiler import compile_sources, digest
 from scripts.crds.exceptions import CompilationError
 from scripts.crds.parsing import documents
@@ -120,3 +122,46 @@ def test_unknown_yaml_tags_remain_rejected() -> None:
     """
     with pytest.raises(CompilationError):
         documents(b"object: !arbitrary example\n")
+
+
+def test_output_resumes_only_missing_owned_files(tmp_path: Path) -> None:
+    """
+    Repair an interrupted generation while retaining exact compiled bytes and inventory.
+
+    Args:
+        tmp_path (Path): Isolated compiler-owned generation.
+
+    Returns:
+        None: A missing template is restored and the complete generation stays deterministic.
+    """
+    artifacts = compile_sources((source(),), "platform-system", "controllers", "b" * 64)
+    write_generation(tmp_path, artifacts)
+    (tmp_path / artifacts.receipt.charts[0].directory / "templates/definitions.yaml").unlink()
+    write_generation(tmp_path, artifacts)
+    assert {path.relative_to(tmp_path).as_posix(): path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()} == artifacts.files
+
+
+@pytest.mark.parametrize("problem", ["extra", "changed", "symlink"])
+def test_output_rejects_unchecked_chart_inputs(tmp_path: Path, problem: str) -> None:
+    """
+    Reject extra templates, changed known bytes and symbolic links before output repair.
+
+    Args:
+        tmp_path (Path): Isolated compiler-owned generation.
+        problem (str): Independent output-integrity corruption.
+
+    Returns:
+        None: The corrupted generation remains unchanged after its admission failure.
+    """
+    artifacts = compile_sources((source(),), "platform-system", "controllers", "b" * 64)
+    write_generation(tmp_path, artifacts)
+    template = tmp_path / artifacts.receipt.charts[0].directory / "templates/definitions.yaml"
+    if problem == "extra":
+        template.with_name("extra.yaml").write_text("kind: ConfigMap\n")
+    elif problem == "changed":
+        template.write_text("Changed unchecked template\n")
+    else:
+        template.unlink()
+        template.symlink_to(tmp_path / "files/crds.yaml")
+    with pytest.raises(CompilationError):
+        write_generation(tmp_path, artifacts)

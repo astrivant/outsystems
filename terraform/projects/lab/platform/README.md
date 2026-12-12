@@ -50,7 +50,8 @@ the admitted pipeline supplies short-lived federated ADC rather than a node key.
 
 Supply `project_id`, `region` and `cluster_name` from the protected foundation and
 cluster receipts. Supply `crd_bundle_path` and `crd_manifest_sha256` from the checked
-CRD bundle. `namespace` and `release_names` are configurable and must match that
+CRD bundle. Supply `crd_bundle_sha256` from the independently compiled receipt
+digest; it binds all artifact hashes and the exact file inventory. `namespace` and `release_names` are configurable and must match that
 bundle. `controllers` independently selects KEDA, ESO and Sealed Secrets.
 
 `controller_values` and `workload_values` contain YAML configuration and Secret
@@ -67,7 +68,7 @@ poetry sync
 poetry run python -m scripts.check terraform
 ```
 
-This validates both modules and both roots, then runs fourteen mock plans. The
+This validates both modules and both roots, then runs seventeen mock plans. The
 platform cases exercise disabled admission, every deployment frontier, digest and
 conversion-service binding, runtime values and single-owner CRD composition.
 Actual conversion, TLS, external-secret synchronization and workload readiness

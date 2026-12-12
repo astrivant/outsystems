@@ -32,6 +32,7 @@ module "platform" {
   chart_path          = abspath("${path.root}/../../../../helm/outsystems")
   crd_bundle_path     = var.crd_bundle_path
   crd_manifest_sha256 = var.crd_manifest_sha256
+  crd_bundle_sha256   = var.crd_bundle_sha256
   controller_profile  = abspath("${path.root}/../../../../helm/outsystems/references/values-controllers.yaml")
   controllers         = var.controllers
   controller_values   = var.controller_values

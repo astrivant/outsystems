@@ -8,8 +8,27 @@ locals {
 # One module owns the inventory; each definition has a bounded independent Helm release.
 resource "terraform_data" "bundle" {
   count = var.enabled ? 1 : 0
-  input = var.crd_manifest_sha256
+  input = { manifest = var.crd_manifest_sha256, bundle = var.crd_bundle_sha256 }
   lifecycle {
+    precondition {
+      condition     = try(filesha256("${var.crd_bundle_path}/bundle.json"), "") == var.crd_bundle_sha256
+      error_message = "Supply the independently compiled complete bundle receipt digest."
+    }
+    precondition {
+      condition = try(
+        local.bundle.version == 1
+        && toset(fileset(var.crd_bundle_path, "**")) == setunion(toset(keys(local.bundle.artifacts)), toset(["bundle.json"]))
+        && alltrue([for path, identity in local.bundle.artifacts :
+          can(regex("^[A-Za-z0-9_./-]+$", path))
+          && !startswith(path, "/")
+          && !contains(split("/", path), "..")
+          && can(regex("^[a-f0-9]{64}$", identity))
+          && try(filesha256("${var.crd_bundle_path}/${path}"), "") == identity
+        ]),
+        false,
+      )
+      error_message = "Every bundle artifact must match its checked digest and exact complete file inventory."
+    }
     precondition {
       condition     = try(filesha256("${var.crd_bundle_path}/files/crds.yaml"), "") == var.crd_manifest_sha256
       error_message = "Rebuild the locked CRD bundle and supply its exact aggregate manifest digest."
