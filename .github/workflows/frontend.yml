@@ -1,4 +1,4 @@
-name: Verify React demo
+name: Verify Relay Supply and publish development Pages
 on:
   pull_request:
   push:
@@ -19,3 +19,108 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium firefox
       - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        with:
+          name: relay-supply-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  nginx:
+    name: Build and test Linux nginx
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: relay-supply-dist
+          path: dist
+      - name: Build and smoke-test nginx
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -f Dockerfile.linux -t relay-demo:nginx .
+          container=$(docker run -d -p 127.0.0.1::80 relay-demo:nginx)
+          trap 'docker logs "$container" || true; docker rm -f "$container" >/dev/null' EXIT
+          base="http://$(docker port "$container" 80/tcp | head -n1)"
+          page=$(curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-connrefused "$base/")
+          grep -Fq '<title>Relay Supply | Device Store</title>' <<< "$page"
+          asset=$(grep -oE '/assets/[^"]+\.js' <<< "$page" | head -n1)
+          curl --fail --silent --show-error "$base$asset" -o /dev/null
+          curl --fail --silent --show-error "$base/relay.svg" -o /dev/null
+
+  iis:
+    name: Build and test Windows IIS
+    needs: verify
+    runs-on: windows-2022
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: relay-supply-dist
+          path: dist
+      - name: Build and smoke-test IIS
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $os = docker info --format '{{.OSType}}'
+          if ($LASTEXITCODE -ne 0 -or $os.Trim() -ne 'windows') { throw 'Windows Docker daemon required.' }
+          docker build --isolation=process -f Dockerfile.windows -t relay-demo:iis .
+          if ($LASTEXITCODE -ne 0) { throw 'IIS image build failed.' }
+          $container = docker run -d --isolation=process relay-demo:iis
+          if ($LASTEXITCODE -ne 0 -or -not $container) { throw 'IIS container did not start.' }
+          try {
+            $probe = @'
+          $ErrorActionPreference = 'Stop'
+          $base = 'http://127.0.0.1'
+          $page = $null
+          for ($attempt = 0; $attempt -lt 20; $attempt++) {
+            try { $page = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "$base/"; break }
+            catch { Start-Sleep -Seconds 2 }
+          }
+          if (-not $page -or $page.Content -notlike '*<title>Relay Supply | Device Store</title>*') { throw 'IIS did not serve the React index.' }
+          $asset = [regex]::Match($page.Content, 'src="(?<path>/assets/[^"]+\.js)"')
+          if (-not $asset.Success) { throw 'IIS index did not reference the built JavaScript.' }
+          foreach ($path in @($asset.Groups['path'].Value, '/relay.svg')) {
+            $result = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$base$path"
+            if ($result.StatusCode -ne 200 -or -not $result.Content) { throw "IIS asset failed: $path" }
+          }
+          '@
+            $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($probe))
+            docker exec "$container" powershell.exe -NoProfile -NonInteractive -EncodedCommand "$encoded"
+            if ($LASTEXITCODE -ne 0) { throw 'IIS smoke test failed.' }
+          }
+          finally {
+            docker logs "$container"
+            docker rm -f "$container" | Out-Null
+          }
+
+  pages:
+    name: Publish the development site
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: development-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: relay-supply-dist
+          path: dist
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        id: deployment
