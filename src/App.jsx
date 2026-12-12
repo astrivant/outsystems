@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { items, categories, filterItems, order, restock } from "./model.mjs";
+import { items, order } from "./model.mjs";
 import { recordRequest } from "./api.mjs";
 import "./style.css";
 
@@ -26,58 +26,43 @@ function Art({ name }) {
 }
 function App() {
   const [catalog, setCatalog] = useState(demoItems);
-  const [view, setView] = useState("shop");
-  const [keyword, setKeyword] = useState("");
-  const [category, setCategory] = useState("All");
   const [pick, setPick] = useState(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const selected = catalog.find((item) => item.id === pick);
-  const visible = filterItems(catalog, keyword, category);
-  useEffect(() => { recordRequest("catalog"); }, [view]);
+  useEffect(() => { recordRequest("catalog"); }, []);
   useEffect(() => { saveStock(catalog); }, [catalog]);
 
-  function go(page) { setView(page); setPick(null); setNotice(""); setError(""); }
-  function handle(item, action) {
+  function handle(item) {
     setError(""); setNotice("");
-    recordRequest(action);
     try {
-      setCatalog(action === "order" ? order(catalog, item.id) : restock(catalog, item.id));
+      const updated = order(catalog, item.id);
+      recordRequest("order");
+      setCatalog(updated);
       setPick(null);
-      setNotice(action === "order" ? "Mock order placed for " + item.name + ". No payment was taken." : "Added five units to " + item.name + ".");
+      setNotice("Mock order placed for " + item.name + ". No payment was taken.");
     } catch (err) { setError(err.message); }
   }
 
   return <>
     <header className="top"><div className="wrap masthead">
-      <button className="brand" type="button" onClick={() => go("shop")}><img width="36" height="36" src="/relay.svg" alt=""/>Relay Supply</button>
-      <nav aria-label="Demo views"><button type="button" aria-pressed={view === "shop"} onClick={() => go("shop")}>Storefront</button><button type="button" aria-pressed={view === "retail"} onClick={() => go("retail")}>Retailer console</button></nav>
+      <div className="brand"><img width="36" height="36" src="/relay.svg" alt=""/>Relay Supply</div>
+      <span className="stamp">Local demo</span>
     </div></header>
     <main className="wrap">
-      <section className="hero"><div><p className="eyebrow">{view === "shop" ? "01 / Storefront" : "02 / Retailer console"}</p>
-        <h1>{view === "shop" ? "Good gear. Easy orders." : "View and adjust stock."}</h1>
-        <p>{view === "shop" ? "Browse three useful devices and place a mock order." : "See the same inventory as the storefront and add test stock."}</p></div>
-        <div className="stamp"><span aria-hidden="true"></span>Local demo</div>
-      </section>
+      <h1 id="catalog">Device catalog</h1>
       <div role="status" aria-live="polite" className="feedback">{notice}</div>
       {error && <p role="alert" className="error">{error}</p>}
-      {view === "shop" ?
-        <section aria-labelledby="catalog">
-          <div className="toolbar"><h2 id="catalog">Device catalog</h2><label>Search devices<input type="search" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Headphones, hub..."/></label></div>
-          <div className="chips" aria-label="Device categories">{categories.map((c) => <button type="button" key={c} aria-pressed={category === c} onClick={() => setCategory(c)}>{c}</button>)}</div>
-          {visible.length === 0 && <p>No devices match your filters.</p>}
-          <div className="grid">{visible.map((item) => <article key={item.id} className="card">
+      <section aria-labelledby="catalog">
+          <div className="grid">{catalog.map((item) => <article key={item.id} className="card">
             <div className={"visual " + item.tone}><Art name={item.art}/></div>
             <div className="card-body"><div className="card-top"><span>{item.category}</span><span>{item.stock > 0 ? item.stock + " in stock" : "Out of stock"}</span></div>
-              <h3>{item.name}</h3><p>{item.blurb}</p><div className="card-bottom"><strong>{formatPrice.format(item.price)}</strong>
+              <h2>{item.name}</h2><p>{item.blurb}</p><div className="card-bottom"><strong>{formatPrice.format(item.price)}</strong>
               <button type="button" disabled={item.stock <= 0} onClick={() => { setPick(item.id); setNotice(""); setError(""); }} aria-label={"Order " + item.name}>Order</button></div>
-              {selected?.id === item.id && <div className="confirm"><span>Place this mock order?</span><div>
-                <button type="button" onClick={() => handle(item, "order")}>Confirm order</button>
+              {pick === item.id && <div className="confirm"><span>Place this mock order?</span><div>
+                <button type="button" onClick={() => handle(item)}>Confirm order</button>
                 <button className="secondary" type="button" onClick={() => setPick(null)}>Cancel</button></div></div>}
             </div></article>)}</div>
-        </section> : <section aria-labelledby="inventory"><h2 id="inventory">Device inventory</h2><ul className="stock">{catalog.map((item) =>
-            <li key={item.id}><div><strong>{item.name}</strong><span>{item.stock} in stock</span></div>
-              <button type="button" aria-label={"Restock " + item.name} onClick={() => handle(item, "restock")}>Add 5 units</button></li>)}</ul></section>}
+      </section>
     </main>
     <footer className="wrap"><b>Relay Supply</b><span>Fictional storefront. Test inventory only.</span></footer>
   </>;

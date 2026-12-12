@@ -2,7 +2,6 @@ export const traceStorageKey = "relay-supply-request-log-v1";
 const routes = {
   catalog: ["GET", "/demo/read/items", "iis-read", "win-iis-read-od"],
   order: ["POST", "/demo/write/orders", "iis-write", "win-iis-write-od"],
-  restock: ["POST", "/demo/write/stock-adjustments", "iis-write", "win-iis-write-od"],
 };
 
 export function describeRequest(action, origin, timestamp = new Date().toISOString()) {
