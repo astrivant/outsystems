@@ -1,0 +1,158 @@
+## @section Application lifecycle
+## @param workloads.enabled [boolean] Render workload resources after controllers and CRDs are ready
+workloads:
+  enabled: false
+
+## @section Namespace ownership
+## @param namespaces.iis [string] Windows frontend and API namespace
+## @param namespaces.sql [string] Persistent SQL and runtime secret namespace
+namespaces:
+  iis: iis
+  sql: sql-data
+
+## @section IIS role services
+## @param iis.image [string] Immutable private Windows image reference including @sha256
+## @param iis.bindAddress [string] Literal bind address or * for all pod interfaces
+## @param iis.port [integer] IIS container listener port
+## @param iis.read.replicas [integer] Initial read replicas
+## @param iis.read.maxReplicas [integer] Read-only HPA ceiling
+## @param iis.write.replicas [integer] Initial write replicas
+## @param iis.write.maxReplicas [integer] Write-only HPA ceiling
+## @param iis.resources [object] Per-pod requests and limits
+## @param iis.cpuPercent [integer] CPU utilization target
+## @param iis.memoryPercent [integer] Memory utilization target
+## @param iis.connectionPool [integer] Per-pod hard SQL connection pool ceiling
+## @param iis.sqlSecret [string] Existing per-role runtime credentials in the IIS namespace
+## @param iis.readServer [string] Read-only SQL endpoint; empty uses the single writer
+## @param iis.surge [integer] Maximum rollout surge per tier
+iis:
+  image: ""
+  bindAddress: "*"
+  port: 80
+  read:
+    replicas: 1
+    maxReplicas: 2
+  write:
+    replicas: 1
+    maxReplicas: 2
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  cpuPercent: 65
+  memoryPercent: 75
+  connectionPool: 8
+  sqlSecret: iis-runtime
+  readServer: ""
+  surge: 1
+
+## @section SQL data ownership
+## @param sql.enabled [boolean] Install the persistent single-writer SQL lab
+## @param sql.image [string] Immutable Linux x86-64 SQL Server image including @sha256
+## @param sql.credentialsSecret [string] Existing ESO-owned Secret containing sa-password
+## @param sql.acceptEula [boolean] Explicit operator acceptance of Microsoft's SQL Server EULA
+## @param sql.connectionBudget [integer] Reviewed database connection ceiling
+## @param sql.reservedConnections [integer] Administration and worker connection reserve
+## @param sql.storageClass [string] Regional or zonally compatible CSI StorageClass
+## @param sql.storage [string] Persistent writer disk size
+## @param sql.bootstrap [boolean] Run the bounded synthetic schema and role initialization Job
+## @param sql.resources [object] Single-writer requests and limits
+sql:
+  enabled: false
+  bootstrap: false
+  image: mcr.microsoft.com/mssql/server@sha256:aae5822b8217fb1d232c961528e30bdde30e08bc486995d90448b437db830450
+  credentialsSecret: sql-runtime
+  acceptEula: false
+  connectionBudget: 80
+  reservedConnections: 16
+  storageClass: standard-rwo
+  storage: 20Gi
+  resources:
+    requests:
+      cpu: '2'
+      memory: 4Gi
+    limits:
+      cpu: '4'
+      memory: 8Gi
+
+## @section Runtime credential synchronization
+## @param secrets.enabled [boolean] Render namespaced ESO runtime references
+## @param secrets.vault [string] Dedicated demo vault identifier supplied through protected configuration
+## @param secrets.bootstrapSecret [string] Out-of-band bootstrap token Secret
+## @param secrets.targetSecret [string] ESO runtime target; separate from the bootstrap Secret
+## @param secrets.readPasswordRef [string] Vault item/field for the read-only SQL login
+## @param secrets.writePasswordRef [string] Vault item/field for the write SQL login
+## @param secrets.sqlPasswordRef [string] Vault item/field reference for the SQL password
+secrets:
+  enabled: false
+  vault: ""
+  bootstrapSecret: onepassword-bootstrap
+  targetSecret: sql-runtime
+  sqlPasswordRef: ""
+  readPasswordRef: ""
+  writePasswordRef: ""
+
+## @section Public HTTPS boundary
+## @param gateway.enabled [boolean] Render GKE-managed Gateway API routing
+## @param gateway.hostname [string] Delegated public hostname supplied through protected configuration
+## @param gateway.certificateMap [string] Existing Certificate Manager map name
+## @param gateway.addressName [string] Existing global static address name
+## @param gateway.securityPolicy [string] Existing Cloud Armor security policy name
+gateway:
+  enabled: false
+  hostname: ""
+  certificateMap: ""
+  addressName: ""
+  securityPolicy: ""
+
+## @section Controller release switches
+## @param keda.enabled [boolean] Install pinned KEDA in the controller phase
+## @param external-secrets.enabled [boolean] Install pinned ESO in the controller phase
+## @param sealed-secrets.enabled [boolean] Install pinned Sealed Secrets in the controller phase
+## @param kube-prometheus-stack.enabled [boolean] Install pinned monitoring in its own release phase
+## @param keda.crds.install [boolean] CRDs are installed by the separate bootstrap owner
+## @param external-secrets.installCRDs [boolean] CRDs are installed by the separate bootstrap owner
+## @param external-secrets.replicaCount [integer] ESO controller replicas
+## @param external-secrets.leaderElect [boolean] Elect the active ESO controller
+## @param external-secrets.webhook.replicaCount [integer] ESO admission webhook replicas
+## @param external-secrets.certController.replicaCount [integer] ESO certificate controller replicas
+## @param kube-prometheus-stack.crds.enabled [boolean] CRDs are installed by the separate bootstrap owner
+keda:
+  enabled: false
+  crds:
+    install: false
+external-secrets:
+  enabled: false
+  installCRDs: false
+  replicaCount: 2
+  leaderElect: true
+  webhook:
+    replicaCount: 2
+  certController:
+    replicaCount: 2
+sealed-secrets:
+  enabled: false
+kube-prometheus-stack:
+  enabled: false
+  crds:
+    enabled: false
+
+## @section Namespace traffic boundaries
+## @param network.enabled [boolean] Isolate IIS, SQL and generator namespaces with default-deny policies
+## @param network.gatewaySources [array] Reviewed Google frontend and health-check source CIDRs
+## @param network.extraDnsSources [array] Optional node-local DNS addresses as explicit CIDRs
+## @param network.monitoringNamespace [string] Namespace permitted to scrape private application metrics
+## @param network.generatorNamespace [string] Isolated manually controlled traffic-generator namespace
+## @param network.generatorVip [string] Approved public HTTPS VIP as a /32 CIDR; empty admits zero generator HTTP egress
+network:
+  enabled: true
+  gatewaySources:
+    - 130.211.0.0/22
+    - 35.191.0.0/16
+  extraDnsSources: []
+  monitoringNamespace: observability
+  generatorNamespace: demo-load
+  generatorVip: ""

@@ -1,0 +1,50 @@
+{{- if and .Values.sql.enabled .Values.sql.bootstrap }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sql-initialize
+  namespace: {{ .Values.namespaces.sql }}
+spec:
+  activeDeadlineSeconds: 180
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- include "outsystems.placement" (dict "os" "windows" "role" "iis-write") | nindent 6 }}
+      containers:
+        - name: initialize
+          image: {{ required "SQL bootstrap requires the verified IIS image" .Values.iis.image | quote }}
+          command:
+            - powershell.exe
+            - -NoProfile
+            - -NonInteractive
+            - -File
+            - C:\lab\Initialize.ps1
+          env:
+            - name: SQL_SERVER
+              value: {{ printf "sql-writer.%s.svc.cluster.local" .Values.namespaces.sql | quote }}
+            - name: SQL_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.sql.credentialsSecret }}
+                  key: sa-password
+            - name: SQL_READ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.sql.credentialsSecret }}
+                  key: read-password
+            - name: SQL_WRITE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.sql.credentialsSecret }}
+                  key: write-password
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 512Mi
+{{- end }}

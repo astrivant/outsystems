@@ -1,0 +1,46 @@
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.dependencies]
+python = ">=3.14,<3.16"
+
+[tool.poetry.group.dev.dependencies]
+hypothesis-helm = "2.0.0"
+# jsonschema generation still uses the many API present in this compatible Hypothesis patch.
+hypothesis = "6.170.5"
+pytest = "9.1.1"
+PyYAML = "6.0.3"
+ruff = "0.17.1"
+pre-commit = "4.7.0"
+psutil = "7.2.2"
+mypy = "2.4.1"
+pydoclint = "0.12.0"
+pydocstyle = "6.3.0"
+types-pyyaml = "6.0.12.20261206"
+types-psutil = "7.2.2.20261206"
+
+[tool.ruff]
+line-length = 140
+target-version = "py314"
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "D"]
+ignore = ["D200", "D202", "D212"]
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+exclude = [".cache", ".venv"]
+
+[tool.pydocstyle]
+convention = "google"
+add-select = ["D213"]
+add-ignore = ["D200", "D202", "D212"]
+
+[tool.pydoclint]
+style = "google"
+arg-type-hints-in-docstring = true
+arg-type-hints-in-signature = true
+check-return-types = true
+skip-checking-short-docstrings = false

@@ -1,0 +1,757 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Chart Values",
+  "type": "object",
+  "properties": {
+    "workloads": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render workload resources after controllers and CRDs are ready",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false
+      }
+    },
+    "namespaces": {
+      "type": "object",
+      "properties": {
+        "iis": {
+          "type": "string",
+          "description": "Windows frontend and API namespace",
+          "default": "iis"
+        },
+        "sql": {
+          "type": "string",
+          "description": "Persistent SQL and runtime secret namespace",
+          "default": "sql-data"
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "iis": "iis",
+        "sql": "sql-data"
+      }
+    },
+    "iis": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "Immutable private Windows image reference including @sha256",
+          "default": ""
+        },
+        "bindAddress": {
+          "type": "string",
+          "description": "Literal bind address or * for all pod interfaces",
+          "default": "*"
+        },
+        "port": {
+          "type": "integer",
+          "description": "IIS container listener port",
+          "default": 80,
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "read": {
+          "type": "object",
+          "properties": {
+            "replicas": {
+              "type": "integer",
+              "description": "Initial read replicas",
+              "default": 1,
+              "minimum": 1
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "description": "Read-only HPA ceiling",
+              "default": 2,
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "replicas": 1,
+            "maxReplicas": 2
+          }
+        },
+        "write": {
+          "type": "object",
+          "properties": {
+            "replicas": {
+              "type": "integer",
+              "description": "Initial write replicas",
+              "default": 1,
+              "minimum": 1
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "description": "Write-only HPA ceiling",
+              "default": 2,
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "replicas": 1,
+            "maxReplicas": 2
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "500m"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "1Gi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "500m",
+                "memory": "1Gi"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "2"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "2Gi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "2",
+                "memory": "2Gi"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "Per-pod requests and limits",
+          "default": {
+            "requests": {
+              "cpu": "500m",
+              "memory": "1Gi"
+            },
+            "limits": {
+              "cpu": "2",
+              "memory": "2Gi"
+            }
+          }
+        },
+        "cpuPercent": {
+          "type": "integer",
+          "description": "CPU utilization target",
+          "default": 65,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "memoryPercent": {
+          "type": "integer",
+          "description": "Memory utilization target",
+          "default": 75,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "connectionPool": {
+          "type": "integer",
+          "description": "Per-pod hard SQL connection pool ceiling",
+          "default": 8,
+          "minimum": 1,
+          "maximum": 64
+        },
+        "sqlSecret": {
+          "type": "string",
+          "description": "Existing per-role runtime credentials in the IIS namespace",
+          "default": "iis-runtime"
+        },
+        "readServer": {
+          "type": "string",
+          "description": "Read-only SQL endpoint; empty uses the single writer",
+          "default": ""
+        },
+        "surge": {
+          "type": "integer",
+          "description": "Maximum rollout surge per tier",
+          "default": 1,
+          "minimum": 0,
+          "maximum": 2
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "image": "",
+        "bindAddress": "*",
+        "port": 80,
+        "read": {
+          "replicas": 1,
+          "maxReplicas": 2
+        },
+        "write": {
+          "replicas": 1,
+          "maxReplicas": 2
+        },
+        "resources": {
+          "requests": {
+            "cpu": "500m",
+            "memory": "1Gi"
+          },
+          "limits": {
+            "cpu": "2",
+            "memory": "2Gi"
+          }
+        },
+        "cpuPercent": 65,
+        "memoryPercent": 75,
+        "connectionPool": 8,
+        "sqlSecret": "iis-runtime",
+        "readServer": "",
+        "surge": 1
+      }
+    },
+    "sql": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install the persistent single-writer SQL lab",
+          "default": false
+        },
+        "bootstrap": {
+          "type": "boolean",
+          "description": "Run the bounded synthetic schema and role initialization Job",
+          "default": false
+        },
+        "image": {
+          "type": "string",
+          "description": "Immutable Linux x86-64 SQL Server image including @sha256",
+          "default": "mcr.microsoft.com/mssql/server@sha256:aae5822b8217fb1d232c961528e30bdde30e08bc486995d90448b437db830450"
+        },
+        "credentialsSecret": {
+          "type": "string",
+          "description": "Existing ESO-owned Secret containing sa-password",
+          "default": "sql-runtime"
+        },
+        "acceptEula": {
+          "type": "boolean",
+          "description": "Explicit operator acceptance of Microsoft's SQL Server EULA",
+          "default": false
+        },
+        "connectionBudget": {
+          "type": "integer",
+          "description": "Reviewed database connection ceiling",
+          "default": 80,
+          "minimum": 1
+        },
+        "reservedConnections": {
+          "type": "integer",
+          "description": "Administration and worker connection reserve",
+          "default": 16,
+          "minimum": 0
+        },
+        "storageClass": {
+          "type": "string",
+          "description": "Regional or zonally compatible CSI StorageClass",
+          "default": "standard-rwo"
+        },
+        "storage": {
+          "type": "string",
+          "description": "Persistent writer disk size",
+          "default": "20Gi"
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "2"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "4Gi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "2",
+                "memory": "4Gi"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "4"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "8Gi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "4",
+                "memory": "8Gi"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "Single-writer requests and limits",
+          "default": {
+            "requests": {
+              "cpu": "2",
+              "memory": "4Gi"
+            },
+            "limits": {
+              "cpu": "4",
+              "memory": "8Gi"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "bootstrap": false,
+        "image": "mcr.microsoft.com/mssql/server@sha256:aae5822b8217fb1d232c961528e30bdde30e08bc486995d90448b437db830450",
+        "credentialsSecret": "sql-runtime",
+        "acceptEula": false,
+        "connectionBudget": 80,
+        "reservedConnections": 16,
+        "storageClass": "standard-rwo",
+        "storage": "20Gi",
+        "resources": {
+          "requests": {
+            "cpu": "2",
+            "memory": "4Gi"
+          },
+          "limits": {
+            "cpu": "4",
+            "memory": "8Gi"
+          }
+        }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render namespaced ESO runtime references",
+          "default": false
+        },
+        "vault": {
+          "type": "string",
+          "description": "Dedicated demo vault identifier supplied through protected configuration",
+          "default": ""
+        },
+        "bootstrapSecret": {
+          "type": "string",
+          "description": "Out-of-band bootstrap token Secret",
+          "default": "onepassword-bootstrap"
+        },
+        "targetSecret": {
+          "type": "string",
+          "description": "ESO runtime target; separate from the bootstrap Secret",
+          "default": "sql-runtime"
+        },
+        "sqlPasswordRef": {
+          "type": "string",
+          "description": "Vault item/field reference for the SQL password",
+          "default": ""
+        },
+        "readPasswordRef": {
+          "type": "string",
+          "description": "Vault item/field for the read-only SQL login",
+          "default": ""
+        },
+        "writePasswordRef": {
+          "type": "string",
+          "description": "Vault item/field for the write SQL login",
+          "default": ""
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "vault": "",
+        "bootstrapSecret": "onepassword-bootstrap",
+        "targetSecret": "sql-runtime",
+        "sqlPasswordRef": "",
+        "readPasswordRef": "",
+        "writePasswordRef": ""
+      }
+    },
+    "gateway": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render GKE-managed Gateway API routing",
+          "default": false
+        },
+        "hostname": {
+          "type": "string",
+          "description": "Delegated public hostname supplied through protected configuration",
+          "default": ""
+        },
+        "certificateMap": {
+          "type": "string",
+          "description": "Existing Certificate Manager map name",
+          "default": ""
+        },
+        "addressName": {
+          "type": "string",
+          "description": "Existing global static address name",
+          "default": ""
+        },
+        "securityPolicy": {
+          "type": "string",
+          "description": "Existing Cloud Armor security policy name",
+          "default": ""
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "hostname": "",
+        "certificateMap": "",
+        "addressName": "",
+        "securityPolicy": ""
+      }
+    },
+    "keda": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install pinned KEDA in the controller phase",
+          "default": false
+        },
+        "crds": {
+          "type": "object",
+          "properties": {
+            "install": {
+              "type": "boolean",
+              "description": "CRDs are installed by the separate bootstrap owner",
+              "default": false
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "install": false
+          }
+        }
+      },
+      "additionalProperties": true,
+      "default": {
+        "enabled": false,
+        "crds": {
+          "install": false
+        }
+      }
+    },
+    "external-secrets": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install pinned ESO in the controller phase",
+          "default": false
+        },
+        "installCRDs": {
+          "type": "boolean",
+          "description": "CRDs are installed by the separate bootstrap owner",
+          "default": false
+        },
+        "replicaCount": {
+          "type": "integer",
+          "description": "ESO controller replicas",
+          "default": 2
+        },
+        "leaderElect": {
+          "type": "boolean",
+          "description": "Elect the active ESO controller",
+          "default": true
+        },
+        "webhook": {
+          "type": "object",
+          "properties": {
+            "replicaCount": {
+              "type": "integer",
+              "description": "ESO admission webhook replicas",
+              "default": 2
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "replicaCount": 2
+          }
+        },
+        "certController": {
+          "type": "object",
+          "properties": {
+            "replicaCount": {
+              "type": "integer",
+              "description": "ESO certificate controller replicas",
+              "default": 2
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "replicaCount": 2
+          }
+        }
+      },
+      "additionalProperties": true,
+      "default": {
+        "enabled": false,
+        "installCRDs": false,
+        "replicaCount": 2,
+        "leaderElect": true,
+        "webhook": {
+          "replicaCount": 2
+        },
+        "certController": {
+          "replicaCount": 2
+        }
+      }
+    },
+    "sealed-secrets": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install pinned Sealed Secrets in the controller phase",
+          "default": false
+        }
+      },
+      "additionalProperties": true,
+      "default": {
+        "enabled": false
+      }
+    },
+    "kube-prometheus-stack": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install pinned monitoring in its own release phase",
+          "default": false
+        },
+        "crds": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "CRDs are installed by the separate bootstrap owner",
+              "default": false
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": false
+          }
+        }
+      },
+      "additionalProperties": true,
+      "default": {
+        "enabled": false,
+        "crds": {
+          "enabled": false
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Isolate IIS, SQL and generator namespaces with default-deny policies",
+          "default": true
+        },
+        "gatewaySources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Reviewed Google frontend and health-check source CIDRs",
+          "default": [
+            "130.211.0.0/22",
+            "35.191.0.0/16"
+          ]
+        },
+        "extraDnsSources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F:./]+$"
+          },
+          "description": "Optional node-local DNS addresses as explicit CIDRs",
+          "default": []
+        },
+        "monitoringNamespace": {
+          "type": "string",
+          "description": "Namespace permitted to scrape private application metrics",
+          "default": "observability"
+        },
+        "generatorNamespace": {
+          "type": "string",
+          "description": "Isolated manually controlled traffic-generator namespace",
+          "default": "demo-load"
+        },
+        "generatorVip": {
+          "type": "string",
+          "description": "Approved public HTTPS VIP as a /32 CIDR; empty admits zero generator HTTP egress",
+          "default": "",
+          "pattern": "^$|^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}/32$"
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": true,
+        "gatewaySources": [
+          "130.211.0.0/22",
+          "35.191.0.0/16"
+        ],
+        "extraDnsSources": [],
+        "monitoringNamespace": "observability",
+        "generatorNamespace": "demo-load",
+        "generatorVip": ""
+      }
+    }
+  },
+  "additionalProperties": false,
+  "default": {
+    "workloads": {
+      "enabled": false
+    },
+    "namespaces": {
+      "iis": "iis",
+      "sql": "sql-data"
+    },
+    "iis": {
+      "image": "",
+      "bindAddress": "*",
+      "port": 80,
+      "read": {
+        "replicas": 1,
+        "maxReplicas": 2
+      },
+      "write": {
+        "replicas": 1,
+        "maxReplicas": 2
+      },
+      "resources": {
+        "requests": {
+          "cpu": "500m",
+          "memory": "1Gi"
+        },
+        "limits": {
+          "cpu": "2",
+          "memory": "2Gi"
+        }
+      },
+      "cpuPercent": 65,
+      "memoryPercent": 75,
+      "connectionPool": 8,
+      "sqlSecret": "iis-runtime",
+      "readServer": "",
+      "surge": 1
+    },
+    "sql": {
+      "enabled": false,
+      "bootstrap": false,
+      "image": "mcr.microsoft.com/mssql/server@sha256:aae5822b8217fb1d232c961528e30bdde30e08bc486995d90448b437db830450",
+      "credentialsSecret": "sql-runtime",
+      "acceptEula": false,
+      "connectionBudget": 80,
+      "reservedConnections": 16,
+      "storageClass": "standard-rwo",
+      "storage": "20Gi",
+      "resources": {
+        "requests": {
+          "cpu": "2",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "4",
+          "memory": "8Gi"
+        }
+      }
+    },
+    "secrets": {
+      "enabled": false,
+      "vault": "",
+      "bootstrapSecret": "onepassword-bootstrap",
+      "targetSecret": "sql-runtime",
+      "sqlPasswordRef": "",
+      "readPasswordRef": "",
+      "writePasswordRef": ""
+    },
+    "gateway": {
+      "enabled": false,
+      "hostname": "",
+      "certificateMap": "",
+      "addressName": "",
+      "securityPolicy": ""
+    },
+    "keda": {
+      "enabled": false,
+      "crds": {
+        "install": false
+      }
+    },
+    "external-secrets": {
+      "enabled": false,
+      "installCRDs": false,
+      "replicaCount": 2,
+      "leaderElect": true,
+      "webhook": {
+        "replicaCount": 2
+      },
+      "certController": {
+        "replicaCount": 2
+      }
+    },
+    "sealed-secrets": {
+      "enabled": false
+    },
+    "kube-prometheus-stack": {
+      "enabled": false,
+      "crds": {
+        "enabled": false
+      }
+    },
+    "network": {
+      "enabled": true,
+      "gatewaySources": [
+        "130.211.0.0/22",
+        "35.191.0.0/16"
+      ],
+      "extraDnsSources": [],
+      "monitoringNamespace": "observability",
+      "generatorNamespace": "demo-load",
+      "generatorVip": ""
+    }
+  }
+}

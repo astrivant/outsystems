@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "hosts": [
+    {
+      "id": "github",
+      "provider": "github",
+      "url": "https://github.com"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "outsystems",
+      "kind": "project",
+      "label": "OutSystems IIS and SQL lab",
+      "path": "astrivant/outsystems",
+      "host": "github",
+      "url": "https://github.com/astrivant/outsystems"
+    },
+    {
+      "id": "main",
+      "kind": "branch",
+      "label": "main",
+      "parent": "outsystems",
+      "origin_project": "outsystems",
+      "host": "github",
+      "url": "https://github.com/astrivant/outsystems/tree/main"
+    },
+    {
+      "id": "repair",
+      "kind": "branch",
+      "label": "Workload-owned GKE and scoped private delivery",
+      "parent": "outsystems",
+      "origin_project": "outsystems",
+      "host": "github",
+      "url": "https://github.com/astrivant/outsystems/compare/main...feat/outsystems-windows-gke",
+      "work": "active"
+    }
+  ],
+  "links": [
+    {
+      "id": "repair-base",
+      "source": "repair",
+      "target": "main",
+      "kind": "based_on",
+      "evidence": "Explicit workload-owned cluster and separately reviewed foundation boundary"
+    }
+  ]
+}

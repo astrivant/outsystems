@@ -1,0 +1,17 @@
+# OutSystems lab implementation
+
+<!-- toc:start -->
+**Table of contents**
+
+- [OutSystems lab implementation](#outsystems-lab-implementation)
+<!-- toc:end -->
+
+Relay Supply contains a browser-local storefront and an independently enabled Windows/IIS and SQL Server lab. Keep the static preview usable with its existing three cards and mock order.
+
+Start with `docs/delivery.md` and `terraform/README.md`. The workload roots use `terraform/projects/lab/{cluster,platform}`. The external foundation supplies project, network, state and short-lived identity bindings. Each root uses its own GCS state prefix.
+
+Run `npm ci`, `npm test` and `npm run build` for frontend changes. Infrastructure changes also require Terraform formatting, locked-provider validation and mocked plan tests, Helm dependency restoration, chart schemas and hypothesis-helm checks. Use synthetic inputs for local tests. Keep account identifiers and credentials in protected runtime configuration.
+
+Remote deployment, publishing, load and destruction have separate opt-in entrypoints and approval gates. Preserve one SQL primary, independently configured readable replicas, separate read/write node groups and volumes, and the connection-budget ceiling. Every rendered resource has an explicit namespace and workload class. Linux pools use Ubuntu; Windows pools use on-demand LTSC 2022.
+
+Keep generated files owned by their generators. Source and tests may be staged without creating a cluster, publishing an image or sending traffic. Report local checks, hosted checks and live acceptance separately.

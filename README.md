@@ -1,8 +1,24 @@
 # Relay Supply
 
-A fictional electronics storefront and inventory demo for the OutSystems interview lab. No payments, sign-in, personal data, or real products. The single-page storefront lists three device cards and lets you place a browser-local mock order for one unit.
 
-## Run locally
+
+Relay Supply demonstrates read/write service placement with a small electronics
+storefront. Its local preview uses browser-owned inventory; the GKE lab sends
+bounded work through separate Windows IIS services to a persistent SQL Server.
+Independent node groups make each tier's capacity and bottlenecks visible.
+
+<!-- toc:start -->
+**Table of contents**
+
+- [Quick start](#quick-start)
+- [Lab architecture](#lab-architecture)
+- [Operations](#operations)
+- [Validation](#validation)
+<!-- toc:end -->
+
+## Quick start
+
+Use Node 26 and the committed npm lockfile:
 
 ```bash
 npm ci
@@ -10,17 +26,74 @@ npm test
 npm run dev
 ```
 
-Use Node 24 (Node 22.12 or newer works). `npm run build` produces `dist/`. The same static files go to GitHub Pages, nginx, and IIS. No backend or GKE deployment is part of this PR.
+`npm run build` produces `dist/`. GitHub Pages and the Linux nginx image use
+`public/runtime.json` with simulated inventory. The Windows image selects live
+same-origin APIs through its own `runtime.json`. The UI displays the selected mode.
 
-## Inspect the simulated requests
+## Lab architecture
 
-In the browser console, filter for `[Relay trace]`. Opening the storefront logs `GET /demo/read/items` routed to `iis-read` / `win-iis-read-od`. Confirming an order logs `POST /demo/write/orders` and shows `iis-write` / `win-iis-write-od`. The log shows the URL, intended public Gateway path, Service, and node pool. These are design targets, not observed infrastructure.
+```mermaid
+flowchart LR
+    browser[Browser or bounded load] --> edge[Public HTTPS Gateway]
+    edge --> read[Windows IIS read tier]
+    edge --> write[Windows IIS write tier]
+    read --> primary[Persistent SQL writer]
+    write --> primary
+    read -. configured readable replica .-> replica[Optional SQL reader]
+    cloud[Cloud foundation] --> network[Shared VPC / separate generator NAT]
+    network --> cluster[OutSystems-owned regional GKE]
+```
 
-The demo does not send these API requests. Inventory and the latest 100 request traces live in browser local storage; the trace key is `relay-supply-request-log-v1`. No credentials, headers, or request bodies are logged. There is no backend or IIS/GKE dependency when running on GitHub Pages.
+Cloud owns the project, state bucket, networking, node identities and scoped
+registry access. This repository owns the cluster and independent role pools in
+[`terraform/projects/lab/cluster`](terraform/projects/lab/cluster). The SQL reader
+and writer pools have separate autoscaler bounds. A readable replica requires
+configured replication and readiness evidence before traffic moves to it.
 
-## Build targets
+The IIS surrogate exposes `GET /demo/read/items` and
+`POST /demo/write/orders`. The latter accepts a UUID retry identity and performs
+one atomic stock change. SQL logins have separate read and write grants. See
+[`services/iis`](services/iis) for the handlers, parameterized queries and bootstrap.
+Operational endpoints stay outside the public Gateway route allowlist.
 
-- `Dockerfile.linux`: serves a prebuilt `dist/` with nginx on Linux.
-- `Dockerfile.windows`: serves the identical artifact with IIS on a Windows Server 2022 container host. The CI probes the IIS process inside the container, without depending on Windows host/guest port forwarding.
-- CI runs both container builds and verifies the index, a bundled JS asset, and the logo. Only the static build is passed between jobs in a one-day CI artifact. Neither container image is pushed or uploaded, and no private-registry credentials are used.
-- A verified push to `main` publishes only the static development site to the existing GitHub Pages site. Set Pages Source to GitHub Actions and keep the custom domain in the repo's Pages settings. PRs do not deploy; container build smoke jobs are independent of Pages publishing.
+## Operations
+
+- [Terraform ownership and rollout](terraform/README.md).
+- [Helm configuration](helm/outsystems/README.md).
+- [Delivery and remaining acceptance](docs/delivery.md).
+
+The manual `lab-release.yml` workflow accepts verified version tags and publishes
+platform-qualified Linux/nginx and Windows/IIS images to the existing private
+registry. Its protected environment receives `GKE_LAB_CONFIGURATION` from Cloud's
+`projects configure-lab` command after the foundation has been deployed.
+Release signing, remote permission tests and the paid deployment gate are part
+of the delivery acceptance described in the linked guide.
+
+## Validation
+
+Infrastructure tooling uses Python 3.14 or 3.15 (the study runtime is 3.15.2),
+Poetry 2.5.1, Terraform 1.16.6 and Helm 4.3.1. Install the locked development group
+with `poetry sync`, then run `poetry run pre-commit run --all-files` from this
+checkout. The chart documentation generator uses Node 24.22.3; frontend CI also
+exercises Node 26.13.1. `Brewfile` lists the native contributor tools.
+
+The check CLI streams child output and writes bounded INFO diagnostics to stderr.
+Use `poetry run python -m scripts.check helm --debug` for an individual stage;
+`source`, `terraform` and `docs` select the other boundaries. Checks operate on
+synthetic inputs and mock providers.
+
+
+```bash
+npm test
+npm run build
+npx playwright install chromium firefox
+npm run test:e2e
+python scripts/refresh-roots.py --check
+terraform -chdir=terraform/modules/lab-cluster test
+helm lint helm/outsystems
+```
+
+Local browser tests cover desktop/mobile Chromium and Firefox. Native Windows CI
+compiles and probes the IIS handlers inside the container. GKE acceptance covers
+actual SQL role permissions, private image pulls, Gateway routing and Windows
+placement before changing the public application endpoint.

@@ -1,0 +1,49 @@
+# Delivery acceptance
+
+<!-- toc:start -->
+**Table of contents**
+
+- [Admission sequence](#admission-sequence)
+- [Publication hold](#publication-hold)
+- [Pending implementation and live evidence](#pending-implementation-and-live-evidence)
+<!-- toc:end -->
+
+The maintained branch adds the workload-owned GKE module, independent role pools,
+scoped Cloud delivery contract, IIS read/write surrogate and modular Helm chart.
+The existing Pages deployment retains its simulated inventory.
+
+## Admission sequence
+
+1. Validate and review the Cloud foundation and workload source.
+2. Review the paid foundation plan, lab node floors and upper bounds.
+3. Deploy the approved Cloud foundation, then reconcile the consumer environment.
+4. Verify project-scoped signing keys and registry push/pull permission boundaries.
+5. Publish immutable, signed native images from the accepted version tag.
+6. Apply the reviewed workload cluster and platform plans.
+7. Complete SQL, DNS, networking, scaling and load acceptance, then change the endpoint.
+
+## Publication hold
+
+`lab-release.yml` verifies tag signatures and runs the frontend and infrastructure
+gates. Its explicit `signing-admission` job currently holds registry publication
+before federation or uploads. Complete managed signing-generation enrollment,
+artifact signatures and independent verification before removing that hold.
+The protected foundation configuration alone grants the registry route; it carries
+zero signing keys.
+
+## Pending implementation and live evidence
+
+The current source work still requires the platform Terraform orchestration,
+versioned CRD/schema bootstrap, the bounded HTTPS load generator, complete
+monitoring/rightsizing rules, signing-key delivery and image attestations, and
+protected plan/apply entrypoints. These items gate the paid rollout.
+
+The optional readable SQL replica also requires a configured replication topology,
+its own persistent storage and lag/readiness verification. Merely adding a reader
+node supplies compute capacity; it leaves SQL replication as a separate operation.
+Windows SQL remains an explicitly licensed alternative profile.
+
+Native Windows compilation and actual SQL queries require their Windows CI and
+cluster test environments. Registry federation and repository permissions require
+the deployed Cloud foundation. Local source and mock tests establish their checked
+contracts, while these live acceptance steps establish runtime behavior.

@@ -1,0 +1,124 @@
+name: Publish reviewed lab images
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lab-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  admission:
+    # Public Linux x64 standard runner, 4 vCPU / 16 GiB; metadata and source admission only.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require an immutable verified version tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_REF: ${{ github.ref }}
+          SOURCE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_REF" == refs/tags/v* ]]
+          [[ "$SOURCE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          object=$(gh api "repos/$GH_REPO/git/ref/tags/$SOURCE_TAG" --jq '.object | select(.type == "tag") | .sha')
+          test -n "$object"
+          gh api "repos/$GH_REPO/git/tags/$object" --jq '.verification | select(.verified == true and .reason == "valid")' | jq -e 'length > 0'
+  verify:
+    needs: admission
+    uses: ./.github/workflows/stage-frontend.yml
+  infrastructure:
+    needs: admission
+    uses: ./.github/workflows/stage-infrastructure.yml
+  signing-admission:
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB; fail before any private identity is requested.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    needs: admission
+    steps:
+      - name: Require completed signing lifecycle enrollment
+        run: |
+          echo '::error::Signing lifecycle enrollment is pending. Registry publication remains held until generation admission, signing and independent verification are wired.'
+          exit 1
+  publish:
+    needs: [admission, verify, infrastructure, signing-admission]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Native Windows is required to build and execute the LTSC 2022 image.
+          - runner: windows-2022
+            role: iis
+            dockerfile: Dockerfile.windows
+            platform: windows-amd64
+          - runner: ubuntu-24.04
+            role: nginx
+            dockerfile: Dockerfile.linux
+            platform: linux-amd64
+    # Public standard runners: Windows 4 vCPU / 16 GiB; Linux 4 vCPU / 16 GiB.
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    environment: registry-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: relay-supply-dist
+          path: dist
+      - name: Mask scoped private bindings
+        shell: pwsh
+        env:
+          LAB_CONFIGURATION: ${{ secrets.GKE_LAB_CONFIGURATION }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:LAB_CONFIGURATION)) { throw 'Run Cloud projects configure-lab after the foundation deployment.' }
+          $configuration = $env:LAB_CONFIGURATION | ConvertFrom-Json
+          foreach ($value in @($configuration.registry.host, $configuration.registry.project, $configuration.registry.repository, $configuration.publisher, $configuration.workload_identity_provider)) {
+              if ([string]::IsNullOrWhiteSpace($value)) { throw 'The protected lab configuration is incomplete.' }
+              Write-Output "::add-mask::$value"
+          }
+      - id: authentication
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ fromJSON(secrets.GKE_LAB_CONFIGURATION).workload_identity_provider }}
+          service_account: ${{ fromJSON(secrets.GKE_LAB_CONFIGURATION).publisher }}
+          token_format: access_token
+          create_credentials_file: false
+      - name: Publish distinct native platform images
+        shell: pwsh
+        env:
+          LAB_CONFIGURATION: ${{ secrets.GKE_LAB_CONFIGURATION }}
+          REGISTRY_TOKEN: ${{ steps.authentication.outputs.access_token }}
+          IMAGE_ROLE: ${{ matrix.role }}
+          IMAGE_PLATFORM: ${{ matrix.platform }}
+          IMAGE_DOCKERFILE: ${{ matrix.dockerfile }}
+          SOURCE_TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $configuration = $env:LAB_CONFIGURATION | ConvertFrom-Json
+          $env:DOCKER_CONFIG = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+          $target = "$($configuration.registry.host)/$($configuration.registry.project)/$($configuration.registry.repository)/outsystems-$($env:IMAGE_ROLE):$($env:SOURCE_TAG)-$($env:IMAGE_PLATFORM)"
+          try {
+              Write-Information "[INFO] Building native lab image: role=$env:IMAGE_ROLE platform=$env:IMAGE_PLATFORM" -InformationAction Continue
+              docker build --file $env:IMAGE_DOCKERFILE --tag $target .
+              if ($LASTEXITCODE -ne 0) { throw 'Native image build failed.' }
+              $env:REGISTRY_TOKEN | docker login $configuration.registry.host --username oauth2accesstoken --password-stdin
+              if ($LASTEXITCODE -ne 0) { throw 'Private registry authentication failed.' }
+              docker push $target
+              if ($LASTEXITCODE -ne 0) { throw 'Private image publication failed.' }
+              Write-Information "[INFO] Native lab image published: role=$env:IMAGE_ROLE platform=$env:IMAGE_PLATFORM" -InformationAction Continue
+          }
+          finally {
+              $env:REGISTRY_TOKEN = ''
+              Remove-Item -LiteralPath $env:DOCKER_CONFIG -Recurse -Force -ErrorAction SilentlyContinue
+          }

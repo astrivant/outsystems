@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { items, order } from "./model.mjs";
-import { recordRequest } from "./api.mjs";
+import { recordRequest, createApiClient } from "./api.mjs";
 import "./style.css";
 
 const formatPrice = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const api = createApiClient();
 const storageKey = "relay-supply-stock-v1";
 function demoItems() {
   try {
@@ -29,24 +30,47 @@ function App() {
   const [pick, setPick] = useState(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  useEffect(() => { recordRequest("catalog"); }, []);
-  useEffect(() => { saveStock(catalog); }, [catalog]);
+  const [mode, setMode] = useState("loading");
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const selected = await api.mode();
+        if (selected === "live") {
+          const rows = await api.catalog();
+          if (active) setCatalog(items.map((item) => ({ ...item, stock: rows.find((row) => row.id === item.id).stock })));
+        } else { recordRequest("catalog"); }
+        if (active) setMode(selected);
+      } catch (err) { if (active) { setError(err.message); setMode("unavailable"); } }
+    })();
+    return () => { active = false; };
+  }, []);
+  useEffect(() => { if (mode === "simulated") saveStock(catalog); }, [catalog, mode]);
 
-  function handle(item) {
+  async function handle(item) {
     setError(""); setNotice("");
+    setPending(true);
     try {
-      const updated = order(catalog, item.id);
-      recordRequest("order");
+      let updated;
+      if (mode === "live") {
+        const stock = await api.order(item.id, crypto.randomUUID());
+        updated = catalog.map((entry) => entry.id === item.id ? { ...entry, stock } : entry);
+      } else {
+        updated = order(catalog, item.id);
+        recordRequest("order");
+      }
       setCatalog(updated);
       setPick(null);
-      setNotice("Mock order placed for " + item.name + ". No payment was taken.");
+      setNotice((mode === "live" ? "Test order recorded for " : "Mock order placed for ") + item.name + ". No payment was taken.");
     } catch (err) { setError(err.message); }
+    finally { setPending(false); }
   }
 
   return <>
     <header className="top"><div className="wrap masthead">
       <div className="brand"><img width="36" height="36" src="/relay.svg" alt=""/>Relay Supply</div>
-      <span className="stamp">Local demo</span>
+      <span className="stamp">{mode === "live" ? "Live lab" : "Local demo"}</span>
     </div></header>
     <main className="wrap">
       <h1 id="catalog">Device catalog</h1>
@@ -57,9 +81,9 @@ function App() {
             <div className={"visual " + item.tone}><Art name={item.art}/></div>
             <div className="card-body"><div className="card-top"><span>{item.category}</span><span>{item.stock > 0 ? item.stock + " in stock" : "Out of stock"}</span></div>
               <h2>{item.name}</h2><p>{item.blurb}</p><div className="card-bottom"><strong>{formatPrice.format(item.price)}</strong>
-              <button type="button" disabled={item.stock <= 0} onClick={() => { setPick(item.id); setNotice(""); setError(""); }} aria-label={"Order " + item.name}>Order</button></div>
+              <button type="button" disabled={item.stock <= 0 || pending || mode === "loading" || mode === "unavailable"} onClick={() => { setPick(item.id); setNotice(""); setError(""); }} aria-label={"Order " + item.name}>Order</button></div>
               {pick === item.id && <div className="confirm"><span>Place this mock order?</span><div>
-                <button type="button" onClick={() => handle(item)}>Confirm order</button>
+                <button type="button" disabled={pending} onClick={() => handle(item)}>Confirm order</button>
                 <button className="secondary" type="button" onClick={() => setPick(null)}>Cancel</button></div></div>}
             </div></article>)}</div>
       </section>

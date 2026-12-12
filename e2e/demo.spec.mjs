@@ -31,3 +31,22 @@ test("show all three product cards and place a browser-only mock order", async (
   expect(sent).toHaveLength(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });
+
+test('live mode sends role-specific requests and applies the returned stock', async ({ page }) => {
+  await page.route('**/runtime.json', (route) => route.fulfill({ json: { mode: 'live' } }));
+  await page.route('**/demo/read/items', (route) => route.fulfill({ json: [
+    { id: 'airwave', stock: 12 }, { id: 'field', stock: 5 }, { id: 'link', stock: 8 },
+  ] }));
+  let submitted;
+  await page.route('**/demo/write/orders', async (route) => {
+    submitted = route.request().postDataJSON();
+    await route.fulfill({ json: { stock: 11 } });
+  });
+  await page.goto('/');
+  await expect(page.getByText('Live lab', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Order Airwave Headphones' }).click();
+  await page.getByRole('button', { name: 'Confirm order', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Test order recorded');
+  expect(submitted.itemId).toBe('airwave');
+  expect(submitted.requestId).toMatch(/^[a-f0-9-]{36}$/);
+});

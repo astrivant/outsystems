@@ -1,0 +1,62 @@
+name: Verify workload infrastructure without credentials
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [source, terraform, helm, docs]
+    # Public Linux x64 standard runners: 4 vCPU / 16 GiB each; independent validation starts together.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      POETRY_VIRTUALENVS_IN_PROJECT: 'true'
+      PYTHONUNBUFFERED: '1'
+      JOB_STAGE: ${{ matrix.stage }}
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.cache/terraform/providers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - if: matrix.stage == 'source' || matrix.stage == 'docs'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            .venv
+            .cache/terraform/providers
+            .cache/hypothesis-helm-schemas
+          key: lab-tools-${{ runner.os }}-${{ runner.arch }}-3.15.2-${{ hashFiles('poetry.lock', 'pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
+      - name: Install the locked tooling environment
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/poetry"
+          "$RUNNER_TEMP/poetry/bin/python" -m pip install poetry==2.5.1
+          "$RUNNER_TEMP/poetry/bin/poetry" sync
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+      - name: Install locked JavaScript check dependencies
+        if: matrix.stage == 'source' || matrix.stage == 'docs'
+        run: npm ci
+      - if: matrix.stage == 'terraform'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1, Node 24
+        with:
+          terraform_version: '1.16.6'
+          terraform_wrapper: false
+      - if: matrix.stage == 'helm'
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0, Node 24
+        with:
+          version: 'v4.3.1'
+          checksum-policy: required
+      - name: Verify the selected source, Terraform, chart or documentation contract
+        # Chart properties use strict native Kubernetes schemas and synthetic inputs.
+        # Custom-resource/controller integration has its own live admission gate.
+        run: .venv/bin/python -m scripts.check "$JOB_STAGE"

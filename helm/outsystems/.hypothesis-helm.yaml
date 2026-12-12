@@ -1,0 +1,2 @@
+# CPU-only owned HPA input checks; runtime CRDs and upstream integrations have separate acceptance gates.
+ignored: []

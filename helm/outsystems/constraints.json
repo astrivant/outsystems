@@ -1,0 +1,83 @@
+{
+  "properties": {
+    "iis": {
+      "properties": {
+        "port": {
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "cpuPercent": {
+          "minimum": 1,
+          "maximum": 100
+        },
+        "memoryPercent": {
+          "minimum": 1,
+          "maximum": 100
+        },
+        "connectionPool": {
+          "minimum": 1,
+          "maximum": 64
+        },
+        "surge": {
+          "minimum": 0,
+          "maximum": 2
+        },
+        "read": {
+          "properties": {
+            "replicas": {
+              "minimum": 1
+            },
+            "maxReplicas": {
+              "minimum": 1
+            }
+          }
+        },
+        "write": {
+          "properties": {
+            "replicas": {
+              "minimum": 1
+            },
+            "maxReplicas": {
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "sql": {
+      "properties": {
+        "connectionBudget": {
+          "minimum": 1
+        },
+        "reservedConnections": {
+          "minimum": 0
+        }
+      }
+    },
+    "keda": {
+      "additionalProperties": true
+    },
+    "external-secrets": {
+      "additionalProperties": true
+    },
+    "sealed-secrets": {
+      "additionalProperties": true
+    },
+    "kube-prometheus-stack": {
+      "additionalProperties": true
+    },
+    "network": {
+      "properties": {
+        "generatorVip": {
+          "pattern": "^$|^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}/32$"
+        },
+        "extraDnsSources": {
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F:./]+$"
+          }
+        }
+      }
+    }
+  }
+}

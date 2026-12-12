@@ -1,4 +1,10 @@
-# Build dist/ with npm ci && npm run build on Node first.
-# Pin the exact approved MCR image and match the Windows host build before GKE deployment.
-FROM mcr.microsoft.com/windows/servercore/iis:windowsservercore-ltsc2022
+# The IIS/.NET Framework image and the GKE Windows node share the LTSC 2022 family.
+FROM mcr.microsoft.com/dotnet/framework/aspnet:4.8-windowsservercore-ltsc2022@sha256:5de495435503dc13ec0b067224ca79ec335944208a4906b0dafc7e8fe3b54aba
 COPY dist/ C:/inetpub/wwwroot/
+COPY services/iis/App_Code/ C:/inetpub/wwwroot/App_Code/
+COPY services/iis/Queries/ C:/inetpub/wwwroot/Queries/
+COPY services/iis/web.config C:/inetpub/wwwroot/web.config
+COPY services/iis/Initialize.ps1 C:/lab/Initialize.ps1
+COPY services/iis/runtime.json C:/inetpub/wwwroot/runtime.json
+COPY services/iis/Start.ps1 C:/lab/Start.ps1
+ENTRYPOINT ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", "C:\\lab\\Start.ps1"]

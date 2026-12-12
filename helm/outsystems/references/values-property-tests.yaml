@@ -1,0 +1,5 @@
+# Synthetic render-only reference; the registry domain belongs to the reserved .invalid namespace.
+workloads:
+  enabled: true
+iis:
+  image: example.invalid/iis@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

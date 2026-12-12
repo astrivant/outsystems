@@ -1,0 +1,16 @@
+{
+  "linux-default-od": {"class": "default", "os": "linux", "spot": false, "machine_type": "e2-standard-2", "min": 1, "max": 2},
+  "linux-core-od": {"class": "core", "os": "linux", "spot": false, "machine_type": "e2-standard-4", "min": 1, "max": 3},
+  "linux-observability-spot": {"class": "observability", "os": "linux", "spot": true, "machine_type": "e2-standard-4", "min": 0, "max": 2},
+  "linux-observability-od": {"class": "observability", "os": "linux", "spot": false, "machine_type": "e2-standard-4", "min": 0, "max": 2},
+  "linux-sql-write-od": {"class": "sql-write", "os": "linux", "spot": false, "machine_type": "n2-standard-4", "min": 1, "max": 2},
+  "linux-sql-read-od": {"class": "sql-read", "os": "linux", "spot": false, "machine_type": "n2-standard-4", "min": 1, "max": 4},
+  "win-sql-write-od": {"class": "sql-write", "os": "windows", "spot": false, "machine_type": "n2-standard-4", "min": 1, "max": 2},
+  "win-sql-read-od": {"class": "sql-read", "os": "windows", "spot": false, "machine_type": "n2-standard-4", "min": 1, "max": 4},
+  "linux-sql-services-spot": {"class": "sql-services", "os": "linux", "spot": true, "machine_type": "e2-standard-2", "min": 0, "max": 3},
+  "linux-sql-services-od": {"class": "sql-services", "os": "linux", "spot": false, "machine_type": "e2-standard-2", "min": 0, "max": 3},
+  "win-iis-read-od": {"class": "iis-read", "os": "windows", "spot": false, "machine_type": "n2-standard-4", "min": 1, "max": 4},
+  "win-iis-write-od": {"class": "iis-write", "os": "windows", "spot": false, "machine_type": "n2-standard-4", "min": 1, "max": 4},
+  "linux-load-spot": {"class": "load", "os": "linux", "spot": true, "machine_type": "e2-standard-2", "min": 0, "max": 3},
+  "linux-load-od": {"class": "load", "os": "linux", "spot": false, "machine_type": "e2-standard-2", "min": 0, "max": 3}
+}

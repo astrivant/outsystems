@@ -3,3 +3,15 @@
 !Dockerfile.windows
 !dist/
 !dist/**
+!services/
+!services/iis/
+!services/iis/App_Code/
+!services/iis/App_Code/**
+!services/iis/Queries/
+!services/iis/Queries/**
+!services/iis/web.config
+!services/iis/Initialize.ps1
+!services/iis/runtime.json
+!services/nginx/
+!services/nginx/default.conf
+!services/iis/Start.ps1

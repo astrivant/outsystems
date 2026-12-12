@@ -1,0 +1,121 @@
+"""
+Exercise owned chart capacity and HPA contracts using actual Helm renderers.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+from pathlib import Path
+
+import yaml
+
+from scripts.processes import run_tool
+
+ROOT = Path(__file__).resolve().parents[2]
+IMAGE = "example.invalid/iis@sha256:" + "a" * 64
+
+
+def test_hpa_schema_properties(tmp_path: Path) -> None:
+    """
+    Run the CPU property engine against one immutable chart fixture with live workloads enabled.
+
+    Args:
+        tmp_path (Path): Isolated chart and renderer evidence directory.
+
+    Returns:
+        None: Both selected utilization properties render schema-valid workload resources.
+    """
+    chart = tmp_path / "chart"
+    shutil.copytree(ROOT / "helm/outsystems", chart, ignore=shutil.ignore_patterns("charts"))
+    values = yaml.safe_load((chart / "values.yaml").read_text())
+    values["workloads"]["enabled"] = True
+    values["iis"]["image"] = IMAGE
+    (chart / "values.yaml").write_text(yaml.safe_dump(values))
+    manifest = yaml.safe_load((chart / "Chart.yaml").read_text())
+    assert all(values[item["name"]]["enabled"] is False for item in manifest["dependencies"])
+    manifest.pop("dependencies")
+    (chart / "Chart.yaml").write_text(yaml.safe_dump(manifest))
+    # Disabled dependencies have separate integration gates; the owned manifest remains byte-equivalent.
+    original = subprocess.check_output(["helm", "template", "lab", str(ROOT / "helm/outsystems"), "-f", str(chart / "values.yaml")])
+    projected = subprocess.check_output(["helm", "template", "lab", str(chart)])
+    assert original == projected
+    # The single-chart path executor takes its baseline from values.yaml; custom --values selects recursive discovery.
+    run_tool(
+        [
+            "hypothesis-helm",
+            "test",
+            str(chart),
+            "--paths",
+            "--match",
+            "cpuPercent or memoryPercent",
+            "--max-examples",
+            "4",
+            "--jobs",
+            "1",
+            "--execution-backend",
+            "reference",
+            "--strict",
+            "--validate-schemas",
+            "--schema-cache-dir",
+            str(ROOT / ".cache/hypothesis-helm-schemas"),
+            "--schema-version",
+            "1.35.0",
+            "--max-depth",
+            "6",
+            "--seed",
+            "130",
+            "--artifact-dir",
+            str(tmp_path / "evidence"),
+        ],
+        timeout=180,
+    )
+
+
+def test_rollout_surge_is_inside_the_sql_connection_budget(tmp_path: Path) -> None:
+    """
+    Reject a ceiling that fits steady state while overcommitting rollout connections.
+
+    Args:
+        tmp_path (Path): Isolated render-only override file.
+
+    Returns:
+        None: The actual chart reports the failed SQL capacity invariant.
+    """
+    overrides = tmp_path / "values.yaml"
+    overrides.write_text(yaml.safe_dump({"workloads": {"enabled": True}, "iis": {"image": IMAGE}, "sql": {"connectionBudget": 50}}))
+    result = subprocess.run(
+        ["helm", "template", "lab", str(ROOT / "helm/outsystems"), "-f", str(overrides)], capture_output=True, text=True
+    )
+    assert result.returncode != 0
+    assert "rollout surge" in result.stderr
+
+
+def test_generator_has_no_private_backend_or_control_plane_egress() -> None:
+    """
+    Inspect actual policies while the synthetic workload is enabled without a public VIP.
+
+    Returns:
+        None: Generator egress admits DNS alone and database clients remain scoped.
+    """
+    manifest = subprocess.check_output(
+        [
+            "helm",
+            "template",
+            "lab",
+            str(ROOT / "helm/outsystems"),
+            "--set",
+            "workloads.enabled=true",
+            "--set-string",
+            "iis.image=" + IMAGE,
+        ],
+        text=True,
+    )
+    policies = [item for item in yaml.safe_load_all(manifest) if item and item["kind"] == "NetworkPolicy"]
+    generators = [item for item in policies if item["metadata"]["namespace"] == "demo-load"]
+    assert {item["metadata"]["name"] for item in generators} == {"default-deny", "cluster-dns"}
+    dns = next(item for item in generators if item["metadata"]["name"] == "cluster-dns")
+    assert {item["port"] for rule in dns["spec"]["egress"] for item in rule["ports"]} == {53}
+    sql = next(item for item in policies if item["metadata"]["name"] == "sql-clients")
+    assert sql["metadata"]["namespace"] == "sql-data"
+    assert sql["spec"]["ingress"][0]["ports"] == [{"protocol": "TCP", "port": 1433}]
