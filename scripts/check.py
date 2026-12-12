@@ -67,10 +67,16 @@ def check(stage: str) -> None:
     elif stage == "terraform":
         run_tool([sys.executable, "scripts/refresh-roots.py", "--check"], 30)
         run_tool(["terraform", "fmt", "-check", "-recursive", "terraform"], 60)
-        for directory in ["terraform/modules/lab-cluster", "terraform/projects/lab/cluster"]:
+        for directory in [
+            "terraform/modules/lab-cluster",
+            "terraform/modules/lab-platform",
+            "terraform/projects/lab/cluster",
+            "terraform/projects/lab/platform",
+        ]:
             run_tool(["terraform", "-chdir=" + directory, "init", "-backend=false", "-lockfile=readonly", "-input=false"], 180)
             run_tool(["terraform", "-chdir=" + directory, "validate"], 60)
-        run_tool(["terraform", "-chdir=terraform/modules/lab-cluster", "test", "-no-color"], 180)
+        for module in ("lab-cluster", "lab-platform"):
+            run_tool(["terraform", "-chdir=terraform/modules/" + module, "test", "-no-color"], 180)
     else:
         run_tool([sys.executable, "scripts/documentation/update-contents.py", "--check"], 30)
         run_tool(["node", "scripts/documentation/check-chart.mjs"], 60)

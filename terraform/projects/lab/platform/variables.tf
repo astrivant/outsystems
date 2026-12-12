@@ -1,0 +1,75 @@
+# Generated from terraform/modules/lab-platform/variables.tf by scripts/refresh-roots.py.
+variable "enabled" {
+  description = "Admit the separately approved platform deployment."
+  type        = bool
+  default     = false
+}
+
+variable "phase" {
+  description = "Ordered deployment frontier: crds, controllers, or workloads."
+  type        = string
+  default     = "controllers"
+  validation {
+    condition     = contains(["crds", "controllers", "workloads"], var.phase)
+    error_message = "Choose crds, controllers or workloads."
+  }
+}
+
+variable "namespace" {
+  description = "Dedicated Linux core controller namespace."
+  type        = string
+  default     = "platform-system"
+  validation {
+    condition     = length(var.namespace) <= 63 && can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.namespace))
+    error_message = "Select a DNS-label Kubernetes namespace of at most 63 characters."
+  }
+}
+
+variable "crd_chart_path" {
+  description = "Locally compiled CRD chart, independently checked against the source lock."
+  type        = string
+}
+
+variable "crd_manifest_sha256" {
+  description = "Expected lowercase SHA-256 of the compiled files/crds.yaml."
+  type        = string
+  default     = ""
+  validation {
+    condition     = !var.enabled || can(regex("^[0-9a-f]{64}$", var.crd_manifest_sha256))
+    error_message = "An enabled platform requires the independently compiled CRD manifest digest."
+  }
+}
+
+variable "controllers" {
+  description = "Independent upstream controller admission switches."
+  type = object({
+    keda             = optional(bool, true)
+    external_secrets = optional(bool, true)
+    sealed_secrets   = optional(bool, true)
+  })
+  default = {}
+}
+
+variable "controller_values" {
+  description = "Additional controller configuration as YAML; include references rather than secret values."
+  type        = list(string)
+  default     = []
+  sensitive   = true
+}
+
+variable "workload_values" {
+  description = "Approved immutable images, listeners and secret references as YAML, retained in protected Terraform state."
+  type        = list(string)
+  default     = []
+  sensitive   = true
+}
+
+variable "release_names" {
+  description = "Separate Helm owners, including the controller name recorded by the CRD compiler."
+  type = object({
+    crds        = optional(string, "lab-crds")
+    controllers = optional(string, "controllers")
+    workloads   = optional(string, "application")
+  })
+  default = {}
+}

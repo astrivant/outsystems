@@ -34,8 +34,8 @@ zero signing keys.
 
 ## Pending implementation and live evidence
 
-The current source work still requires the platform Terraform orchestration,
-versioned CRD/schema bootstrap, the bounded HTTPS load generator, complete
+The platform root now models ordered CRD, controller and workload releases.
+The remaining source work includes versioned CRD/schema bootstrap, the bounded HTTPS load generator, complete
 monitoring/rightsizing rules, signing-key delivery and image attestations, and
 protected plan/apply entrypoints. These items gate the paid rollout.
 

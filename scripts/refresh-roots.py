@@ -1,5 +1,5 @@
 """
-Project authoritative module variables into the thin workload Terraform root.
+Project authoritative module variables into thin workload Terraform roots.
 """
 
 from __future__ import annotations
@@ -12,12 +12,33 @@ from pathlib import Path
 LOGGER = logging.getLogger(__name__)
 
 
+def projection(content: str, omitted: frozenset[str]) -> str:
+    """
+    Preserve top-level variable declarations while excluding root-owned local paths.
+
+    Args:
+        content (str): Maintained variables-only module source in Terraform's formatted layout.
+        omitted (frozenset[str]): Exact variable names supplied as root-local constants.
+
+    Returns:
+        str: Original variable blocks in their source order, with selected blocks excluded.
+
+    Raises:
+        ValueError: Declarations are empty, duplicated or omit an unknown input.
+    """
+    names = re.findall(r'^variable "([^"]+)"', content, re.MULTILINE)
+    if len(names) != len(set(names)) or not names or omitted - set(names):
+        raise ValueError("Module projections require unique known variable declarations")
+    blocks = re.split(r'(?=^variable ")', content, flags=re.MULTILINE)
+    return "".join(block for block in blocks if not any(block.startswith(f'variable "{name}"') for name in omitted))
+
+
 def main() -> None:
     """
     Refresh or verify generated root inputs with explicit diagnostics.
 
     Returns:
-        None: The projection is current or argparse reports a stale source binding.
+        None: Every projection is current or argparse reports a stale source binding.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
@@ -25,19 +46,20 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO, format="%(levelname)s %(message)s")
     root = Path(__file__).resolve().parents[1]
-    LOGGER.info("Checking workload Terraform input projection")
-    content = (root / "terraform/modules/lab-cluster/variables.tf").read_text()
-    prefix = "# Generated from terraform/modules/lab-cluster/variables.tf by scripts/refresh-roots.py.\n"
-    target = root / "terraform/projects/lab/cluster/variables.tf"
-    # Module variable blocks are the source; a root projection introduces no alternate types.
-    names = re.findall(r'^variable "([^"]+)"', content, re.MULTILINE)
-    if len(names) != len(set(names)) or not names:
-        parser.error("The module must declare unique named inputs")
-    if target.read_text() != prefix + content:
-        if args.check:
-            parser.error("Terraform root inputs are stale; run python scripts/refresh-roots.py")
-        target.write_text(prefix + content)
-    LOGGER.info("Workload Terraform input projection is current")
+    for module, omitted in (
+        ("lab-cluster", frozenset[str]()),
+        ("lab-platform", frozenset({"chart_path", "controller_profile"})),
+    ):
+        source = Path("terraform/modules") / module / "variables.tf"
+        target = root / "terraform/projects/lab" / module.removeprefix("lab-") / "variables.tf"
+        LOGGER.info("Checking workload Terraform input projection: module=%s", module)
+        prefix = f"# Generated from {source.as_posix()} by scripts/refresh-roots.py.\n"
+        content = prefix + projection((root / source).read_text(), omitted)
+        if target.read_text() != content:
+            if args.check:
+                parser.error("Terraform root inputs are stale; run python scripts/refresh-roots.py")
+            target.write_text(content)
+    LOGGER.info("Workload Terraform input projections are current")
 
 
 if __name__ == "__main__":
