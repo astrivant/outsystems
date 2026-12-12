@@ -1,0 +1,2113 @@
+{
+  "measurement": {
+    "base": "e723e0f781d16bb6b475fec3b833033c93a22c2a",
+    "merge_base": "e723e0f781d16bb6b475fec3b833033c93a22c2a",
+    "head": "9e9b02521f8eb5d2d2418931b6e90530c012f924",
+    "classifier": "Pygments 2.21.0",
+    "deltas": [
+      {
+        "before": ".config/crd-sources.lock.json",
+        "after": ".config/crd-sources.lock.json",
+        "added": 48,
+        "deleted": 0
+      },
+      {
+        "before": ".config/native-tools.json",
+        "after": ".config/native-tools.json",
+        "added": 8,
+        "deleted": 0
+      },
+      {
+        "before": ".dockerignore",
+        "after": ".dockerignore",
+        "added": 12,
+        "deleted": 0
+      },
+      {
+        "before": ".github/CODEOWNERS",
+        "after": ".github/CODEOWNERS",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": ".github/workflows/frontend.yml",
+        "after": ".github/workflows/frontend.yml",
+        "added": 12,
+        "deleted": 98
+      },
+      {
+        "before": ".github/workflows/lab-release.yml",
+        "after": ".github/workflows/lab-release.yml",
+        "added": 129,
+        "deleted": 0
+      },
+      {
+        "before": ".github/workflows/stage-frontend.yml",
+        "after": ".github/workflows/stage-frontend.yml",
+        "added": 107,
+        "deleted": 0
+      },
+      {
+        "before": ".github/workflows/stage-infrastructure.yml",
+        "after": ".github/workflows/stage-infrastructure.yml",
+        "added": 81,
+        "deleted": 0
+      },
+      {
+        "before": ".gitignore",
+        "after": ".gitignore",
+        "added": 21,
+        "deleted": 0
+      },
+      {
+        "before": ".pre-commit-config.yaml",
+        "after": ".pre-commit-config.yaml",
+        "added": 34,
+        "deleted": 0
+      },
+      {
+        "before": "Brewfile",
+        "after": "Brewfile",
+        "added": 8,
+        "deleted": 0
+      },
+      {
+        "before": "Dockerfile.linux",
+        "after": "Dockerfile.linux",
+        "added": 9,
+        "deleted": 1
+      },
+      {
+        "before": "Dockerfile.windows",
+        "after": "Dockerfile.windows",
+        "added": 9,
+        "deleted": 3
+      },
+      {
+        "before": "README.md",
+        "after": "README.md",
+        "added": 84,
+        "deleted": 11
+      },
+      {
+        "before": "SKILL.md",
+        "after": "SKILL.md",
+        "added": 17,
+        "deleted": 0
+      },
+      {
+        "before": "docs/crd-bootstrap.md",
+        "after": "docs/crd-bootstrap.md",
+        "added": 104,
+        "deleted": 0
+      },
+      {
+        "before": "docs/delivery.md",
+        "after": "docs/delivery.md",
+        "added": 64,
+        "deleted": 0
+      },
+      {
+        "before": "e2e/demo.spec.mjs",
+        "after": "e2e/demo.spec.mjs",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/.hypothesis-helm.yaml",
+        "after": "helm/outsystems/.hypothesis-helm.yaml",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/Chart.lock",
+        "after": "helm/outsystems/Chart.lock",
+        "added": 15,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/Chart.yaml",
+        "after": "helm/outsystems/Chart.yaml",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/README.md",
+        "after": "helm/outsystems/README.md",
+        "added": 171,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/constraints.json",
+        "after": "helm/outsystems/constraints.json",
+        "added": 101,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/README.md",
+        "after": "helm/outsystems/references/README.md",
+        "added": 40,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-controllers.yaml",
+        "after": "helm/outsystems/references/values-controllers.yaml",
+        "added": 65,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-property-tests.yaml",
+        "after": "helm/outsystems/references/values-property-tests.yaml",
+        "added": 5,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/_helpers.tpl",
+        "after": "helm/outsystems/templates/_helpers.tpl",
+        "added": 12,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/bootstrap.yaml",
+        "after": "helm/outsystems/templates/bootstrap.yaml",
+        "added": 50,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/gateway.yaml",
+        "after": "helm/outsystems/templates/gateway.yaml",
+        "added": 100,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/iis.yaml",
+        "after": "helm/outsystems/templates/iis.yaml",
+        "added": 124,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/network.yaml",
+        "after": "helm/outsystems/templates/network.yaml",
+        "added": 142,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/secrets.yaml",
+        "after": "helm/outsystems/templates/secrets.yaml",
+        "added": 45,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/sql.yaml",
+        "after": "helm/outsystems/templates/sql.yaml",
+        "added": 88,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/validation.yaml",
+        "after": "helm/outsystems/templates/validation.yaml",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/values.schema.json",
+        "after": "helm/outsystems/values.schema.json",
+        "added": 757,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/values.yaml",
+        "after": "helm/outsystems/values.yaml",
+        "added": 158,
+        "deleted": 0
+      },
+      {
+        "before": "package-lock.json",
+        "after": "package-lock.json",
+        "added": 123,
+        "deleted": 0
+      },
+      {
+        "before": "package.json",
+        "after": "package.json",
+        "added": 4,
+        "deleted": 3
+      },
+      {
+        "before": "poetry.lock",
+        "after": "poetry.lock",
+        "added": 2296,
+        "deleted": 0
+      },
+      {
+        "before": "public/runtime.json",
+        "after": "public/runtime.json",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": "pyproject.toml",
+        "after": "pyproject.toml",
+        "added": 49,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/__init__.py",
+        "after": "scripts/__init__.py",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/check.py",
+        "after": "scripts/check.py",
+        "added": 106,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/ci/Start-WindowsDocker.ps1",
+        "after": "scripts/ci/Start-WindowsDocker.ps1",
+        "added": 39,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/__init__.py",
+        "after": "scripts/crds/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/__main__.py",
+        "after": "scripts/crds/__main__.py",
+        "added": 8,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/cli.py",
+        "after": "scripts/crds/cli.py",
+        "added": 203,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/compiler.py",
+        "after": "scripts/crds/compiler.py",
+        "added": 239,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/exceptions.py",
+        "after": "scripts/crds/exceptions.py",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/parsing.py",
+        "after": "scripts/crds/parsing.py",
+        "added": 55,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/records.py",
+        "after": "scripts/crds/records.py",
+        "added": 127,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/check-chart.mjs",
+        "after": "scripts/documentation/check-chart.mjs",
+        "added": 28,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/update-contents.py",
+        "after": "scripts/documentation/update-contents.py",
+        "added": 166,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/downloads.py",
+        "after": "scripts/downloads.py",
+        "added": 59,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/processes.py",
+        "after": "scripts/processes.py",
+        "added": 66,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/refresh-roots.py",
+        "after": "scripts/refresh-roots.py",
+        "added": 66,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/tools.py",
+        "after": "scripts/tools.py",
+        "added": 171,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/App_Code/RelayHandler.cs",
+        "after": "services/iis/App_Code/RelayHandler.cs",
+        "added": 158,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Initialize.ps1",
+        "after": "services/iis/Initialize.ps1",
+        "added": 50,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Queries/bootstrap.sql",
+        "after": "services/iis/Queries/bootstrap.sql",
+        "added": 12,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Queries/items.sql",
+        "after": "services/iis/Queries/items.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Queries/order.sql",
+        "after": "services/iis/Queries/order.sql",
+        "added": 15,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Queries/ready.sql",
+        "after": "services/iis/Queries/ready.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Queries/schema.sql",
+        "after": "services/iis/Queries/schema.sql",
+        "added": 14,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/README.md",
+        "after": "services/iis/README.md",
+        "added": 30,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Start.ps1",
+        "after": "services/iis/Start.ps1",
+        "added": 27,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/runtime.json",
+        "after": "services/iis/runtime.json",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/web.config",
+        "after": "services/iis/web.config",
+        "added": 20,
+        "deleted": 0
+      },
+      {
+        "before": "services/nginx/default.conf",
+        "after": "services/nginx/default.conf",
+        "added": 9,
+        "deleted": 0
+      },
+      {
+        "before": "src/App.jsx",
+        "after": "src/App.jsx",
+        "added": 34,
+        "deleted": 10
+      },
+      {
+        "before": "src/api.mjs",
+        "after": "src/api.mjs",
+        "added": 36,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/README.md",
+        "after": "terraform/README.md",
+        "added": 28,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/.terraform.lock.hcl",
+        "after": "terraform/modules/lab-cluster/.terraform.lock.hcl",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/files/pools.json",
+        "after": "terraform/modules/lab-cluster/files/pools.json",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/main.tf",
+        "after": "terraform/modules/lab-cluster/main.tf",
+        "added": 165,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/outputs.tf",
+        "after": "terraform/modules/lab-cluster/outputs.tf",
+        "added": 15,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/tests/pools.tftest.hcl",
+        "after": "terraform/modules/lab-cluster/tests/pools.tftest.hcl",
+        "added": 100,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/variables.tf",
+        "after": "terraform/modules/lab-cluster/variables.tf",
+        "added": 158,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-cluster/versions.tf",
+        "after": "terraform/modules/lab-cluster/versions.tf",
+        "added": 9,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-platform/.terraform.lock.hcl",
+        "after": "terraform/modules/lab-platform/.terraform.lock.hcl",
+        "added": 24,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-platform/main.tf",
+        "after": "terraform/modules/lab-platform/main.tf",
+        "added": 110,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-platform/outputs.tf",
+        "after": "terraform/modules/lab-platform/outputs.tf",
+        "added": 8,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-platform/tests/fixtures/crds/bundle.json",
+        "after": "terraform/modules/lab-platform/tests/fixtures/crds/bundle.json",
+        "added": 14,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml",
+        "after": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml",
+        "after": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml",
+        "after": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-platform/tests/fixtures/crds/files/crds.yaml",
+        "after": "terraform/modules/lab-platform/tests/fixtures/crds/files/crds.yaml",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-platform/tests/frontier.tftest.hcl",
+        "after": "terraform/modules/lab-platform/tests/frontier.tftest.hcl",
+        "added": 110,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-platform/variables.tf",
+        "after": "terraform/modules/lab-platform/variables.tf",
+        "added": 91,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/lab-platform/versions.tf",
+        "after": "terraform/modules/lab-platform/versions.tf",
+        "added": 9,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/.terraform.lock.hcl",
+        "after": "terraform/projects/lab/cluster/.terraform.lock.hcl",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/main.tf",
+        "after": "terraform/projects/lab/cluster/main.tf",
+        "added": 26,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/outputs.tf",
+        "after": "terraform/projects/lab/cluster/outputs.tf",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/provider.tf",
+        "after": "terraform/projects/lab/cluster/provider.tf",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/variables.tf",
+        "after": "terraform/projects/lab/cluster/variables.tf",
+        "added": 159,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/cluster/versions.tf",
+        "after": "terraform/projects/lab/cluster/versions.tf",
+        "added": 10,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/platform/.terraform.lock.hcl",
+        "after": "terraform/projects/lab/platform/.terraform.lock.hcl",
+        "added": 45,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/platform/README.md",
+        "after": "terraform/projects/lab/platform/README.md",
+        "added": 74,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/platform/context.tf",
+        "after": "terraform/projects/lab/platform/context.tf",
+        "added": 15,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/platform/main.tf",
+        "after": "terraform/projects/lab/platform/main.tf",
+        "added": 39,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/platform/outputs.tf",
+        "after": "terraform/projects/lab/platform/outputs.tf",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/platform/variables.tf",
+        "after": "terraform/projects/lab/platform/variables.tf",
+        "added": 82,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/lab/platform/versions.tf",
+        "after": "terraform/projects/lab/platform/versions.tf",
+        "added": 14,
+        "deleted": 0
+      },
+      {
+        "before": "tests/__init__.py",
+        "after": "tests/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "tests/api.test.mjs",
+        "after": "tests/api.test.mjs",
+        "added": 27,
+        "deleted": 0
+      },
+      {
+        "before": "tests/crds/__init__.py",
+        "after": "tests/crds/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "tests/crds/test_compiler.py",
+        "after": "tests/crds/test_compiler.py",
+        "added": 122,
+        "deleted": 0
+      },
+      {
+        "before": "tests/crds/test_downloads.py",
+        "after": "tests/crds/test_downloads.py",
+        "added": 75,
+        "deleted": 0
+      },
+      {
+        "before": "tests/crds/test_sources.py",
+        "after": "tests/crds/test_sources.py",
+        "added": 96,
+        "deleted": 0
+      },
+      {
+        "before": "tests/fixtures/process_leaf.py",
+        "after": "tests/fixtures/process_leaf.py",
+        "added": 29,
+        "deleted": 0
+      },
+      {
+        "before": "tests/fixtures/process_parent.py",
+        "after": "tests/fixtures/process_parent.py",
+        "added": 37,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/test_crd_contracts.py",
+        "after": "tests/helm/test_crd_contracts.py",
+        "added": 205,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/test_inputs.py",
+        "after": "tests/helm/test_inputs.py",
+        "added": 153,
+        "deleted": 0
+      },
+      {
+        "before": "tests/test_processes.py",
+        "after": "tests/test_processes.py",
+        "added": 50,
+        "deleted": 0
+      },
+      {
+        "before": "tests/test_workflows.py",
+        "after": "tests/test_workflows.py",
+        "added": 45,
+        "deleted": 0
+      }
+    ],
+    "shares": [
+      {
+        "language": "TOML",
+        "added": 2345,
+        "deleted": 0
+      },
+      {
+        "language": "Python",
+        "added": 2109,
+        "deleted": 0
+      },
+      {
+        "language": "YAML",
+        "added": 1224,
+        "deleted": 98
+      },
+      {
+        "language": "Terraform",
+        "added": 1259,
+        "deleted": 0
+      },
+      {
+        "language": "JSON",
+        "added": 1073,
+        "deleted": 3
+      },
+      {
+        "language": "Markdown",
+        "added": 612,
+        "deleted": 11
+      },
+      {
+        "language": "C#",
+        "added": 158,
+        "deleted": 0
+      },
+      {
+        "language": "Unknown",
+        "added": 150,
+        "deleted": 4
+      },
+      {
+        "language": "PowerShell",
+        "added": 116,
+        "deleted": 0
+      },
+      {
+        "language": "JavaScript",
+        "added": 110,
+        "deleted": 0
+      },
+      {
+        "language": "JSX",
+        "added": 34,
+        "deleted": 10
+      },
+      {
+        "language": "Smarty",
+        "added": 12,
+        "deleted": 0
+      }
+    ],
+    "excluded_root": ".github/review-evidence/"
+  },
+  "rows": [
+    {
+      "delta": {
+        "before": "poetry.lock",
+        "after": "poetry.lock",
+        "added": 2296,
+        "deleted": 0
+      },
+      "description": "+2,296 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/values.schema.json",
+        "after": "helm/outsystems/values.schema.json",
+        "added": 757,
+        "deleted": 0
+      },
+      "description": "+757 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/crds/compiler.py",
+        "after": "scripts/crds/compiler.py",
+        "added": 239,
+        "deleted": 0
+      },
+      "description": "+239 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/helm/test_crd_contracts.py",
+        "after": "tests/helm/test_crd_contracts.py",
+        "added": 205,
+        "deleted": 0
+      },
+      "description": "+205 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/crds/cli.py",
+        "after": "scripts/crds/cli.py",
+        "added": 203,
+        "deleted": 0
+      },
+      "description": "+203 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/README.md",
+        "after": "helm/outsystems/README.md",
+        "added": 171,
+        "deleted": 0
+      },
+      "description": "+171 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/tools.py",
+        "after": "scripts/tools.py",
+        "added": 171,
+        "deleted": 0
+      },
+      "description": "+171 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/documentation/update-contents.py",
+        "after": "scripts/documentation/update-contents.py",
+        "added": 166,
+        "deleted": 0
+      },
+      "description": "+166 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-cluster/main.tf",
+        "after": "terraform/modules/lab-cluster/main.tf",
+        "added": 165,
+        "deleted": 0
+      },
+      "description": "+165 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/cluster/variables.tf",
+        "after": "terraform/projects/lab/cluster/variables.tf",
+        "added": 159,
+        "deleted": 0
+      },
+      "description": "+159 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/values.yaml",
+        "after": "helm/outsystems/values.yaml",
+        "added": 158,
+        "deleted": 0
+      },
+      "description": "+158 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/iis/App_Code/RelayHandler.cs",
+        "after": "services/iis/App_Code/RelayHandler.cs",
+        "added": 158,
+        "deleted": 0
+      },
+      "description": "+158 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-cluster/variables.tf",
+        "after": "terraform/modules/lab-cluster/variables.tf",
+        "added": 158,
+        "deleted": 0
+      },
+      "description": "+158 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/helm/test_inputs.py",
+        "after": "tests/helm/test_inputs.py",
+        "added": 153,
+        "deleted": 0
+      },
+      "description": "+153 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/templates/network.yaml",
+        "after": "helm/outsystems/templates/network.yaml",
+        "added": 142,
+        "deleted": 0
+      },
+      "description": "+142 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": ".github/workflows/lab-release.yml",
+        "after": ".github/workflows/lab-release.yml",
+        "added": 129,
+        "deleted": 0
+      },
+      "description": "+129 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/crds/records.py",
+        "after": "scripts/crds/records.py",
+        "added": 127,
+        "deleted": 0
+      },
+      "description": "+127 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/templates/iis.yaml",
+        "after": "helm/outsystems/templates/iis.yaml",
+        "added": 124,
+        "deleted": 0
+      },
+      "description": "+124 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "package-lock.json",
+        "after": "package-lock.json",
+        "added": 123,
+        "deleted": 0
+      },
+      "description": "+123 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/crds/test_compiler.py",
+        "after": "tests/crds/test_compiler.py",
+        "added": 122,
+        "deleted": 0
+      },
+      "description": "+122 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": ".github/workflows/frontend.yml",
+        "after": ".github/workflows/frontend.yml",
+        "added": 12,
+        "deleted": 98
+      },
+      "description": "+12 added / -98 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-platform/main.tf",
+        "after": "terraform/modules/lab-platform/main.tf",
+        "added": 110,
+        "deleted": 0
+      },
+      "description": "+110 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-platform/tests/frontier.tftest.hcl",
+        "after": "terraform/modules/lab-platform/tests/frontier.tftest.hcl",
+        "added": 110,
+        "deleted": 0
+      },
+      "description": "+110 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": ".github/workflows/stage-frontend.yml",
+        "after": ".github/workflows/stage-frontend.yml",
+        "added": 107,
+        "deleted": 0
+      },
+      "description": "+107 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/check.py",
+        "after": "scripts/check.py",
+        "added": 106,
+        "deleted": 0
+      },
+      "description": "+106 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "docs/crd-bootstrap.md",
+        "after": "docs/crd-bootstrap.md",
+        "added": 104,
+        "deleted": 0
+      },
+      "description": "+104 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/constraints.json",
+        "after": "helm/outsystems/constraints.json",
+        "added": 101,
+        "deleted": 0
+      },
+      "description": "+101 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/templates/gateway.yaml",
+        "after": "helm/outsystems/templates/gateway.yaml",
+        "added": 100,
+        "deleted": 0
+      },
+      "description": "+100 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-cluster/tests/pools.tftest.hcl",
+        "after": "terraform/modules/lab-cluster/tests/pools.tftest.hcl",
+        "added": 100,
+        "deleted": 0
+      },
+      "description": "+100 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/crds/test_sources.py",
+        "after": "tests/crds/test_sources.py",
+        "added": 96,
+        "deleted": 0
+      },
+      "description": "+96 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "README.md",
+        "after": "README.md",
+        "added": 84,
+        "deleted": 11
+      },
+      "description": "+84 added / -11 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-platform/variables.tf",
+        "after": "terraform/modules/lab-platform/variables.tf",
+        "added": 91,
+        "deleted": 0
+      },
+      "description": "+91 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/templates/sql.yaml",
+        "after": "helm/outsystems/templates/sql.yaml",
+        "added": 88,
+        "deleted": 0
+      },
+      "description": "+88 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/platform/variables.tf",
+        "after": "terraform/projects/lab/platform/variables.tf",
+        "added": 82,
+        "deleted": 0
+      },
+      "description": "+82 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": ".github/workflows/stage-infrastructure.yml",
+        "after": ".github/workflows/stage-infrastructure.yml",
+        "added": 81,
+        "deleted": 0
+      },
+      "description": "+81 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/crds/test_downloads.py",
+        "after": "tests/crds/test_downloads.py",
+        "added": 75,
+        "deleted": 0
+      },
+      "description": "+75 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/platform/README.md",
+        "after": "terraform/projects/lab/platform/README.md",
+        "added": 74,
+        "deleted": 0
+      },
+      "description": "+74 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/processes.py",
+        "after": "scripts/processes.py",
+        "added": 66,
+        "deleted": 0
+      },
+      "description": "+66 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/refresh-roots.py",
+        "after": "scripts/refresh-roots.py",
+        "added": 66,
+        "deleted": 0
+      },
+      "description": "+66 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/references/values-controllers.yaml",
+        "after": "helm/outsystems/references/values-controllers.yaml",
+        "added": 65,
+        "deleted": 0
+      },
+      "description": "+65 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "docs/delivery.md",
+        "after": "docs/delivery.md",
+        "added": 64,
+        "deleted": 0
+      },
+      "description": "+64 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/downloads.py",
+        "after": "scripts/downloads.py",
+        "added": 59,
+        "deleted": 0
+      },
+      "description": "+59 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/crds/parsing.py",
+        "after": "scripts/crds/parsing.py",
+        "added": 55,
+        "deleted": 0
+      },
+      "description": "+55 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/templates/bootstrap.yaml",
+        "after": "helm/outsystems/templates/bootstrap.yaml",
+        "added": 50,
+        "deleted": 0
+      },
+      "description": "+50 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/iis/Initialize.ps1",
+        "after": "services/iis/Initialize.ps1",
+        "added": 50,
+        "deleted": 0
+      },
+      "description": "+50 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/test_processes.py",
+        "after": "tests/test_processes.py",
+        "added": 50,
+        "deleted": 0
+      },
+      "description": "+50 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "pyproject.toml",
+        "after": "pyproject.toml",
+        "added": 49,
+        "deleted": 0
+      },
+      "description": "+49 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": ".config/crd-sources.lock.json",
+        "after": ".config/crd-sources.lock.json",
+        "added": 48,
+        "deleted": 0
+      },
+      "description": "+48 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/templates/secrets.yaml",
+        "after": "helm/outsystems/templates/secrets.yaml",
+        "added": 45,
+        "deleted": 0
+      },
+      "description": "+45 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/platform/.terraform.lock.hcl",
+        "after": "terraform/projects/lab/platform/.terraform.lock.hcl",
+        "added": 45,
+        "deleted": 0
+      },
+      "description": "+45 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/test_workflows.py",
+        "after": "tests/test_workflows.py",
+        "added": 45,
+        "deleted": 0
+      },
+      "description": "+45 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "src/App.jsx",
+        "after": "src/App.jsx",
+        "added": 34,
+        "deleted": 10
+      },
+      "description": "+34 added / -10 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/references/README.md",
+        "after": "helm/outsystems/references/README.md",
+        "added": 40,
+        "deleted": 0
+      },
+      "description": "+40 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/ci/Start-WindowsDocker.ps1",
+        "after": "scripts/ci/Start-WindowsDocker.ps1",
+        "added": 39,
+        "deleted": 0
+      },
+      "description": "+39 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/platform/main.tf",
+        "after": "terraform/projects/lab/platform/main.tf",
+        "added": 39,
+        "deleted": 0
+      },
+      "description": "+39 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/fixtures/process_parent.py",
+        "after": "tests/fixtures/process_parent.py",
+        "added": 37,
+        "deleted": 0
+      },
+      "description": "+37 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "src/api.mjs",
+        "after": "src/api.mjs",
+        "added": 36,
+        "deleted": 0
+      },
+      "description": "+36 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": ".pre-commit-config.yaml",
+        "after": ".pre-commit-config.yaml",
+        "added": 34,
+        "deleted": 0
+      },
+      "description": "+34 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/iis/README.md",
+        "after": "services/iis/README.md",
+        "added": 30,
+        "deleted": 0
+      },
+      "description": "+30 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/fixtures/process_leaf.py",
+        "after": "tests/fixtures/process_leaf.py",
+        "added": 29,
+        "deleted": 0
+      },
+      "description": "+29 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/documentation/check-chart.mjs",
+        "after": "scripts/documentation/check-chart.mjs",
+        "added": 28,
+        "deleted": 0
+      },
+      "description": "+28 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/README.md",
+        "after": "terraform/README.md",
+        "added": 28,
+        "deleted": 0
+      },
+      "description": "+28 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/iis/Start.ps1",
+        "after": "services/iis/Start.ps1",
+        "added": 27,
+        "deleted": 0
+      },
+      "description": "+27 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/api.test.mjs",
+        "after": "tests/api.test.mjs",
+        "added": 27,
+        "deleted": 0
+      },
+      "description": "+27 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/cluster/main.tf",
+        "after": "terraform/projects/lab/cluster/main.tf",
+        "added": 26,
+        "deleted": 0
+      },
+      "description": "+26 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-platform/.terraform.lock.hcl",
+        "after": "terraform/modules/lab-platform/.terraform.lock.hcl",
+        "added": 24,
+        "deleted": 0
+      },
+      "description": "+24 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/Chart.yaml",
+        "after": "helm/outsystems/Chart.yaml",
+        "added": 23,
+        "deleted": 0
+      },
+      "description": "+23 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-cluster/.terraform.lock.hcl",
+        "after": "terraform/modules/lab-cluster/.terraform.lock.hcl",
+        "added": 23,
+        "deleted": 0
+      },
+      "description": "+23 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/cluster/.terraform.lock.hcl",
+        "after": "terraform/projects/lab/cluster/.terraform.lock.hcl",
+        "added": 23,
+        "deleted": 0
+      },
+      "description": "+23 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": ".gitignore",
+        "after": ".gitignore",
+        "added": 21,
+        "deleted": 0
+      },
+      "description": "+21 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/iis/web.config",
+        "after": "services/iis/web.config",
+        "added": 20,
+        "deleted": 0
+      },
+      "description": "+20 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "e2e/demo.spec.mjs",
+        "after": "e2e/demo.spec.mjs",
+        "added": 19,
+        "deleted": 0
+      },
+      "description": "+19 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml",
+        "after": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml",
+        "added": 19,
+        "deleted": 0
+      },
+      "description": "+19 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-platform/tests/fixtures/crds/files/crds.yaml",
+        "after": "terraform/modules/lab-platform/tests/fixtures/crds/files/crds.yaml",
+        "added": 19,
+        "deleted": 0
+      },
+      "description": "+19 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "SKILL.md",
+        "after": "SKILL.md",
+        "added": 17,
+        "deleted": 0
+      },
+      "description": "+17 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/templates/validation.yaml",
+        "after": "helm/outsystems/templates/validation.yaml",
+        "added": 16,
+        "deleted": 0
+      },
+      "description": "+16 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-cluster/files/pools.json",
+        "after": "terraform/modules/lab-cluster/files/pools.json",
+        "added": 16,
+        "deleted": 0
+      },
+      "description": "+16 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/cluster/outputs.tf",
+        "after": "terraform/projects/lab/cluster/outputs.tf",
+        "added": 16,
+        "deleted": 0
+      },
+      "description": "+16 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/Chart.lock",
+        "after": "helm/outsystems/Chart.lock",
+        "added": 15,
+        "deleted": 0
+      },
+      "description": "+15 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/iis/Queries/order.sql",
+        "after": "services/iis/Queries/order.sql",
+        "added": 15,
+        "deleted": 0
+      },
+      "description": "+15 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-cluster/outputs.tf",
+        "after": "terraform/modules/lab-cluster/outputs.tf",
+        "added": 15,
+        "deleted": 0
+      },
+      "description": "+15 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/platform/context.tf",
+        "after": "terraform/projects/lab/platform/context.tf",
+        "added": 15,
+        "deleted": 0
+      },
+      "description": "+15 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/iis/Queries/schema.sql",
+        "after": "services/iis/Queries/schema.sql",
+        "added": 14,
+        "deleted": 0
+      },
+      "description": "+14 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-platform/tests/fixtures/crds/bundle.json",
+        "after": "terraform/modules/lab-platform/tests/fixtures/crds/bundle.json",
+        "added": 14,
+        "deleted": 0
+      },
+      "description": "+14 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/platform/versions.tf",
+        "after": "terraform/projects/lab/platform/versions.tf",
+        "added": 14,
+        "deleted": 0
+      },
+      "description": "+14 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": ".dockerignore",
+        "after": ".dockerignore",
+        "added": 12,
+        "deleted": 0
+      },
+      "description": "+12 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "Dockerfile.windows",
+        "after": "Dockerfile.windows",
+        "added": 9,
+        "deleted": 3
+      },
+      "description": "+9 added / -3 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/templates/_helpers.tpl",
+        "after": "helm/outsystems/templates/_helpers.tpl",
+        "added": 12,
+        "deleted": 0
+      },
+      "description": "+12 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/iis/Queries/bootstrap.sql",
+        "after": "services/iis/Queries/bootstrap.sql",
+        "added": 12,
+        "deleted": 0
+      },
+      "description": "+12 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/__init__.py",
+        "after": "scripts/__init__.py",
+        "added": 11,
+        "deleted": 0
+      },
+      "description": "+11 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/crds/exceptions.py",
+        "after": "scripts/crds/exceptions.py",
+        "added": 11,
+        "deleted": 0
+      },
+      "description": "+11 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "Dockerfile.linux",
+        "after": "Dockerfile.linux",
+        "added": 9,
+        "deleted": 1
+      },
+      "description": "+9 added / -1 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/cluster/versions.tf",
+        "after": "terraform/projects/lab/cluster/versions.tf",
+        "added": 10,
+        "deleted": 0
+      },
+      "description": "+10 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/nginx/default.conf",
+        "after": "services/nginx/default.conf",
+        "added": 9,
+        "deleted": 0
+      },
+      "description": "+9 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-cluster/versions.tf",
+        "after": "terraform/modules/lab-cluster/versions.tf",
+        "added": 9,
+        "deleted": 0
+      },
+      "description": "+9 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-platform/versions.tf",
+        "after": "terraform/modules/lab-platform/versions.tf",
+        "added": 9,
+        "deleted": 0
+      },
+      "description": "+9 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": ".config/native-tools.json",
+        "after": ".config/native-tools.json",
+        "added": 8,
+        "deleted": 0
+      },
+      "description": "+8 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "Brewfile",
+        "after": "Brewfile",
+        "added": 8,
+        "deleted": 0
+      },
+      "description": "+8 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/crds/__main__.py",
+        "after": "scripts/crds/__main__.py",
+        "added": 8,
+        "deleted": 0
+      },
+      "description": "+8 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-platform/outputs.tf",
+        "after": "terraform/modules/lab-platform/outputs.tf",
+        "added": 8,
+        "deleted": 0
+      },
+      "description": "+8 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "package.json",
+        "after": "package.json",
+        "added": 4,
+        "deleted": 3
+      },
+      "description": "+4 added / -3 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/references/values-property-tests.yaml",
+        "after": "helm/outsystems/references/values-property-tests.yaml",
+        "added": 5,
+        "deleted": 0
+      },
+      "description": "+5 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml",
+        "after": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml",
+        "added": 4,
+        "deleted": 0
+      },
+      "description": "+4 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/cluster/provider.tf",
+        "after": "terraform/projects/lab/cluster/provider.tf",
+        "added": 4,
+        "deleted": 0
+      },
+      "description": "+4 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/projects/lab/platform/outputs.tf",
+        "after": "terraform/projects/lab/platform/outputs.tf",
+        "added": 4,
+        "deleted": 0
+      },
+      "description": "+4 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "scripts/crds/__init__.py",
+        "after": "scripts/crds/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      "description": "+3 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/__init__.py",
+        "after": "tests/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      "description": "+3 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "tests/crds/__init__.py",
+        "after": "tests/crds/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      "description": "+3 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": ".github/CODEOWNERS",
+        "after": ".github/CODEOWNERS",
+        "added": 2,
+        "deleted": 0
+      },
+      "description": "+2 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "helm/outsystems/.hypothesis-helm.yaml",
+        "after": "helm/outsystems/.hypothesis-helm.yaml",
+        "added": 2,
+        "deleted": 0
+      },
+      "description": "+2 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/iis/Queries/items.sql",
+        "after": "services/iis/Queries/items.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      "description": "+2 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/iis/Queries/ready.sql",
+        "after": "services/iis/Queries/ready.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      "description": "+2 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "public/runtime.json",
+        "after": "public/runtime.json",
+        "added": 1,
+        "deleted": 0
+      },
+      "description": "+1 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "services/iis/runtime.json",
+        "after": "services/iis/runtime.json",
+        "added": 1,
+        "deleted": 0
+      },
+      "description": "+1 added / -0 removed",
+      "kind": "diff"
+    },
+    {
+      "delta": {
+        "before": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml",
+        "after": "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml",
+        "added": 1,
+        "deleted": 0
+      },
+      "description": "+1 added / -0 removed",
+      "kind": "diff"
+    }
+  ],
+  "pages": [
+    {
+      "file": "files-001.png",
+      "paths": [
+        "poetry.lock",
+        "helm/outsystems/values.schema.json",
+        "scripts/crds/compiler.py",
+        "tests/helm/test_crd_contracts.py",
+        "scripts/crds/cli.py",
+        "helm/outsystems/README.md",
+        "scripts/tools.py",
+        "scripts/documentation/update-contents.py",
+        "terraform/modules/lab-cluster/main.tf",
+        "terraform/projects/lab/cluster/variables.tf"
+      ],
+      "sha256": "80186d0e8740bea356fe62043a4f93e84e1fcf29ed4d326856478c46f440197e"
+    },
+    {
+      "file": "files-002.png",
+      "paths": [
+        "helm/outsystems/values.yaml",
+        "services/iis/App_Code/RelayHandler.cs",
+        "terraform/modules/lab-cluster/variables.tf",
+        "tests/helm/test_inputs.py",
+        "helm/outsystems/templates/network.yaml",
+        ".github/workflows/lab-release.yml",
+        "scripts/crds/records.py",
+        "helm/outsystems/templates/iis.yaml",
+        "package-lock.json",
+        "tests/crds/test_compiler.py"
+      ],
+      "sha256": "c7c6e8a24014013003d5a77bc053b8d4b0ed3d5cfcb274c716c4872730e38add"
+    },
+    {
+      "file": "files-003.png",
+      "paths": [
+        ".github/workflows/frontend.yml",
+        "terraform/modules/lab-platform/main.tf",
+        "terraform/modules/lab-platform/tests/frontier.tftest.hcl",
+        ".github/workflows/stage-frontend.yml",
+        "scripts/check.py",
+        "docs/crd-bootstrap.md",
+        "helm/outsystems/constraints.json",
+        "helm/outsystems/templates/gateway.yaml",
+        "terraform/modules/lab-cluster/tests/pools.tftest.hcl",
+        "tests/crds/test_sources.py"
+      ],
+      "sha256": "d60d5c7081b43ec818bc7a50eda81f617f3a6a7737d4b5712a7b8b849dc0c77f"
+    },
+    {
+      "file": "files-004.png",
+      "paths": [
+        "README.md",
+        "terraform/modules/lab-platform/variables.tf",
+        "helm/outsystems/templates/sql.yaml",
+        "terraform/projects/lab/platform/variables.tf",
+        ".github/workflows/stage-infrastructure.yml",
+        "tests/crds/test_downloads.py",
+        "terraform/projects/lab/platform/README.md",
+        "scripts/processes.py",
+        "scripts/refresh-roots.py",
+        "helm/outsystems/references/values-controllers.yaml"
+      ],
+      "sha256": "d572f6e055f43b91a7762936918e4c93ad195637af89c99edcd5888003065b42"
+    },
+    {
+      "file": "files-005.png",
+      "paths": [
+        "docs/delivery.md",
+        "scripts/downloads.py",
+        "scripts/crds/parsing.py",
+        "helm/outsystems/templates/bootstrap.yaml",
+        "services/iis/Initialize.ps1",
+        "tests/test_processes.py",
+        "pyproject.toml",
+        ".config/crd-sources.lock.json",
+        "helm/outsystems/templates/secrets.yaml",
+        "terraform/projects/lab/platform/.terraform.lock.hcl"
+      ],
+      "sha256": "29c904878f89466aeb1052ba8560807b0e32b9d63c15de55492c0c83f9288f85"
+    },
+    {
+      "file": "files-006.png",
+      "paths": [
+        "tests/test_workflows.py",
+        "src/App.jsx",
+        "helm/outsystems/references/README.md",
+        "scripts/ci/Start-WindowsDocker.ps1",
+        "terraform/projects/lab/platform/main.tf",
+        "tests/fixtures/process_parent.py",
+        "src/api.mjs",
+        ".pre-commit-config.yaml",
+        "services/iis/README.md",
+        "tests/fixtures/process_leaf.py"
+      ],
+      "sha256": "f378a3875ec87fee2db2228e661a42063d6912bad9c90877be075b0a5a512bc9"
+    },
+    {
+      "file": "files-007.png",
+      "paths": [
+        "scripts/documentation/check-chart.mjs",
+        "terraform/README.md",
+        "services/iis/Start.ps1",
+        "tests/api.test.mjs",
+        "terraform/projects/lab/cluster/main.tf",
+        "terraform/modules/lab-platform/.terraform.lock.hcl",
+        "helm/outsystems/Chart.yaml",
+        "terraform/modules/lab-cluster/.terraform.lock.hcl",
+        "terraform/projects/lab/cluster/.terraform.lock.hcl",
+        ".gitignore"
+      ],
+      "sha256": "0592607bf2e75983f90c6dc65dadf5114cb0ad8241c2e20e57a8c2816deaa168"
+    },
+    {
+      "file": "files-008.png",
+      "paths": [
+        "services/iis/web.config",
+        "e2e/demo.spec.mjs",
+        "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml",
+        "terraform/modules/lab-platform/tests/fixtures/crds/files/crds.yaml",
+        "SKILL.md",
+        "helm/outsystems/templates/validation.yaml",
+        "terraform/modules/lab-cluster/files/pools.json",
+        "terraform/projects/lab/cluster/outputs.tf",
+        "helm/outsystems/Chart.lock",
+        "services/iis/Queries/order.sql"
+      ],
+      "sha256": "61eb6812396053aa37e05078bf77ad76334ae09ef5c1848bdb90925ecd66eefb"
+    },
+    {
+      "file": "files-009.png",
+      "paths": [
+        "terraform/modules/lab-cluster/outputs.tf",
+        "terraform/projects/lab/platform/context.tf",
+        "services/iis/Queries/schema.sql",
+        "terraform/modules/lab-platform/tests/fixtures/crds/bundle.json",
+        "terraform/projects/lab/platform/versions.tf",
+        ".dockerignore",
+        "Dockerfile.windows",
+        "helm/outsystems/templates/_helpers.tpl",
+        "services/iis/Queries/bootstrap.sql",
+        "scripts/__init__.py"
+      ],
+      "sha256": "3ff3ddeba3f0fa9f8a503885288979bb6d8837194c71ffe3480e6651ade333ce"
+    },
+    {
+      "file": "files-010.png",
+      "paths": [
+        "scripts/crds/exceptions.py",
+        "Dockerfile.linux",
+        "terraform/projects/lab/cluster/versions.tf",
+        "services/nginx/default.conf",
+        "terraform/modules/lab-cluster/versions.tf",
+        "terraform/modules/lab-platform/versions.tf",
+        ".config/native-tools.json",
+        "Brewfile",
+        "scripts/crds/__main__.py",
+        "terraform/modules/lab-platform/outputs.tf"
+      ],
+      "sha256": "63b6a9495d167522f02796f6f40caf0423e3e0b3e04e99c0fc34daeb853ace1d"
+    },
+    {
+      "file": "files-011.png",
+      "paths": [
+        "package.json",
+        "helm/outsystems/references/values-property-tests.yaml",
+        "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml",
+        "terraform/projects/lab/cluster/provider.tf",
+        "terraform/projects/lab/platform/outputs.tf",
+        "scripts/crds/__init__.py",
+        "tests/__init__.py",
+        "tests/crds/__init__.py",
+        ".github/CODEOWNERS",
+        "helm/outsystems/.hypothesis-helm.yaml"
+      ],
+      "sha256": "2f9933145e34a203626222c84ccb2963a7105b58d2b443ca12af25e160c19b75"
+    },
+    {
+      "file": "files-012.png",
+      "paths": [
+        "services/iis/Queries/items.sql",
+        "services/iis/Queries/ready.sql",
+        "public/runtime.json",
+        "services/iis/runtime.json",
+        "terraform/modules/lab-platform/tests/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml"
+      ],
+      "sha256": "f27c4170cf910f71278525eed4b1bd9e5a5494acf7bb40258675ecbf687f6ecc"
+    }
+  ],
+  "projection": {
+    "version": "file-pages/1",
+    "max_rows": 10
+  },
+  "palette_sha256": "df3607dacd40a0c4dbfb4b0053752953f4b40d060401fe4e42a3d842f6a8a15c",
+  "matplotlib": "3.11.2",
+  "description_inputs": {},
+  "intent_checked_at": null,
+  "model_calls": 0
+}
