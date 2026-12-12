@@ -1,7 +1,5 @@
 # Relay Supply
 
-
-
 Relay Supply demonstrates read/write service placement with a small electronics
 storefront. Its local preview uses browser-owned inventory; the GKE lab sends
 bounded work through separate Windows IIS services to a persistent SQL Server.
@@ -14,6 +12,7 @@ Independent node groups make each tier's capacity and bottlenecks visible.
 - [Lab architecture](#lab-architecture)
 - [Operations](#operations)
 - [Validation](#validation)
+- [Repository layout](#repository-layout)
 <!-- toc:end -->
 
 ## Quick start
@@ -58,6 +57,7 @@ Operational endpoints stay outside the public Gateway route allowlist.
 
 ## Operations
 
+- [Service images and native operating guides](services/README.md).
 - [Terraform ownership and rollout](terraform/README.md).
 - [Helm configuration](helm/outsystems/README.md).
 - [Delivery and remaining acceptance](docs/delivery.md).
@@ -89,7 +89,7 @@ npm run build
 npx playwright install chromium firefox
 npm run test:e2e
 python scripts/refresh-roots.py --check
-terraform -chdir=terraform/modules/lab-cluster test
+terraform -chdir=tests/terraform test
 helm lint helm/outsystems
 ```
 
@@ -97,3 +97,20 @@ Local browser tests cover desktop/mobile Chromium and Firefox. Native Windows CI
 compiles and probes the IIS handlers inside the container. GKE acceptance covers
 actual SQL role permissions, private image pulls, Gateway routing and Windows
 placement before changing the public application endpoint.
+
+
+## Repository layout
+
+| Path | Ownership |
+| --- | --- |
+| `src/`, `public/` | Frontend behavior and static inputs |
+| `services/iis/`, `services/nginx/` | Service Dockerfiles, startup code and operating guides |
+| `tests/` | Unit, browser, native container, chart, compiler and Terraform suites |
+| `scripts/` | Maintained validation, compilation and documentation tools |
+| `terraform/` | Workload modules and separately admitted deployment roots |
+| `helm/outsystems/` | Workload chart and configuration references |
+| `.config/` | Reviewed tool and public source locks |
+
+The [test index](tests/README.md) documents each suite and its native platform.
+Docker builds use the repository root as their context and select the appropriate
+`services/<name>/Dockerfile` explicitly.

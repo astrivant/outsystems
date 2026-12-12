@@ -53,6 +53,11 @@ contracts, while these live acceptance steps establish runtime behavior.
 
 ## Windows runner readiness
 
+Service image definitions live under `services/iis/Dockerfile` and
+`services/nginx/Dockerfile`; both builds use the repository root context.
+Native smoke probes live under `tests/services/`, and browser configuration lives
+under `tests/e2e/`. The [test index](../tests/README.md) documents their commands.
+
 Both native IIS verification and private image publication call
 `scripts/ci/Start-WindowsDocker.ps1` before building. The script starts the existing
 Docker service when stopped, waits for Running, then probes the Windows Docker

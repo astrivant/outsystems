@@ -21,6 +21,9 @@ variables {
 
 run "independent_sql_bounds" {
   command = plan
+  module {
+    source = "../../terraform/modules/lab-cluster"
+  }
   variables {
     readers_enabled = true
     pool_bounds = {
@@ -50,6 +53,9 @@ run "independent_sql_bounds" {
 
 run "policy_enforcement_is_explicit" {
   command = plan
+  module {
+    source = "../../terraform/modules/lab-cluster"
+  }
   assert {
     condition     = google_container_cluster.lab[0].datapath_provider == "ADVANCED_DATAPATH"
     error_message = "The mixed-OS lab requires explicit supported network policy enforcement."
@@ -58,6 +64,9 @@ run "policy_enforcement_is_explicit" {
 
 run "reader_absent_until_enabled" {
   command = plan
+  module {
+    source = "../../terraform/modules/lab-cluster"
+  }
   assert {
     condition     = !contains(keys(google_container_node_pool.role), "linux-sql-read-od") && !contains(keys(google_container_node_pool.role), "win-sql-write-od")
     error_message = "Inactive readers and the alternate SQL OS must stay absent."
@@ -66,6 +75,9 @@ run "reader_absent_until_enabled" {
 
 run "windows_sql_profile" {
   command = plan
+  module {
+    source = "../../terraform/modules/lab-cluster"
+  }
   variables {
     sql_os          = "windows"
     readers_enabled = true
@@ -78,6 +90,9 @@ run "windows_sql_profile" {
 
 run "default_floor_is_protected" {
   command = plan
+  module {
+    source = "../../terraform/modules/lab-cluster"
+  }
   variables {
     pool_bounds = { linux-default-od = { min = 0, max = 2 } }
   }
@@ -86,6 +101,9 @@ run "default_floor_is_protected" {
 
 run "role_tags_bind_the_foundation_gateway" {
   command = plan
+  module {
+    source = "../../terraform/modules/lab-cluster"
+  }
   variables {
     network_tag_prefix = "synthetic"
   }

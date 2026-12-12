@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createApiClient } from "../src/api.mjs";
+import { createApiClient } from "../../src/api.mjs";
 
 test("Pages selects the explicit simulated runtime", async () => {
   const client = createApiClient(async () => new Response('{"mode":"simulated"}'));

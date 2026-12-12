@@ -1,0 +1,66 @@
+# Test suites
+
+<!-- toc:start -->
+**Table of contents**
+
+- [Browser tests](#browser-tests)
+- [Native Terraform plans](#native-terraform-plans)
+- [Container tests](#container-tests)
+<!-- toc:end -->
+
+Tests are grouped by the behavior they exercise. The implementation stays under
+`src/`, `scripts/`, `services/` and `terraform/`; test cases, probes and synthetic
+fixtures live together here.
+
+| Directory or entrypoint | Evidence | Supported execution |
+| --- | --- | --- |
+| `unit/` | Frontend model and API contracts | `npm test` |
+| `e2e/` | Desktop/mobile Chromium and Firefox behavior | `npm run build`, then `npm run test:e2e` |
+| `services/nginx/` | Actual Linux image HTTP smoke test | Build the image, then `npm run test:nginx` |
+| `services/iis/` | Actual Windows image and IIS handler smoke test | Native Windows CI or `Test-Service.ps1` on Windows |
+| `crds/` | Compiler determinism and source/output admission | `poetry run python -m scripts.check source` |
+| `helm/` | Chart properties and actual native resource schemas | `poetry run python -m scripts.check helm` |
+| `terraform/` | Mocked cluster/platform plans against the maintained modules | `poetry run python -m scripts.check terraform` |
+| `fixtures/`, `test_processes.py`, `test_workflows.py` | Process cleanup and CI event boundaries | The source check entrypoint |
+
+## Browser tests
+
+From the repository root:
+
+```bash
+npm ci
+npm run build
+npx playwright install chromium firefox
+npm run test:e2e
+```
+
+Playwright loads `tests/e2e/playwright.config.mjs`. Its web server uses the explicit
+repository root, and failure traces/screenshots go under the ignored
+`.cache/playwright/test-results/` directory. CI retains failure evidence for one day.
+`tests/configuration.mjs` owns the test process's environment snapshot and root
+resolution.
+
+## Native Terraform plans
+
+The backend-free test root selects each implementation with Terraform's native
+`run.module` support. Its provider declarations and signed lockfile are generated
+from the platform root by `scripts/refresh-roots.py`. Each suite declares mock
+providers and retains its existing assertions.
+
+The maintained check initializes and validates the modules, deployment roots and
+test root before running all seventeen mocked plans. To execute only the cluster
+suite after that setup:
+
+```bash
+terraform -chdir=tests/terraform test -filter=cluster.tftest.hcl
+```
+
+Platform fixtures live in `terraform/fixtures/`, beside the cases using them.
+
+## Container tests
+
+See the [service guides](../services/README.md) for complete build commands and
+platform prerequisites. Linux smoke tests support `--debug`; Windows probes use
+PowerShell's `-Verbose` switch. Each smoke test owns and removes its disposable
+container. Database integration and mixed-OS networking receive their separate
+GKE acceptance checks during the approved rollout.

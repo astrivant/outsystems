@@ -68,7 +68,8 @@ poetry sync
 poetry run python -m scripts.check terraform
 ```
 
-This validates both modules and both roots, then runs seventeen mock plans. The
+This validates both modules, both deployment roots and the consolidated
+`tests/terraform/` root, then runs seventeen mock plans. The
 platform cases exercise disabled admission, every deployment frontier, digest and
 conversion-service binding, runtime values and single-owner CRD composition.
 Actual conversion, TLS, external-secret synchronization and workload readiness

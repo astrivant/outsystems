@@ -7,8 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.mjs",
-    "test:e2e": "playwright test"
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.mjs",
+    "test:nginx": "bash tests/services/nginx/test-service.sh"
   },
   "dependencies": {
     "react": "19.3.1",

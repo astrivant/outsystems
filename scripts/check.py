@@ -41,6 +41,8 @@ def check(stage: str) -> None:
         run_tool([sys.executable, "-m", "pydocstyle", "scripts", "tests"], 60)
         run_tool([str(Path(sys.executable).with_name("pydoclint")), "scripts", "tests"], 60)
         run_tool([sys.executable, "-m", "pytest", "tests/test_processes.py", "tests/test_workflows.py", "tests/crds", "-q"], 60)
+        run_tool([str(Path(sys.executable).with_name("shellcheck")), "tests/services/nginx/test-service.sh"], 60)
+        run_tool([str(Path(sys.executable).with_name("shfmt")), "-d", "-i", "4", "tests/services/nginx/test-service.sh"], 60)
         run_tool(["npm", "test"], 60)
     elif stage == "helm":
         # Bootstrap only chart-declared upstream indexes in a repository-owned cache.
@@ -68,17 +70,17 @@ def check(stage: str) -> None:
         run_tool([sys.executable, "-m", "pytest", "tests/helm", "-q"], 240)
     elif stage == "terraform":
         run_tool([sys.executable, "scripts/refresh-roots.py", "--check"], 30)
-        run_tool(["terraform", "fmt", "-check", "-recursive", "terraform"], 60)
+        run_tool(["terraform", "fmt", "-check", "-recursive", "terraform", "tests/terraform"], 60)
         for directory in [
             "terraform/modules/lab-cluster",
             "terraform/modules/lab-platform",
             "terraform/projects/lab/cluster",
             "terraform/projects/lab/platform",
+            "tests/terraform",
         ]:
             run_tool(["terraform", "-chdir=" + directory, "init", "-backend=false", "-lockfile=readonly", "-input=false"], 180)
             run_tool(["terraform", "-chdir=" + directory, "validate"], 60)
-        for module in ("lab-cluster", "lab-platform"):
-            run_tool(["terraform", "-chdir=terraform/modules/" + module, "test", "-no-color"], 180)
+        run_tool(["terraform", "-chdir=tests/terraform", "test", "-no-color"], 180)
     else:
         run_tool([sys.executable, "scripts/documentation/update-contents.py", "--check"], 30)
         run_tool(["node", "scripts/documentation/check-chart.mjs"], 60)

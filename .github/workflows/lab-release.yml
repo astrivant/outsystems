@@ -54,11 +54,11 @@ jobs:
           # Native Windows is required to build and execute the LTSC 2022 image.
           - runner: windows-2022
             role: iis
-            dockerfile: Dockerfile.windows
+            dockerfile: services/iis/Dockerfile
             platform: windows-amd64
           - runner: ubuntu-24.04
             role: nginx
-            dockerfile: Dockerfile.linux
+            dockerfile: services/nginx/Dockerfile
             platform: linux-amd64
     # Public standard runners: Windows 4 vCPU / 16 GiB; Linux 4 vCPU / 16 GiB.
     runs-on: ${{ matrix.runner }}

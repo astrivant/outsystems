@@ -19,6 +19,14 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium firefox
       - run: npm run test:e2e
+      - name: Retain browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: browser-test-results
+          path: .cache/playwright/test-results/
+          if-no-files-found: ignore
+          retention-days: 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: relay-supply-dist
@@ -38,19 +46,10 @@ jobs:
         with:
           name: relay-supply-dist
           path: dist
-      - name: Build and smoke-test nginx
-        shell: bash
-        run: |
-          set -euo pipefail
-          docker build -f Dockerfile.linux -t relay-demo:nginx .
-          container=$(docker run -d -p 127.0.0.1::8080 relay-demo:nginx)
-          trap 'docker logs "$container" || true; docker rm -f "$container" >/dev/null' EXIT
-          base="http://$(docker port "$container" 8080/tcp | head -n1)"
-          page=$(curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-connrefused "$base/")
-          grep -Fq '<title>Relay Supply | Device Store</title>' <<< "$page"
-          asset=$(grep -oE '/assets/[^"]+\.js' <<< "$page" | head -n1)
-          curl --fail --silent --show-error "$base$asset" -o /dev/null
-          curl --fail --silent --show-error "$base/relay.svg" -o /dev/null
+      - name: Build the Linux service
+        run: docker build --file services/nginx/Dockerfile --tag relay-demo:nginx .
+      - name: Exercise the Linux service
+        run: bash tests/services/nginx/test-service.sh --image relay-demo:nginx
 
   iis:
     name: Build and test Windows IIS
@@ -67,41 +66,11 @@ jobs:
         with:
           name: relay-supply-dist
           path: dist
-      - name: Build and smoke-test IIS
+      - name: Build the Windows service
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          $os = docker info --format '{{.OSType}}'
-          if ($LASTEXITCODE -ne 0 -or $os.Trim() -ne 'windows') { throw 'Windows Docker daemon required.' }
-          docker build --isolation=process -f Dockerfile.windows -t relay-demo:iis .
+          docker build --isolation=process --file services/iis/Dockerfile --tag relay-demo:iis .
           if ($LASTEXITCODE -ne 0) { throw 'IIS image build failed.' }
-          $container = docker run -d --isolation=process relay-demo:iis
-          if ($LASTEXITCODE -ne 0 -or -not $container) { throw 'IIS container did not start.' }
-          try {
-            $probe = @'
-          $ErrorActionPreference = 'Stop'
-          $base = 'http://127.0.0.1'
-          $page = $null
-          for ($attempt = 0; $attempt -lt 20; $attempt++) {
-            try { $page = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "$base/"; break }
-            catch { Start-Sleep -Seconds 2 }
-          }
-          if (-not $page -or $page.Content -notlike '*<title>Relay Supply | Device Store</title>*') { throw 'IIS did not serve the React index.' }
-          $asset = [regex]::Match($page.Content, 'src="(?<path>/assets/[^"]+\.js)"')
-          if (-not $asset.Success) { throw 'IIS index did not reference the built JavaScript.' }
-          $health = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$base/healthz"
-          if ($health.StatusCode -ne 200 -or $health.Content -notlike '*live*') { throw 'IIS API compilation or liveness failed.' }
-          foreach ($path in @($asset.Groups['path'].Value, '/relay.svg')) {
-            $result = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$base$path"
-            if ($result.StatusCode -ne 200 -or -not $result.Content) { throw "IIS asset failed: $path" }
-          }
-          '@
-            $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($probe))
-            docker exec "$container" powershell.exe -NoProfile -NonInteractive -EncodedCommand "$encoded"
-            if ($LASTEXITCODE -ne 0) { throw 'IIS smoke test failed.' }
-          }
-          finally {
-            docker logs "$container"
-            docker rm -f "$container" | Out-Null
-          }
-
+      - name: Exercise the Windows service
+        shell: pwsh
+        run: ./tests/services/iis/Test-Service.ps1 -Image relay-demo:iis

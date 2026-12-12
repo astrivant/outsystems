@@ -59,7 +59,23 @@ def main() -> None:
             if args.check:
                 parser.error("Terraform root inputs are stale; run python scripts/refresh-roots.py")
             target.write_text(content)
-    LOGGER.info("Workload Terraform input projections are current")
+    # Tests use the deployed provider versions and signed hashes through a backend-free native root.
+    versions_source = Path("terraform/projects/lab/platform/versions.tf")
+    versions = (root / versions_source).read_text()
+    if versions.count('  backend "gcs" {}\n') != 1:
+        parser.error("The test-root projection requires the declared single GCS backend")
+    projections = {
+        "versions.tf": f"# Generated from {versions_source.as_posix()} by scripts/refresh-roots.py.\n"
+        + versions.replace('  backend "gcs" {}\n', ""),
+        ".terraform.lock.hcl": (root / "terraform/projects/lab/platform/.terraform.lock.hcl").read_text(),
+    }
+    for name, content in projections.items():
+        target = root / "tests/terraform" / name
+        if not target.exists() or target.read_text() != content:
+            if args.check:
+                parser.error("Terraform test-root inputs are stale; run python scripts/refresh-roots.py")
+            target.write_text(content)
+    LOGGER.info("Workload and test-root Terraform input projections are current")
 
 
 if __name__ == "__main__":

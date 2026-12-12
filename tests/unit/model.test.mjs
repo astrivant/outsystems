@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { items, order } from "../src/model.mjs";
+import { items, order } from "../../src/model.mjs";
 
 test("mock order decrements only the selected device and leaves input unchanged", () => {
   const result = order(items, "airwave");
@@ -14,11 +14,11 @@ test("out-of-stock and unknown devices fail", () => {
 });
 
 test("request trace is simulated, browser-local, and contains intended routing only", async () => {
-  const { recordRequest, traceStorageKey } = await import("../src/api.mjs");
+  const { recordRequest, traceStorageKey } = await import("../../src/api.mjs");
   const memory = new Map();
   const messages = [];
   const browser = {
-    location: { origin: "https://outsystems.astrivant.com" },
+    location: { origin: "https://storefront.example.invalid" },
     localStorage: { getItem: (key) => memory.get(key), setItem: (key, value) => memory.set(key, value) },
     fetch() { throw new Error("The demo must not make API requests."); },
   };
@@ -31,6 +31,6 @@ test("request trace is simulated, browser-local, and contains intended routing o
     ["POST", "/demo/write/orders", "win-iis-write-od"],
   ]);
   assert.ok(saved.every((x) => x.mode === "simulated" && x.sent === false));
-  assert.equal(saved[0].url, "https://outsystems.astrivant.com/demo/read/items");
+  assert.equal(saved[0].url, "https://storefront.example.invalid/demo/read/items");
   assert.equal(messages.length, 2);
 });
