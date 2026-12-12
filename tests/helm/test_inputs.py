@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 from scripts.processes import run_tool
+from scripts.tools import load
 
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE = "example.invalid/iis@sha256:" + "a" * 64
@@ -61,7 +62,7 @@ def test_hpa_schema_properties(tmp_path: Path) -> None:
             "--schema-cache-dir",
             str(ROOT / ".cache/hypothesis-helm-schemas"),
             "--schema-version",
-            "1.35.0",
+            load(ROOT).kubernetes_schema,
             "--max-depth",
             "6",
             "--seed",

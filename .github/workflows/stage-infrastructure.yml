@@ -34,7 +34,6 @@ jobs:
           path: |
             .venv
             .cache/terraform/providers
-            .cache/hypothesis-helm-schemas
           key: lab-tools-${{ runner.os }}-${{ runner.arch }}-3.15.2-${{ hashFiles('poetry.lock', 'pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
       - name: Install the locked tooling environment
         run: |
@@ -51,12 +50,32 @@ jobs:
         with:
           terraform_version: '1.16.6'
           terraform_wrapper: false
+      - name: Resolve declared native tool versions
+        if: matrix.stage == 'helm'
+        id: native-tools
+        run: .venv/bin/python -m scripts.tools --github-output
+      - if: matrix.stage == 'helm'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0, Node 24
+        with:
+          go-version: ${{ steps.native-tools.outputs.go }}
+          cache: false
       - if: matrix.stage == 'helm'
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0, Node 24
         with:
-          version: 'v4.3.1'
+          version: ${{ steps.native-tools.outputs.helm }}
           checksum-policy: required
+      - name: Restore source-bound native verification caches
+        if: matrix.stage == 'helm'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            .cache/go
+            .cache/crd-licenses
+            .cache/kubeconform-schemas
+            .cache/hypothesis-helm-schemas
+          key: lab-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.config/native-tools.json', '.config/crd-sources.lock.json', 'scripts/tools.py', 'scripts/downloads.py', 'scripts/processes.py', 'poetry.lock') }}
       - name: Verify the selected source, Terraform, chart or documentation contract
         # Chart properties use strict native Kubernetes schemas and synthetic inputs.
-        # Custom-resource/controller integration has its own live admission gate.
+        # Locked CRD and owned custom-resource schemas run through the native Go validator.
+        # API admission and controller readiness remain separate live deployment checks.
         run: .venv/bin/python -m scripts.check "$JOB_STAGE"

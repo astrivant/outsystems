@@ -2,7 +2,7 @@ mock_provider "helm" {}
 
 variables {
   chart_path          = "../../../helm/outsystems"
-  crd_chart_path      = "tests/fixtures/crds"
+  crd_bundle_path     = "tests/fixtures/crds"
   crd_manifest_sha256 = "6c3af941c3cfdefd5919b472a615234cd74efd8051ec8b17bbc6391590c8b91b"
   controller_profile  = "../../../helm/outsystems/references/values-controllers.yaml"
 }
@@ -22,11 +22,11 @@ run "crds_are_the_first_frontier" {
     phase   = "crds"
   }
   assert {
-    condition     = output.release_frontier == ["lab-crds"]
+    condition     = output.release_frontier == ["lab-crds-a7be831f3d88df34feeda074"]
     error_message = "The first phase may install only its single CRD owner."
   }
   assert {
-    condition     = helm_release.crds[0].wait && helm_release.crds[0].skip_crds
+    condition     = helm_release.crds["probes.example.invalid"].wait && helm_release.crds["probes.example.invalid"].skip_crds
     error_message = "CRDs must be ordinary readiness-checked templates."
   }
 }
@@ -37,7 +37,7 @@ run "controllers_follow_crds_and_exclude_runtime" {
     enabled = true
   }
   assert {
-    condition     = output.release_frontier == ["lab-crds", "controllers"]
+    condition     = output.release_frontier == ["lab-crds-a7be831f3d88df34feeda074", "controllers"]
     error_message = "Controllers must follow the CRD owner without runtime release admission."
   }
   assert {
@@ -59,7 +59,7 @@ run "runtime_cannot_reenable_controller_installers" {
     workload_values = ["keda:\n  enabled: true\niis:\n  image: example.invalid/iis@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"]
   }
   assert {
-    condition     = output.release_frontier == ["lab-crds", "controllers", "application"]
+    condition     = output.release_frontier == ["lab-crds-a7be831f3d88df34feeda074", "controllers", "application"]
     error_message = "The runtime frontier must retain both prerequisite releases."
   }
   assert {
@@ -79,7 +79,7 @@ run "changed_crd_bytes_require_review" {
     enabled             = true
     crd_manifest_sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   }
-  expect_failures = [helm_release.crds]
+  expect_failures = [terraform_data.bundle]
 }
 
 run "runtime_requires_reviewed_values" {
@@ -97,7 +97,7 @@ run "conversion_namespace_requires_matching_compilation" {
     enabled   = true
     namespace = "different-core"
   }
-  expect_failures = [helm_release.crds]
+  expect_failures = [terraform_data.bundle]
 }
 
 run "conversion_service_requires_matching_release" {
@@ -106,5 +106,5 @@ run "conversion_service_requires_matching_release" {
     enabled       = true
     release_names = { controllers = "different-controller" }
   }
-  expect_failures = [helm_release.crds]
+  expect_failures = [terraform_data.bundle]
 }

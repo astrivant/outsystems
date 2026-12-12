@@ -1,34 +1,52 @@
 locals {
   controllers_enabled = var.enabled && contains(["controllers", "workloads"], var.phase)
   workloads_enabled   = var.enabled && var.phase == "workloads"
+  bundle              = try(jsondecode(file("${var.crd_bundle_path}/bundle.json")), {})
+  crd_charts          = var.enabled ? try({ for part in local.bundle.charts : part.name => part }, {}) : {}
 }
 
-# One release owns every compiled CRD; child installers stay disabled in later releases.
+# One module owns the inventory; each definition has a bounded independent Helm release.
+resource "terraform_data" "bundle" {
+  count = var.enabled ? 1 : 0
+  input = var.crd_manifest_sha256
+  lifecycle {
+    precondition {
+      condition     = try(filesha256("${var.crd_bundle_path}/files/crds.yaml"), "") == var.crd_manifest_sha256
+      error_message = "Rebuild the locked CRD bundle and supply its exact aggregate manifest digest."
+    }
+    precondition {
+      condition = try(
+        local.bundle.namespace == var.namespace
+        && local.bundle.controller_release == var.release_names.controllers
+        && local.bundle.manifest_sha256 == var.crd_manifest_sha256
+        && length(local.crd_charts) > 0,
+        false,
+      )
+      error_message = "The CRD receipt must bind the namespace, controller release and complete definition inventory."
+    }
+    precondition {
+      condition = alltrue([for part in values(local.crd_charts) : try(
+        can(regex("^charts/[a-f0-9]{64}$", part.directory))
+        && can(regex("^[a-f0-9]{24}$", part.suffix))
+        && filesha256("${var.crd_bundle_path}/${part.directory}/files/crds.yaml") == part.manifest_sha256,
+        false,
+      )])
+      error_message = "Every compiled chart must retain its checked identity and exact definition bytes."
+    }
+  }
+}
+
 resource "helm_release" "crds" {
-  count            = var.enabled ? 1 : 0
-  name             = var.release_names.crds
+  for_each         = local.crd_charts
+  name             = "${var.release_names.crds}-${each.value.suffix}"
   namespace        = var.namespace
   create_namespace = true
-  chart            = var.crd_chart_path
+  chart            = "${var.crd_bundle_path}/${each.value.directory}"
   skip_crds        = true
   wait             = true
   timeout          = 600
   max_history      = 3
-  lifecycle {
-    precondition {
-      condition     = try(filesha256("${var.crd_chart_path}/files/crds.yaml"), "") == var.crd_manifest_sha256
-      error_message = "Rebuild the locked CRD bundle and supply its exact manifest digest before platform planning."
-    }
-    precondition {
-      condition = try(
-        jsondecode(file("${var.crd_chart_path}/bundle.json")).namespace == var.namespace
-        && jsondecode(file("${var.crd_chart_path}/bundle.json")).controller_release == var.release_names.controllers
-        && jsondecode(file("${var.crd_chart_path}/bundle.json")).manifest_sha256 == var.crd_manifest_sha256,
-        false,
-      )
-      error_message = "The CRD receipt must bind the current namespace, controller release and exact manifest."
-    }
-  }
+  depends_on       = [terraform_data.bundle]
 }
 
 # Helm waits for Established CRDs before installing admission and metrics controllers.
@@ -60,7 +78,7 @@ resource "helm_release" "controllers" {
     sealed-secrets        = { enabled = var.controllers.sealed_secrets }
     kube-prometheus-stack = { enabled = false, crds = { enabled = false } }
   })])
-  depends_on = [helm_release.crds]
+  depends_on = [terraform_data.bundle, helm_release.crds]
 }
 
 # Runtime references are rendered only after ready webhook and metrics Deployments.

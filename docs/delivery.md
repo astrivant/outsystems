@@ -35,7 +35,9 @@ zero signing keys.
 ## Pending implementation and live evidence
 
 The platform root now models ordered CRD, controller and workload releases.
-The remaining source work includes versioned CRD/schema bootstrap, the bounded HTTPS load generator, complete
+The [versioned CRD/schema compiler](crd-bootstrap.md) now supplies source-bound
+bootstrap charts and native validation. Remaining source work includes the bounded
+HTTPS load generator, complete
 monitoring/rightsizing rules, signing-key delivery and image attestations, and
 protected plan/apply entrypoints. These items gate the paid rollout.
 

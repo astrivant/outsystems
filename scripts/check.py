@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 from scripts.processes import run_tool
+from scripts.tools import kubeconform, load
 
 LOGGER = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +40,7 @@ def check(stage: str) -> None:
         run_tool([sys.executable, "-m", "mypy", "scripts", "tests"], 60)
         run_tool([sys.executable, "-m", "pydocstyle", "scripts", "tests"], 60)
         run_tool([str(Path(sys.executable).with_name("pydoclint")), "scripts", "tests"], 60)
-        run_tool([sys.executable, "-m", "pytest", "tests/test_processes.py", "tests/test_workflows.py", "-q"], 60)
+        run_tool([sys.executable, "-m", "pytest", "tests/test_processes.py", "tests/test_workflows.py", "tests/crds", "-q"], 60)
         run_tool(["npm", "test"], 60)
     elif stage == "helm":
         # Bootstrap only chart-declared upstream indexes in a repository-owned cache.
@@ -63,6 +64,7 @@ def check(stage: str) -> None:
             run_tool(["helm", "repo", "add", item["name"], repository, "--force-update", *repository_flags], 90)
         run_tool(["helm", "dependency", "build", "helm/outsystems", *repository_flags], 180)
         run_tool(["helm", "lint", "helm/outsystems", "--strict"], 60)
+        kubeconform(ROOT, load(ROOT))
         run_tool([sys.executable, "-m", "pytest", "tests/helm", "-q"], 240)
     elif stage == "terraform":
         run_tool([sys.executable, "scripts/refresh-roots.py", "--check"], 30)

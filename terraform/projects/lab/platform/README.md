@@ -17,19 +17,23 @@ Each uses its own protected GCS state prefix. The platform prefix is
 
 | Phase | Releases | Readiness boundary |
 | --- | --- | --- |
-| `crds` | `lab-crds` | Helm waits for the compiled definitions to become Established |
-| `controllers` | CRDs, then `controllers` | Admission, metrics and certificate controller Deployments become ready |
-| `workloads` | CRDs, controllers, then `application` | Runtime references, SQL initialization and workload readiness complete |
+| `crds` | one `lab-crds-<definition suffix>` release per CRD | Helm waits for the compiled definitions to become Established |
+| `controllers` | CRD owners, then `controllers` | Admission, metrics and certificate controller Deployments become ready |
+| `workloads` | CRD owners, controllers, then `application` | Runtime references, SQL initialization and workload readiness complete |
 
 `enabled` defaults to false. Each later release depends on its real predecessor,
-so reverse teardown removes the application before controllers and definitions.
-The CRD compiler owns retention annotations in its generated bundle.
+so reverse teardown removes application and controller releases before CRD release owners.
+The CRD compiler owns retention annotations in its generated bundle. Individual
+charts keep release records bounded; the measured largest leaf payload proxy is
+386,764 bytes for the currently locked definitions.
 
 The CRD receipt binds `files/crds.yaml` to its SHA-256 digest, namespace and
 controller release name. Those identities also select conversion-webhook Service
 references. Recompile the bundle when changing either identity. The root refuses
-a mismatched receipt before installing a release. The source-lock compiler and
-its admitted deployment entrypoint remain part of the pending bootstrap work.
+a mismatched receipt before installing a release. Compile the locked inputs with
+`poetry run python -m scripts.crds`; the [bootstrap guide](../../../../docs/crd-bootstrap.md)
+describes artifact ownership, validation dialects and retained CRD data. Protected
+plan/apply admission remains a separate deployment stage.
 
 Controller and runtime value overlays keep child CRD installers disabled. Runtime
 values also keep controller dependencies disabled, preserving separate release
@@ -45,7 +49,7 @@ without its on-disk token cache. Install the plugin through the Google Cloud SDK
 the admitted pipeline supplies short-lived federated ADC rather than a node key.
 
 Supply `project_id`, `region` and `cluster_name` from the protected foundation and
-cluster receipts. Supply `crd_chart_path` and `crd_manifest_sha256` from the checked
+cluster receipts. Supply `crd_bundle_path` and `crd_manifest_sha256` from the checked
 CRD bundle. `namespace` and `release_names` are configurable and must match that
 bundle. `controllers` independently selects KEDA, ESO and Sealed Secrets.
 

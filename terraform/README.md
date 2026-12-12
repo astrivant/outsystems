@@ -12,7 +12,7 @@ The cluster and [platform](projects/lab/platform/README.md) have separate state 
 | Root | State prefix | Responsibility |
 | --- | --- | --- |
 | `projects/lab/cluster` | `outsystems/lab/cluster` | Regional GKE, independent role pools and private network attachment |
-| `projects/lab/platform` | `outsystems/lab/platform` | CRD/bootstrap releases, namespaced applications and dashboard ConfigMaps |
+| `projects/lab/platform` | `outsystems/lab/platform` | Ordered CRD, controller and namespaced workload releases |
 
 Run formatting and mocked tests locally with the pinned Terraform version. Remote `init` takes its bucket from protected foundation outputs. Keep state, plans and credentials outside Git. Remote apply requires a reviewed signed `v*` tag, protected-environment approval, an approved cost window and the exact reviewed plan. Destruction is a separate operation.
 

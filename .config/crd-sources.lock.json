@@ -1,0 +1,48 @@
+{
+  "chart_lock_sha256": "1e6f357c88c7df3da184a4b8a11f6e6e60453e775205c958bf05ae476a1c13a2",
+  "sources": [
+    {
+      "archive_sha256": "ed94d41cc67e392ea45e370345eb491b0fdc21387f1aaaefcf8e2e6c85089e1d",
+      "license_sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+      "license_url": "https://raw.githubusercontent.com/external-secrets/external-secrets/v2.15.0/LICENSE",
+      "name": "external-secrets",
+      "overrides": {
+        "installCRDs": true
+      },
+      "repository": "https://charts.external-secrets.io",
+      "version": "2.15.0"
+    },
+    {
+      "archive_sha256": "76b45621e48e18c9872cdc0c46295e4cbac1236fd379d06bca38ef91d8fb883e",
+      "license_sha256": "56531aa6d5a0ae8aae14b050f6aafe55a068b97c1f57728b547e55bcc0e29036",
+      "license_url": "https://raw.githubusercontent.com/kedacore/keda/v2.21.1/LICENSE",
+      "name": "keda",
+      "overrides": {
+        "crds.install": true
+      },
+      "repository": "https://kedacore.github.io/charts",
+      "version": "2.21.1"
+    },
+    {
+      "archive_sha256": "16d64973df914b5c316bdf647dd849212592ce9e5891edbf120db3c2bec7f787",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "license_url": "https://raw.githubusercontent.com/prometheus-community/helm-charts/a0d052b405491cfb05c461ef5e925d609a9b61c7/LICENSE",
+      "name": "kube-prometheus-stack",
+      "overrides": {
+        "crds.enabled": true
+      },
+      "repository": "https://prometheus-community.github.io/helm-charts",
+      "version": "96.2.1"
+    },
+    {
+      "archive_sha256": "1ed23bb224652aa6c8477979d4bddccd207205b27b12b120f62f360890c80606",
+      "license_sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+      "license_url": "https://raw.githubusercontent.com/bitnami/sealed-secrets/v0.41.2/LICENSE",
+      "name": "sealed-secrets",
+      "overrides": {},
+      "repository": "https://bitnami.github.io/sealed-secrets",
+      "version": "2.22.0"
+    }
+  ],
+  "version": 1
+}

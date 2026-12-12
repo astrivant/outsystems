@@ -10,16 +10,19 @@ from pathlib import Path
 
 import psutil
 
+from scripts import env
+
 __all__ = ["run_tool"]
 
 
-def run_tool(arguments: list[str], timeout: float) -> None:
+def run_tool(arguments: list[str], timeout: float, child_environment: dict[str, str] | None = None) -> None:
     """
     Execute one tool and stop descendants across process groups when interrupted.
 
     Args:
         arguments (list[str]): Explicit executable and arguments, excluding credentials.
         timeout (float): Maximum execution seconds before cooperative termination and bounded cleanup.
+        child_environment (dict[str, str] | None): Optional explicit child snapshot; the supplied mapping stays unchanged.
 
     Returns:
         None: The process completed successfully.
@@ -30,7 +33,7 @@ def run_tool(arguments: list[str], timeout: float) -> None:
         KeyboardInterrupt: The caller interrupted the tool after cleanup.
     """
     logging.info("Tool started: executable=%s timeout=%ss", Path(arguments[0]).name, timeout)
-    process = subprocess.Popen(arguments, start_new_session=True)
+    process = subprocess.Popen(arguments, start_new_session=True, env=dict(env if child_environment is None else child_environment))
     try:
         status = process.wait(timeout=timeout)
     except subprocess.TimeoutExpired, KeyboardInterrupt:

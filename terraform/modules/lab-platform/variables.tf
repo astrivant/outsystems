@@ -29,8 +29,8 @@ variable "chart_path" {
   type        = string
 }
 
-variable "crd_chart_path" {
-  description = "Locally compiled CRD chart, independently checked against the source lock."
+variable "crd_bundle_path" {
+  description = "Locally compiled per-definition CRD charts, checked against the source lock."
   type        = string
 }
 
@@ -81,4 +81,11 @@ variable "release_names" {
     workloads   = optional(string, "application")
   })
   default = {}
+  validation {
+    condition = (
+      length(var.release_names.crds) <= 28
+      && can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.release_names.crds))
+    )
+    error_message = "The CRD release prefix reserves room for its 24-character definition suffix."
+  }
 }
