@@ -6,6 +6,7 @@
 - [Admission sequence](#admission-sequence)
 - [Publication hold](#publication-hold)
 - [Pending implementation and live evidence](#pending-implementation-and-live-evidence)
+- [Windows runner readiness](#windows-runner-readiness)
 <!-- toc:end -->
 
 The maintained branch adds the workload-owned GKE module, independent role pools,
@@ -47,3 +48,15 @@ Native Windows compilation and actual SQL queries require their Windows CI and
 cluster test environments. Registry federation and repository permissions require
 the deployed Cloud foundation. Local source and mock tests establish their checked
 contracts, while these live acceptance steps establish runtime behavior.
+
+## Windows runner readiness
+
+Both native IIS verification and private image publication call
+`scripts/ci/Start-WindowsDocker.ps1` before building. The script starts the existing
+Docker service when stopped, waits for Running, then probes the Windows Docker
+API with bounded backoff. The step has its own two-minute limit. Missing services,
+a different container OS and exhausted probes fail the job before publication.
+
+This follows the [runner-image maintainers' remedy for the Windows boot race](https://github.com/actions/runner-images/issues/13729).
+The failed [Windows job](https://github.com/astrivant/outsystems/actions/runs/49027296124)
+reported a missing Docker named pipe before the image build began.
