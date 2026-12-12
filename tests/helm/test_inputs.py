@@ -12,18 +12,19 @@ from pathlib import Path
 import yaml
 
 from scripts.processes import run_tool
-from scripts.tools import load
+from scripts.schemas.records import Snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE = "example.invalid/iis@sha256:" + "a" * 64
 
 
-def test_hpa_schema_properties(tmp_path: Path) -> None:
+def test_hpa_schema_properties(tmp_path: Path, schema_snapshot: Snapshot) -> None:
     """
     Run the CPU property engine against one immutable chart fixture with live workloads enabled.
 
     Args:
         tmp_path (Path): Isolated chart and renderer evidence directory.
+        schema_snapshot (Snapshot): Checked strict schema version and upstream revision.
 
     Returns:
         None: Both selected utilization properties render schema-valid workload resources.
@@ -60,15 +61,18 @@ def test_hpa_schema_properties(tmp_path: Path) -> None:
             "--strict",
             "--validate-schemas",
             "--schema-cache-dir",
-            str(ROOT / ".cache/hypothesis-helm-schemas"),
+            str(schema_snapshot.cache),
             "--schema-version",
-            load(ROOT).kubernetes_schema,
+            schema_snapshot.version,
+            "--schema-offline",
+            "--kube-version",
+            schema_snapshot.version,
             "--max-depth",
             "6",
             "--seed",
             "130",
             "--artifact-dir",
-            str(tmp_path / "evidence"),
+            str(ROOT / ".cache/validation/helm" / schema_snapshot.version / "properties"),
         ],
         timeout=180,
     )

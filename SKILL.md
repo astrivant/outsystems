@@ -16,4 +16,6 @@ Run `npm ci`, `npm test` and `npm run build` for frontend changes. Infrastructur
 
 Remote deployment, publishing, load and destruction have separate opt-in entrypoints and approval gates. Preserve one SQL primary, independently configured readable replicas, separate read/write node groups and volumes, and the connection-budget ceiling. Every rendered resource has an explicit namespace and workload class. Linux pools use Ubuntu; Windows pools use on-demand LTSC 2022.
 
+Schema policy lives under `.config/schemas/`; upstream schema bodies stay ignored under `.cache/schemas/`. Resolve the GKE matrix once with `python -m scripts.schemas resolve`, then run `python -m scripts.check helm` across its latest three published minor/patch targets. Each worker uses the same frozen upstream source commit.
+
 Keep generated files owned by their generators. Source and tests may be staged without creating a cluster, publishing an image or sending traffic. Report local checks, hosted checks and live acceptance separately.

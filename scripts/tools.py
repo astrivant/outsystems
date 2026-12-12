@@ -4,7 +4,6 @@ Resolve declared native tooling and install the public schema validator through 
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import re
@@ -14,7 +13,6 @@ from attrs import frozen
 from cattrs import Converter
 
 from scripts import env
-from scripts.downloads import pinned_bytes
 from scripts.processes import run_tool
 
 LOGGER = logging.getLogger(__name__)
@@ -29,17 +27,12 @@ class Tools:
         go (str): Explicit Go toolchain version used by the module package manager.
         helm (str): CRD renderer version.
         kubeconform (str): Native Kubernetes/Go-regex validator module version.
-        kubernetes_schema (str): Built-in resource schema version.
-        kubernetes_openapi_sha256 (str): Exact upstream apiextensions OpenAPI document digest.
-        kubernetes_license_sha256 (str): Original Kubernetes license digest.
+
     """
 
     go: str
     helm: str
     kubeconform: str
-    kubernetes_schema: str
-    kubernetes_openapi_sha256: str
-    kubernetes_license_sha256: str
 
 
 def load(root: Path) -> Tools:
@@ -60,9 +53,6 @@ def load(root: Path) -> Tools:
         not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", tools.go)
         or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tools.helm)
         or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tools.kubeconform)
-        or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", tools.kubernetes_schema)
-        or not re.fullmatch(r"[a-f0-9]{64}", tools.kubernetes_openapi_sha256)
-        or not re.fullmatch(r"[a-f0-9]{64}", tools.kubernetes_license_sha256)
     ):
         raise ValueError("Native tools require explicit stable semantic versions")
     return tools
@@ -93,50 +83,6 @@ def kubeconform(root: Path, tools: Tools) -> Path:
     LOGGER.info("Installing pinned native schema validator: version=%s toolchain=%s", tools.kubeconform, tools.go)
     run_tool(["go", "install", "-trimpath", "github.com/yannh/kubeconform/cmd/kubeconform@" + tools.kubeconform], 240, child)
     return destination / "kubeconform"
-
-
-def apiextensions_schema(root: Path, tools: Tools) -> Path:
-    """
-    Bind CRD field validation to Kubernetes' exact apiextensions OpenAPI components.
-
-    Args:
-        root (Path): Existing checkout owning the ignored public source cache.
-        tools (Tools): Exact Kubernetes version and reviewed upstream content digests.
-
-    Returns:
-        Path: Derived schema retaining the complete upstream components and license.
-
-    Raises:
-        ValueError: A cached or downloaded public source differs from its checked identity.
-    """
-    directory = root / ".cache/kubeconform-schemas" / tools.kubernetes_openapi_sha256
-    directory.mkdir(parents=True, exist_ok=True)
-    origin = f"https://raw.githubusercontent.com/kubernetes/kubernetes/v{tools.kubernetes_schema}"
-    identities = (
-        ("openapi.json", "/api/openapi-spec/v3/apis__apiextensions.k8s.io__v1_openapi.json", tools.kubernetes_openapi_sha256, 1_048_576),
-        ("LICENSE", "/LICENSE", tools.kubernetes_license_sha256, 65_536),
-    )
-    for name, suffix, expected, limit in identities:
-        target = directory / name
-        if not target.exists():
-            LOGGER.info("Retrieving pinned Kubernetes source: file=%s version=%s", name, tools.kubernetes_schema)
-            target.write_bytes(pinned_bytes(origin + suffix, expected, limit))
-        content = target.read_bytes()
-        if len(content) > limit or hashlib.sha256(content).hexdigest() != expected:
-            raise ValueError("Cached Kubernetes source differs from its reviewed size or digest")
-    # Select the published component through a local reference, preserving every upstream field.
-    document = json.loads((directory / "openapi.json").read_bytes())
-    document["$schema"] = "http://json-schema.org/draft-07/schema#"
-    document["$ref"] = "#/components/schemas/io.k8s.apiextensions-apiserver.pkg.apis.apiextensions.v1.CustomResourceDefinition"
-    target = directory / "customresourcedefinition.json"
-    target.write_text(json.dumps(document, sort_keys=True, separators=(",", ":")) + "\n")
-    (directory / "NOTICE").write_text(
-        f"Kubernetes {tools.kubernetes_schema} apiextensions OpenAPI, Apache-2.0.\n"
-        f"Source: {origin}/api/openapi-spec/v3/apis__apiextensions.k8s.io__v1_openapi.json\n"
-        f"SHA-256: {tools.kubernetes_openapi_sha256}\n"
-        "Changes: select the CRD component with a local $ref and declare JSON Schema draft 7.\n"
-    )
-    return target
 
 
 def main() -> None:

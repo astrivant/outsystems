@@ -43,3 +43,29 @@ def test_publication_is_manual_tag_only_and_waits_for_all_gates() -> None:
     assert set(jobs["publish"]["needs"]) == {"admission", "verify", "infrastructure", "signing-admission"}
     assert jobs["publish"]["environment"] == "registry-publish"
     assert jobs["publish"]["permissions"] == {"contents": "read", "id-token": "write"}
+
+
+def test_schema_matrix_preserves_parallel_checks_and_exact_artifact_handoff() -> None:
+    """
+    Keep metadata discovery off unrelated gates and bind chart workers to one frozen manifest.
+
+    Returns:
+        None: Three-minor policy, matrix failure semantics and mandatory artifact flow are present.
+    """
+    import json
+
+    pipeline = yaml.safe_load((ROOT / ".github/workflows/stage-infrastructure.yml").read_text())
+    jobs = pipeline["jobs"]
+    assert set(jobs) == {"verify", "versions", "charts"}
+    assert "needs" not in jobs["verify"]
+    assert jobs["verify"]["strategy"]["matrix"]["stage"] == ["source", "terraform", "docs"]
+    assert jobs["charts"]["needs"] == "versions"
+    assert jobs["charts"]["strategy"]["fail-fast"] is False
+    assert jobs["charts"]["strategy"]["matrix"] == "${{ fromJSON(needs.versions.outputs.matrix) }}"
+    assert json.loads((ROOT / ".config/schemas/policy.json").read_text())["minor_count"] == 3
+    producer = next(step for step in jobs["versions"]["steps"] if step.get("with", {}).get("name") == "gke-schema-matrix")
+    consumer = next(step for step in jobs["charts"]["steps"] if step.get("with", {}).get("name") == "gke-schema-matrix")
+    assert producer["with"]["path"] == ".cache/schemas/matrix.json"
+    assert producer["with"]["if-no-files-found"] == "error"
+    assert consumer["with"]["path"] == ".cache/schemas"
+    assert all("secrets" not in job and "environment" not in job for job in jobs.values())

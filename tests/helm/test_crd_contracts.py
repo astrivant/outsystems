@@ -17,7 +17,7 @@ from scripts.crds.cli import build
 from scripts.crds.compiler import digest
 from scripts.crds.records import Receipt
 from scripts.processes import run_tool
-from scripts.tools import apiextensions_schema, load
+from scripts.schemas.records import Snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -90,12 +90,13 @@ def checked(compiled: Compiled, gvk: str, resource: dict[str, object], schema: P
     return result.returncode, report
 
 
-def test_all_compiled_definitions_pass_native_kubernetes_schema_checks(compiled: Compiled) -> None:
+def test_all_compiled_definitions_pass_native_kubernetes_schema_checks(compiled: Compiled, schema_snapshot: Snapshot) -> None:
     """
     Validate every retained CRD object using the declared native Kubernetes schema version.
 
     Args:
         compiled (Compiled): Exact source-bound bundle.
+        schema_snapshot (Snapshot): Frozen strict Kubernetes source shared with chart properties.
 
     Returns:
         None: Each of the 42 source definitions satisfies the native schema checker.
@@ -103,8 +104,8 @@ def test_all_compiled_definitions_pass_native_kubernetes_schema_checks(compiled:
     assert len(compiled.receipt.charts) == 42
     assert len(compiled.receipt.resource_schemas) == 42
     assert all(part.payload_proxy_bytes <= 768_000 for part in compiled.receipt.charts)
-    schema = apiextensions_schema(ROOT, load(ROOT))
-    cache = ROOT / ".cache/kubeconform-schemas"
+    schema = schema_snapshot.crd_schema
+    cache = ROOT / ".cache/schemas/kubeconform"
     cache.mkdir(parents=True, exist_ok=True)
     run_tool(
         [
@@ -121,12 +122,13 @@ def test_all_compiled_definitions_pass_native_kubernetes_schema_checks(compiled:
     )
 
 
-def test_official_crd_schema_rejects_incorrect_field_types(compiled: Compiled) -> None:
+def test_official_crd_schema_rejects_incorrect_field_types(compiled: Compiled, schema_snapshot: Snapshot) -> None:
     """
     Exercise an independent invalid CRD against the authoritative apiextensions component.
 
     Args:
         compiled (Compiled): Installed native validator and source-bound generation.
+        schema_snapshot (Snapshot): Frozen strict Kubernetes source shared with chart properties.
 
     Returns:
         None: An integer group fails the upstream string-field contract.
@@ -142,7 +144,12 @@ def test_official_crd_schema_rejects_incorrect_field_types(compiled: Compiled) -
             "versions": [{"name": "v1", "served": True, "storage": True, "schema": {"openAPIV3Schema": {"type": "object"}}}],
         },
     }
-    status, report = checked(compiled, "apiextensions.k8s.io/v1/CustomResourceDefinition", body, apiextensions_schema(ROOT, load(ROOT)))
+    status, report = checked(
+        compiled,
+        "apiextensions.k8s.io/v1/CustomResourceDefinition",
+        body,
+        schema_snapshot.crd_schema,
+    )
     assert status == 1
     assert report["summary"] == {"valid": 0, "invalid": 1, "errors": 0, "skipped": 0}
 

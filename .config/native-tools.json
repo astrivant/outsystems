@@ -1,8 +1,5 @@
 {
   "go": "1.27.5",
   "helm": "v4.3.1",
-  "kubeconform": "v0.8.0",
-  "kubernetes_schema": "1.35.0",
-  "kubernetes_openapi_sha256": "f6eb40887f8ce499c83f6032da1b35f980ecf8e6a312c06078f1356e3aa3d3e4",
-  "kubernetes_license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  "kubeconform": "v0.8.0"
 }

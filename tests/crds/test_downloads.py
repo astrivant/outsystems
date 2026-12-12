@@ -47,19 +47,20 @@ def test_permanent_responses_stop_immediately() -> None:
     sleep.assert_not_called()
 
 
-@pytest.mark.parametrize("limit,digest", [(1, DIGEST), (128, "a" * 64)])
-def test_changed_or_oversized_sources_fail_admission(limit: int, digest: str) -> None:
+@pytest.mark.parametrize("limit,digest,diagnostic", [(1, DIGEST, "size bound"), (128, "a" * 64, "reviewed digest")])
+def test_changed_or_oversized_sources_fail_admission(limit: int, digest: str, diagnostic: str) -> None:
     """
     Reject truncated or changed source bytes after one bounded retrieval.
 
     Args:
         limit (int): Independent source-size bound.
         digest (str): Required source identity.
+        diagnostic (str): Specific size or content-identity failure explanation.
 
     Returns:
         None: Failed content admission leaves callers without accepted output bytes.
     """
-    with patch("scripts.downloads.urlopen", return_value=BytesIO(BODY)), pytest.raises(ValueError, match="size or digest"):
+    with patch("scripts.downloads.urlopen", return_value=BytesIO(BODY)), pytest.raises(ValueError, match=diagnostic):
         pinned_bytes(URL, digest, limit)
 
 

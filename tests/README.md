@@ -4,6 +4,7 @@
 **Table of contents**
 
 - [Browser tests](#browser-tests)
+- [Kubernetes compatibility](#kubernetes-compatibility)
 - [Native Terraform plans](#native-terraform-plans)
 - [Container tests](#container-tests)
 <!-- toc:end -->
@@ -39,6 +40,18 @@ repository root, and failure traces/screenshots go under the ignored
 `.cache/playwright/test-results/` directory. CI retains failure evidence for one day.
 `tests/configuration.mjs` owns the test process's environment snapshot and root
 resolution.
+
+## Kubernetes compatibility
+
+Schema selection settings live under [`.config/schemas/`](../.config/schemas/README.md).
+Run `poetry run python -m scripts.schemas resolve` to freeze the latest three
+published GKE minor/patch targets, then `poetry run python -m scripts.check helm`
+to exercise every target. CI fans out those exact targets in parallel.
+
+Third-party strict schemas and licenses remain in the ignored `.cache/schemas/`
+cache. `tests/schemas/` covers feed selection, withdrawal handling, strict metadata
+types and observation freshness. Helm properties and the native CRD validator
+consume the same source-bound snapshot for each target.
 
 ## Native Terraform plans
 

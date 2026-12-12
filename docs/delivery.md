@@ -6,6 +6,7 @@
 - [Admission sequence](#admission-sequence)
 - [Publication hold](#publication-hold)
 - [Pending implementation and live evidence](#pending-implementation-and-live-evidence)
+- [Kubernetes compatibility](#kubernetes-compatibility)
 - [Windows runner readiness](#windows-runner-readiness)
 <!-- toc:end -->
 
@@ -50,6 +51,18 @@ Native Windows compilation and actual SQL queries require their Windows CI and
 cluster test environments. Registry federation and repository permissions require
 the deployed Cloud foundation. Local source and mock tests establish their checked
 contracts, while these live acceptance steps establish runtime behavior.
+
+## Kubernetes compatibility
+
+The [schema-source policy](../.config/schemas/README.md) selects the latest patch
+in each of the latest three published GKE minor versions for its configured
+release channel. CI freezes one public metadata observation and upstream schema
+revision before its chart matrix starts. Third-party schemas stay cache-only;
+the source repository retains policy and retrieval code.
+
+Each coordinate runs strict chart properties, all 42 CRD definitions and the
+negative resource-schema cases. Native cluster admission, regional rollout and
+mixed-OS behavior remain live deployment acceptance steps.
 
 ## Windows runner readiness
 

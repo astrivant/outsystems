@@ -96,7 +96,8 @@ under `.cache/` and have dedicated CI cache keys.
 
 The default Kubernetes JSON Schema catalog omits the complete CRD resource schema.
 The verification gate therefore retrieves the pinned, digest-checked
-[Kubernetes apiextensions OpenAPI document](https://github.com/kubernetes/kubernetes/blob/v1.35.0/api/openapi-spec/v3/apis__apiextensions.k8s.io__v1_openapi.json)
+[Kubernetes apiextensions OpenAPI document](https://github.com/kubernetes/kubernetes/tree/master/api/openapi-spec/v3)
+for each exact patch in the [GKE compatibility matrix](../.config/schemas/README.md)
 and selects its CRD component through a local reference. The original components
 and Apache-2.0 license remain together in the ignored cache. Positive and negative
 cases check required fields and types for all retained definitions.

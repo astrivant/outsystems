@@ -14,28 +14,33 @@ from urllib.request import urlopen
 LOGGER = logging.getLogger(__name__)
 
 
-def pinned_bytes(url: str, expected_sha256: str, limit: int) -> bytes:
+def public_bytes(url: str, limit: int) -> bytes:
     """
-    Retrieve one public HTTPS source and admit its exact reviewed content.
+    Retrieve one bounded public HTTPS source with transient-failure backoff.
 
     Args:
-        url (str): Credential-free public source URL supplied by a reviewed lock.
-        expected_sha256 (str): Required SHA-256 content digest.
+        url (str): Credential-free source URL on an explicitly supported public host.
         limit (int): Maximum source bytes admitted into memory.
 
     Returns:
-        bytes: Complete source bytes matching the size and digest contract.
+        bytes: Complete source bytes within the declared limit.
 
     Raises:
-        ValueError: The source domain, content size or digest differs from the contract.
+        ValueError: The source domain or content size differs from the contract.
         HTTPError: A permanent response or exhausted transient response prevents retrieval.
         URLError: Transport access remains unavailable after three attempts.
     """
     parsed = urlsplit(url)
-    if parsed.scheme != "https" or parsed.hostname != "raw.githubusercontent.com" or parsed.username or parsed.password or parsed.query:
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname not in {"raw.githubusercontent.com", "docs.cloud.google.com"}
+        or parsed.username
+        or parsed.password
+        or parsed.query
+    ):
         raise ValueError("Public pinned downloads require a credential-free reviewed source host")
-    if limit <= 0 or len(expected_sha256) != 64 or any(character not in "0123456789abcdef" for character in expected_sha256):
-        raise ValueError("Public pinned downloads require a positive bound and SHA-256 digest")
+    if limit <= 0:
+        raise ValueError("Public downloads require a positive byte bound")
     content = b""
     # Retry transport failures and temporary upstream responses; permanent responses fail immediately.
     for attempt in range(3):
@@ -54,6 +59,29 @@ def pinned_bytes(url: str, expected_sha256: str, limit: int) -> bytes:
                 raise
         LOGGER.info("Retrying public source download: host=%s attempt=%s", parsed.hostname, attempt + 2)
         time.sleep(2**attempt)
-    if len(content) > limit or hashlib.sha256(content).hexdigest() != expected_sha256:
-        raise ValueError("Public source differs from its reviewed size or digest")
+    if len(content) > limit:
+        raise ValueError("Public source exceeds its reviewed size bound")
+    return content
+
+
+def pinned_bytes(url: str, expected_sha256: str, limit: int) -> bytes:
+    """
+    Retrieve one pinned public source and verify its reviewed content identity.
+
+    Args:
+        url (str): Credential-free public source URL supplied by a reviewed lock.
+        expected_sha256 (str): Required SHA-256 content digest.
+        limit (int): Maximum source bytes admitted into memory.
+
+    Returns:
+        bytes: Complete source matching the size and digest contract.
+
+    Raises:
+        ValueError: The declared digest or received content differs from the contract.
+    """
+    if len(expected_sha256) != 64 or any(character not in "0123456789abcdef" for character in expected_sha256):
+        raise ValueError("Public pinned downloads require a SHA-256 digest")
+    content = public_bytes(url, limit)
+    if hashlib.sha256(content).hexdigest() != expected_sha256:
+        raise ValueError("Public source differs from its reviewed digest")
     return content

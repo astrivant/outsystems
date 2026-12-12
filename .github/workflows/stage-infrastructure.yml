@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [source, terraform, helm, docs]
+        stage: [source, terraform, docs]
     # Public Linux x64 standard runners: 4 vCPU / 16 GiB each; independent validation starts together.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -50,32 +50,120 @@ jobs:
         with:
           terraform_version: '1.16.6'
           terraform_wrapper: false
+      - name: Verify the selected source, Terraform or documentation contract
+        run: .venv/bin/python -m scripts.check "$JOB_STAGE"
+  versions:
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB; read-only public metadata.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.discovery.outputs.matrix }}
+      schema-revision: ${{ steps.discovery.outputs.schema-revision }}
+    env:
+      POETRY_VIRTUALENVS_IN_PROJECT: 'true'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .venv
+          key: lab-tools-${{ runner.os }}-${{ runner.arch }}-3.15.2-${{ hashFiles('poetry.lock', 'pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
+      - name: Install the locked discovery environment
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/poetry"
+          "$RUNNER_TEMP/poetry/bin/python" -m pip install poetry==2.5.1
+          "$RUNNER_TEMP/poetry/bin/poetry" sync
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .cache/schemas/matrix.json
+          key: gke-metadata-${{ hashFiles('.config/schemas/**', 'scripts/schemas/**', 'scripts/downloads.py', 'poetry.lock') }}-current
+          restore-keys: |
+            gke-metadata-${{ hashFiles('.config/schemas/**', 'scripts/schemas/**', 'scripts/downloads.py', 'poetry.lock') }}-
+      - name: Freeze three current GKE minor and patch targets
+        id: discovery
+        # Runtime validates the observation epoch and source identities even after a cache restore.
+        run: .venv/bin/python -m scripts.schemas resolve --github-output
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .cache/schemas/matrix.json
+          key: gke-metadata-${{ hashFiles('.config/schemas/**', 'scripts/schemas/**', 'scripts/downloads.py', 'poetry.lock') }}-${{ steps.discovery.outputs.cache-key }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: gke-schema-matrix
+          path: .cache/schemas/matrix.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+  charts:
+    needs: versions
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
+    # Public Linux x64 standard runners: 4 vCPU / 16 GiB per compatibility coordinate.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      POETRY_VIRTUALENVS_IN_PROJECT: 'true'
+      PYTHONUNBUFFERED: '1'
+      KUBERNETES_VERSION: ${{ matrix.kubernetes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .venv
+          key: lab-tools-${{ runner.os }}-${{ runner.arch }}-3.15.2-${{ hashFiles('poetry.lock', 'pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
+      - name: Install the locked chart environment
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/poetry"
+          "$RUNNER_TEMP/poetry/bin/python" -m pip install poetry==2.5.1
+          "$RUNNER_TEMP/poetry/bin/poetry" sync
       - name: Resolve declared native tool versions
-        if: matrix.stage == 'helm'
         id: native-tools
         run: .venv/bin/python -m scripts.tools --github-output
-      - if: matrix.stage == 'helm'
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0, Node 24
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0, Node 24
         with:
           go-version: ${{ steps.native-tools.outputs.go }}
           cache: false
-      - if: matrix.stage == 'helm'
-        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0, Node 24
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0, Node 24
         with:
           version: ${{ steps.native-tools.outputs.helm }}
           checksum-policy: required
-      - name: Restore source-bound native verification caches
-        if: matrix.stage == 'helm'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: gke-schema-matrix
+          path: .cache/schemas
+      - name: Restore immutable upstream schema and native verification caches
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
             .cache/go
             .cache/crd-licenses
-            .cache/kubeconform-schemas
-            .cache/hypothesis-helm-schemas
-          key: lab-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.config/native-tools.json', '.config/crd-sources.lock.json', 'scripts/tools.py', 'scripts/downloads.py', 'scripts/processes.py', 'poetry.lock') }}
-      - name: Verify the selected source, Terraform, chart or documentation contract
-        # Chart properties use strict native Kubernetes schemas and synthetic inputs.
-        # Locked CRD and owned custom-resource schemas run through the native Go validator.
-        # API admission and controller readiness remain separate live deployment checks.
-        run: .venv/bin/python -m scripts.check "$JOB_STAGE"
+            .cache/schemas/upstream
+          key: lab-schemas-${{ runner.os }}-${{ runner.arch }}-${{ matrix.kubernetes }}-${{ needs.versions.outputs.schema-revision }}-${{ hashFiles('.config/native-tools.json', '.config/crd-sources.lock.json', 'scripts/schemas/**', 'poetry.lock') }}
+      - name: Verify chart properties and all served CRD schemas
+        # Both validators consume the same exact patch and frozen upstream schema commit.
+        # GKE regional admission and mixed-OS runtime acceptance remain rollout checks.
+        run: .venv/bin/python -m scripts.check helm --kubernetes-version "$KUBERNETES_VERSION"
+      - name: Retain source-bound compatibility reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: helm-${{ matrix.kubernetes }}-${{ github.run_attempt }}
+          path: |
+            .cache/schemas/matrix.json
+            .cache/validation/helm/${{ matrix.kubernetes }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1

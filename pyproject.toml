@@ -35,6 +35,7 @@ convention = "google"
 
 [tool.mypy]
 strict = true
+mypy_path = ".config/typing"
 python_version = "3.14"
 exclude = [".cache", ".venv"]
 

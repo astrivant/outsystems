@@ -7,18 +7,20 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import time
 from pathlib import Path
 
 import yaml
 
 from scripts.processes import run_tool
+from scripts.schemas.discovery import read, resolve
 from scripts.tools import kubeconform, load
 
 LOGGER = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def check(stage: str) -> None:
+def check(stage: str, kubernetes_version: str | None = None) -> None:
     """
     Execute the selected validation boundary with inherited, visible tool output.
 
@@ -26,6 +28,7 @@ def check(stage: str) -> None:
 
     Args:
         stage (str): Source, Helm property, Terraform mock or documentation stage.
+        kubernetes_version (str | None): One frozen GKE target, otherwise every selected minor.
 
     Returns:
         None: Every selected tool returned success.
@@ -40,7 +43,9 @@ def check(stage: str) -> None:
         run_tool([sys.executable, "-m", "mypy", "scripts", "tests"], 60)
         run_tool([sys.executable, "-m", "pydocstyle", "scripts", "tests"], 60)
         run_tool([str(Path(sys.executable).with_name("pydoclint")), "scripts", "tests"], 60)
-        run_tool([sys.executable, "-m", "pytest", "tests/test_processes.py", "tests/test_workflows.py", "tests/crds", "-q"], 60)
+        run_tool(
+            [sys.executable, "-m", "pytest", "tests/test_processes.py", "tests/test_workflows.py", "tests/crds", "tests/schemas", "-q"], 60
+        )
         run_tool([str(Path(sys.executable).with_name("shellcheck")), "tests/services/nginx/test-service.sh"], 60)
         run_tool([str(Path(sys.executable).with_name("shfmt")), "-d", "-i", "4", "tests/services/nginx/test-service.sh"], 60)
         run_tool(["npm", "test"], 60)
@@ -67,7 +72,27 @@ def check(stage: str) -> None:
         run_tool(["helm", "dependency", "build", "helm/outsystems", *repository_flags], 180)
         run_tool(["helm", "lint", "helm/outsystems", "--strict"], 60)
         kubeconform(ROOT, load(ROOT))
-        run_tool([sys.executable, "-m", "pytest", "tests/helm", "-q"], 240)
+        manifest = read(ROOT, int(time.time())) if kubernetes_version else resolve(ROOT, int(time.time()))
+        versions = [kubernetes_version] if kubernetes_version else [target.kubernetes for target in manifest.targets]
+        if any(version not in {target.kubernetes for target in manifest.targets} for version in versions):
+            raise ValueError("Requested Kubernetes version is outside the frozen GKE matrix")
+        for version in versions:
+            evidence = ROOT / ".cache/validation/helm" / version
+            evidence.mkdir(parents=True, exist_ok=True)
+            run_tool(
+                [
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    "tests/helm",
+                    "-q",
+                    "--kubernetes-version",
+                    version,
+                    "--junitxml",
+                    str(evidence / "junit.xml"),
+                ],
+                240,
+            )
     elif stage == "terraform":
         run_tool([sys.executable, "scripts/refresh-roots.py", "--check"], 30)
         run_tool(["terraform", "fmt", "-check", "-recursive", "terraform", "tests/terraform"], 60)
@@ -97,11 +122,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=["source", "helm", "terraform", "docs"])
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument("--kubernetes-version", help="One target from the fresh frozen GKE schema matrix")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO, format="%(levelname)s %(message)s")
     if Path.cwd().resolve() != ROOT:
         parser.error("Run validation from the repository root")
-    check(args.stage)
+    check(args.stage, args.kubernetes_version)
 
 
 if __name__ == "__main__":
