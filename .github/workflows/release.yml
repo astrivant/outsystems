@@ -95,11 +95,11 @@ jobs:
       - name: Mask scoped private bindings
         shell: pwsh
         env:
-          OUTSYSTEMS_CONFIGURATION: ${{ secrets.OUTSYSTEMS_CONFIGURATION }}
+          GKE_LAB_CONFIGURATION: ${{ secrets.GKE_LAB_CONFIGURATION }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:OUTSYSTEMS_CONFIGURATION)) { throw 'Run Cloud projects configure-outsystems after the foundation deployment.' }
-          $configuration = $env:OUTSYSTEMS_CONFIGURATION | ConvertFrom-Json
+          if ([string]::IsNullOrWhiteSpace($env:GKE_LAB_CONFIGURATION)) { throw 'Run cloud projects configure-lab --project outsystems after the approved foundation deployment.' }
+          $configuration = $env:GKE_LAB_CONFIGURATION | ConvertFrom-Json
           foreach ($value in @($configuration.registry.host, $configuration.registry.project, $configuration.registry.repository, $configuration.publisher, $configuration.workload_identity_provider)) {
               if ([string]::IsNullOrWhiteSpace($value)) { throw 'The protected outsystems configuration is incomplete.' }
               Write-Output "::add-mask::$value"
@@ -107,14 +107,14 @@ jobs:
       - id: authentication
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         with:
-          workload_identity_provider: ${{ fromJSON(secrets.OUTSYSTEMS_CONFIGURATION).workload_identity_provider }}
-          service_account: ${{ fromJSON(secrets.OUTSYSTEMS_CONFIGURATION).publisher }}
+          workload_identity_provider: ${{ fromJSON(secrets.GKE_LAB_CONFIGURATION).workload_identity_provider }}
+          service_account: ${{ fromJSON(secrets.GKE_LAB_CONFIGURATION).publisher }}
           token_format: access_token
           create_credentials_file: false
       - name: Publish distinct native platform images
         shell: pwsh
         env:
-          OUTSYSTEMS_CONFIGURATION: ${{ secrets.OUTSYSTEMS_CONFIGURATION }}
+          GKE_LAB_CONFIGURATION: ${{ secrets.GKE_LAB_CONFIGURATION }}
           REGISTRY_TOKEN: ${{ steps.authentication.outputs.access_token }}
           IMAGE_ROLE: ${{ matrix.role }}
           IMAGE_PLATFORM: ${{ matrix.platform }}
@@ -122,7 +122,7 @@ jobs:
           SOURCE_TAG: ${{ github.ref_name }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $configuration = $env:OUTSYSTEMS_CONFIGURATION | ConvertFrom-Json
+          $configuration = $env:GKE_LAB_CONFIGURATION | ConvertFrom-Json
           $env:DOCKER_CONFIG = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
           $target = "$($configuration.registry.host)/$($configuration.registry.project)/$($configuration.registry.repository)/outsystems-$($env:IMAGE_ROLE):$($env:SOURCE_TAG)-$($env:IMAGE_PLATFORM)"
           try {

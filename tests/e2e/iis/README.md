@@ -19,7 +19,7 @@ integrated authentication.
 ## Run on Windows
 
 Use a disposable, elevated Windows Server 2022 VM with Windows Docker and LTSC
-2022 process isolation, Chocolatey, Node 26 and PowerShell 7.4+ for linting. Run
+2022 process isolation, Chocolatey, Node 24.22.3 and PowerShell 7.4+ for linting. Run
 from the repository root in Windows PowerShell 5.1:
 
 ```powershell
@@ -40,11 +40,13 @@ Its SQL instance name is unique per run. `sa` remains disabled; the local Window
 account administers only this fixture. SQL uses a 512 MiB buffer-pool ceiling and a maximum query parallelism
 of two. Each IIS role uses a two-connection pool.
 
-`-SqlPort`, `-GatewayAddress`, `-GatewayPort`, `-Network` and `-Image` override
+`-SqlPort`, `-SqlHostAddress`, `-GatewayAddress`, `-GatewayPort`, `-Network` and `-Image` override
 fixture placement. The gateway address accepts loopback IPv4. SQL and gateway
 ports require unused values. Container endpoints come from Docker network
-inspection. The SQL firewall rule accepts only the selected NAT subnet at its
-host-side gateway. Use `-Verbose` for native diagnostics.
+inspection. The SQL address comes from the host default-route interface, or an explicit
+owned-address override. The firewall scopes that listener to the NAT subnet and
+its own host address for source translation. The container probe records TCP
+completion and numeric socket errors before authenticated SQL acceptance. Use `-Verbose` for native diagnostics.
 
 ## Request path and coverage
 

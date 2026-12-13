@@ -16,6 +16,7 @@ Independent node groups make each tier's capacity and bottlenecks visible.
 - [Operations](#operations)
 - [Validation](#validation)
 - [Repository layout](#repository-layout)
+- [License](#license)
 <!-- toc:end -->
 
 ## Quick start
@@ -30,7 +31,7 @@ npm run dev
 ```
 
 `npm run build` produces `dist/`. GitHub Pages and the Linux nginx image use
-`public/runtime.json` with simulated inventory. The Windows image selects live
+`pkg/frontend/static/runtime.json` with simulated inventory. The Windows image selects live
 same-origin APIs through its own `runtime.json`. The UI displays the selected mode.
 
 ## OutSystems architecture
@@ -135,7 +136,7 @@ before changing the public application endpoint.
 
 | Path | Ownership |
 | --- | --- |
-| `pkg/frontend/`, `public/` | Frontend HTML, Vite configuration, behavior and static inputs |
+| `pkg/frontend/` | Frontend HTML, Vite configuration, behavior and static inputs |
 | `services/iis/`, `services/nginx/`, `services/backup/`, `services/load/` | Service Dockerfiles, startup code and operating guides |
 | `tests/` | Unit, browser, native container, chart, compiler and Terraform suites |
 | `scripts/` | Maintained validation, compilation and documentation tools |
@@ -146,3 +147,7 @@ before changing the public application endpoint.
 The [test index](tests/README.md) documents each suite and its native platform.
 Docker builds use the repository root as their context and select the appropriate
 `services/<name>/Dockerfile` explicitly.
+
+## License
+
+Original code uses the [Apache License 2.0](LICENSE). Component notices remain beside their sources.

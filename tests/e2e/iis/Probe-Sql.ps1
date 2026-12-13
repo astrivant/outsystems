@@ -46,7 +46,11 @@ function Invoke-ContainerSqlProbeMain {
         finally { $pending.AsyncWaitHandle.Close() }
     }
     catch [Net.Sockets.SocketException], [TimeoutException] {
-        [Console]::Error.WriteLine('[INFO] Container SQL boundary: tcp=False authenticated=False')
+        $code = 0
+        $failure = $_.Exception.GetBaseException()
+        if ($failure -is [Net.Sockets.SocketException]) { $code = $failure.NativeErrorCode }
+        $timedOut = $failure -is [TimeoutException]
+        [Console]::Error.WriteLine('[INFO] Container SQL boundary: tcp=False authenticated=False socket_code=' + $code + ' timed_out=' + $timedOut)
         throw 'The owned container failed its bounded SQL TCP probe.'
     }
     finally { $tcp.Close() }

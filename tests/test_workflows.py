@@ -147,3 +147,24 @@ def test_browser_acceptance_stays_off_native_image_critical_path() -> None:
     assert not any("playwright install" in step.get("run", "") for step in jobs["verify"]["steps"])
     assert any(step.get("with", {}).get("name") == "relay-supply-dist" for step in jobs["verify"]["steps"])
     assert any("npm run test:e2e" in step.get("run", "") for step in jobs["browser"]["steps"])
+
+
+def test_release_uses_the_foundation_delivery_contract() -> None:
+    """
+    Consume the established encrypted foundation payload at the actual release route.
+
+    Returns:
+        None: Publication uses the configured environment and delivered secret name.
+    """
+    workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
+    publication = workflow["jobs"]["publish"]
+    assert publication["environment"] == "registry-publish"
+    authentication = next(step for step in publication["steps"] if step.get("id") == "authentication")
+    assert authentication["with"]["service_account"] == "${{ fromJSON(secrets.GKE_LAB_CONFIGURATION).publisher }}"
+    assert authentication["with"]["workload_identity_provider"] == (
+        "${{ fromJSON(secrets.GKE_LAB_CONFIGURATION).workload_identity_provider }}"
+    )
+    for step in publication["steps"]:
+        if "GKE_LAB_CONFIGURATION" in step.get("env", {}):
+            assert step["env"]["GKE_LAB_CONFIGURATION"] == "${{ secrets.GKE_LAB_CONFIGURATION }}"
+    assert "signing-admission" in publication["needs"]

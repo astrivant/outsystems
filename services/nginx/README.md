@@ -47,7 +47,7 @@ choice through `--bind-address`.
 | --- | --- | --- |
 | Published host address/port | Select the local listener | Docker `--publish`, example `127.0.0.1:8080:8080` |
 | Container listener | Serve static HTTP | Port 8080 in `default.conf` |
-| Frontend mode | Keep inventory in the browser | `public/runtime.json`, copied into `dist/` by Vite |
+| Frontend mode | Keep inventory in the browser | `pkg/frontend/static/runtime.json`, copied into `dist/` by Vite |
 | Process lifecycle | Forward stop signals and reap children | Tini entrypoint in `Dockerfile` |
 
 The simulated mode performs inventory updates in the browser. The Windows service

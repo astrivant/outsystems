@@ -52,7 +52,7 @@ printf 'INFO Linux service verification started\n' >&2
 docker run --detach --name "$name" --publish "$bind_address::8080" "$image" >/dev/null
 base="http://$(docker port "$name" 8080/tcp | head -n 1)"
 if $debug; then printf 'DEBUG Probing index, runtime configuration and built assets\n' >&2; fi
-page=$(curl --fail --silent --show-error --max-time 5 --retry 10 --retry-delay 1 --retry-connrefused "$base/")
+page=$(curl --fail --silent --show-error --max-time 5 --retry 10 --retry-delay 1 --retry-max-time 30 --retry-all-errors "$base/")
 grep -Fq '<title>Relay Supply | Device Store</title>' <<<"$page"
 asset=$(grep -oE '/assets/[^\"]+\.js' <<<"$page" | head -n 1)
 curl --fail --silent --show-error --max-time 5 "$base$asset" -o /dev/null

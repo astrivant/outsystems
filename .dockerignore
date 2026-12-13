@@ -22,6 +22,7 @@
 !pyproject.toml
 !poetry.lock
 !LICENSE
+!NOTICE
 !README.md
 
 !services/backup/

@@ -9,6 +9,7 @@
 - [Kubernetes compatibility](#kubernetes-compatibility)
 - [Windows runner readiness](#windows-runner-readiness)
 - [Source acceptance and coverage](#source-acceptance-and-coverage)
+- [Remote rollout preparation](#remote-rollout-preparation)
 <!-- toc:end -->
 
 The maintained branch adds the workload-owned GKE module, independent role pools,
@@ -55,8 +56,8 @@ its own persistent storage and lag/readiness verification. Merely adding a reade
 node supplies compute capacity; it leaves SQL replication as a separate operation.
 Windows SQL remains an explicitly licensed alternative profile.
 
-Native Windows CI executes compilation and twenty browser/IIS/SQL acceptance cases
-through the [owned SQL Express fixture](../tests/e2e/iis/README.md). Mixed-OS SQL
+Native Windows CI runs compilation and two IIS smoke profiles. The twenty browser/IIS/SQL acceptance cases
+are held at the container-to-host TCP probe in the [owned SQL Express fixture](../tests/e2e/iis/README.md). Mixed-OS SQL
 networking and the deployed Gateway require the cluster test environment. Registry federation and repository permissions require
 the deployed Cloud foundation. Local source and mock tests establish their checked
 contracts, while these live acceptance steps establish runtime behavior.
@@ -120,3 +121,29 @@ vulnerability queries; unexpected package origins fail projection. The audit
 consumes exact requirements without dependency resolution or installation. Run it locally with
 `poetry run python -m scripts.check security`; the Python report is written to
 `.cache/validation/python-audit.json`.
+
+
+## Remote rollout preparation
+
+The remote rollout uses the regional GKE roots in
+`terraform/projects/outsystems/cluster` and `terraform/projects/outsystems/platform`.
+Windows LTSC 2022 nodes run IIS. Ubuntu nodes run SQL, the queued services and
+controllers. The Mac remains a source-validation workstation.
+
+The foundation publishing route must name `.github/workflows/release.yml` and
+its `registry-publish` environment. Both the release workflow and the foundation
+configurator use the encrypted `GKE_LAB_CONFIGURATION` secret. From the existing
+foundation checkout, preview configuration delivery with:
+
+```bash
+poetry run cloud projects configure-lab --project outsystems --reviewer "$GITHUB_ACTOR"
+```
+
+`GITHUB_ACTOR` identifies the eligible review contact. The preview checks the
+already-deployed foundation. Add `--apply` only when that foundation and its
+cost window have been approved; it configures the consumer environment and secret.
+
+The next deployment review needs the enabled cluster's exact Terraform plan,
+node floors and ceilings, Windows licensing, disk and backup storage, load
+balancer and NAT charges. Registry publication also requires the managed signing
+lifecycle. The existing publication hold keeps those prerequisites visible.

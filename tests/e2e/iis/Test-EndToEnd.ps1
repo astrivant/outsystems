@@ -11,8 +11,10 @@ Unused host TCP port for the uniquely named SQL instance.
 Loopback IPv4 address for the test-only same-origin browser gateway.
 .PARAMETER GatewayPort
 Unused loopback TCP port for the browser gateway.
+.PARAMETER SqlHostAddress
+Optional owned host IPv4 address; default uses the host default-route interface.
 .PARAMETER Network
-Existing Windows Docker NAT network; its gateway supplies the container-to-host SQL route.
+Existing Windows Docker NAT network; its subnet scopes the SQL firewall rule.
 .DESCRIPTION
 Run from a disposable, elevated Windows Server 2022 host with Chocolatey, Windows
 Docker, Node and the locked npm dependencies. Installs the pinned SQL Express engine.
@@ -26,7 +28,8 @@ param(
     [ValidateRange(1024, 65535)][int]$SqlPort = 14333,
     [string]$GatewayAddress = '127.0.0.1',
     [ValidateRange(1024, 65535)][int]$GatewayPort = 4174,
-    [string]$Network = 'nat'
+    [string]$Network = 'nat',
+    [string]$SqlHostAddress = ''
 )
 
 function Invoke-TestEndToEndMain {
@@ -37,11 +40,13 @@ function Invoke-TestEndToEndMain {
         [ValidateRange(1024, 65535)][int]$SqlPort = 14333,
         [string]$GatewayAddress = '127.0.0.1',
         [ValidateRange(1024, 65535)][int]$GatewayPort = 4174,
-        [string]$Network = 'nat'
+        [string]$Network = 'nat',
+        [string]$SqlHostAddress = ''
     )
 
     $ErrorActionPreference = 'Stop'
     Import-Module (Join-Path $PSScriptRoot 'Fixture.psm1') -Force
+    Import-Module (Join-Path $PSScriptRoot 'Network.psm1') -Force
     $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
     Set-Location $root
     $modulePath = $env:PSModulePath
@@ -66,6 +71,9 @@ function Invoke-TestEndToEndMain {
     if ($LASTEXITCODE -ne 0) { throw 'The selected Docker network is unavailable.' }
     $nat = @($networkData | ConvertFrom-Json | Where-Object { $_.Gateway -match '^\d+\.\d+\.\d+\.\d+$' })
     if ($nat.Count -ne 1) { throw 'The test requires one IPv4 Docker NAT gateway and subnet.' }
+    $sqlAddress = Get-FixtureSqlAddress -HostAddresses @(Get-NetIPAddress -AddressFamily IPv4) `
+        -Routes @(Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0') -Override $SqlHostAddress
+    Write-Stage 'Owned host SQL interface resolved from the default route or explicit override'
     $directory = Join-Path $root '.cache/iis-e2e'
     $statePath = Join-Path $directory 'state.json'
     if (Test-Path -LiteralPath $statePath) { throw 'An existing fixture journal requires Stop-Fixture.ps1 before another run.' }
@@ -97,13 +105,13 @@ function Invoke-TestEndToEndMain {
             SQL_READ_PASSWORD = $credentials['read']
             SQL_WRITE_PASSWORD = $credentials['write']
         } -QueryDirectory (Join-Path $root 'pkg/outsystems/sql')
-        # HNS can translate the destination interface. Bound the rule to the owned SQL port and NAT peers.
+        # Confine the disposable listener to its owned host interface and NAT peers, including host-source translation.
         New-NetFirewallRule -Name ('relay-e2e-' + $owner) -DisplayName 'Disposable IIS e2e SQL' `
-            -Direction Inbound -Action Allow -Protocol TCP -LocalPort $SqlPort `
-            -RemoteAddress $nat[0].Subnet | Out-Null
+            -Direction Inbound -Action Allow -Protocol TCP -LocalPort $SqlPort -LocalAddress $sqlAddress `
+            -RemoteAddress @($nat[0].Subnet, $sqlAddress) | Out-Null
 
         foreach ($role in @('read', 'write')) {
-            [Environment]::SetEnvironmentVariable('SQL_SERVER', ('tcp:' + $nat[0].Gateway + ',' + $SqlPort))
+            [Environment]::SetEnvironmentVariable('SQL_SERVER', ('tcp:' + $sqlAddress + ',' + $SqlPort))
             [Environment]::SetEnvironmentVariable('SQL_PASSWORD', $credentials[$role])
             [Environment]::SetEnvironmentVariable('OUTSYSTEMS_ROLE', $role)
             [Environment]::SetEnvironmentVariable('SQL_MAX_POOL_SIZE', '2')

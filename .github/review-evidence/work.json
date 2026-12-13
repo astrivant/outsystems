@@ -28,7 +28,7 @@
     {
       "id": "repair",
       "kind": "branch",
-      "label": "Workload-owned GKE, queued APIs, adaptive IIS and measured scaling",
+      "label": "Windows GKE delivery, scoped registry configuration and packaged frontend assets",
       "parent": "outsystems",
       "origin_project": "outsystems",
       "host": "github",

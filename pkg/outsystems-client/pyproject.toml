@@ -1,10 +1,11 @@
 [tool.poetry]
 name = "outsystems-client"
 version = "0.1.0"
+license = "Apache-2.0"
 description = "Typed synchronous and asynchronous OutSystems API and traffic client"
 readme = "README.md"
 packages = [{include = "outsystems_client"}]
-include = ["outsystems_client/py.typed"]
+include = ["outsystems_client/py.typed", "LICENSE", "NOTICE"]
 
 [tool.poetry.dependencies]
 python = ">=3.14,<3.16"

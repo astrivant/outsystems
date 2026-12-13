@@ -15,6 +15,7 @@ stock corrections and durable receipts across the queued Python API and direct I
 - [Configuration and operating bounds](#configuration-and-operating-bounds)
 - [Validation](#validation)
 - [Observe HTTP attempts](#observe-http-attempts)
+- [License](#license)
 <!-- toc:end -->
 
 ## Install
@@ -194,3 +195,7 @@ failures propagate to its caller.
 The [chart load runner](../../docs/load-studies.md) turns those samples into measured
 service edges and retains missing header coverage. Application logging, metric registry
 ownership and endpoint configuration stay with the integrating service.
+
+## License
+
+Original code uses the [Apache License 2.0](LICENSE). Component notices remain beside their sources.

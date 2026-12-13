@@ -1,6 +1,7 @@
 [tool.poetry]
 name = "outsystems"
 version = "0.1.0"
+license = "Apache-2.0"
 description = "Queued order collection and cached SQL reads for OutSystems"
 packages = [{include = "outsystems", from = "pkg"}]
 

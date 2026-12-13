@@ -30,14 +30,9 @@ function Invoke-ConfigurationTestsMain {
         $TestPath
     }
     else {
-        @(
-            (Join-Path $PSScriptRoot 'Configuration.Tests.ps1'),
-            (Join-Path $PSScriptRoot 'Probe.Tests.ps1'),
-            (Join-Path $PSScriptRoot 'Readiness.Tests.ps1'),
-            (Join-Path $PSScriptRoot 'Admission.Tests.ps1'),
-            (Join-Path $PSScriptRoot 'Timing.Tests.ps1'),
-            (Join-Path $PSScriptRoot 'Runner.Tests.ps1')
-        )
+        # Discover the maintained contracts together so a new suite participates in local and hosted validation.
+        @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.Tests.ps1' -File |
+            Sort-Object Name | ForEach-Object { $_.FullName })
     }
     # Explicit selection is a contract: a missing path fails before discovery can silently skip it.
     foreach ($path in $paths) {
