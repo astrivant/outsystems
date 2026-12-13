@@ -47,8 +47,11 @@ test("concurrent retries apply one transaction and reject conflicting reuse", as
   const responses = await Promise.all(Array.from({ length: 2 }, () => request.post("/demo/write/orders", { data })));
   for (const response of responses) {
     expect(response.status()).toBe(200);
-    expect(await response.json()).toEqual({ stock: 7 });
+    expect(await response.json()).toEqual({ ...data, state: "complete", stock: 7 });
   }
+  const receipt = await request.get("/demo/read/orders/" + data.requestId);
+  expect(receipt.status()).toBe(200);
+  expect(await receipt.json()).toEqual({ ...data, state: "complete", stock: 7 });
   const conflict = await request.post("/demo/write/orders", { data: { ...data, itemId: "field" } });
   expect(conflict.status()).toBe(409);
   const saved = await database("snapshot");
@@ -79,12 +82,22 @@ test("IIS roles and SQL grants enforce the read/write boundary", async ({ reques
 
 test("SQL exhaustion rejects an oversell without partial effects", async ({ request }) => {
   for (let index = 0; index < 5; index += 1) {
-    const accepted = await request.post("/demo/write/orders", { data: { itemId: "field", requestId: randomUUID() } });
+    const data = { itemId: "field", requestId: randomUUID() };
+    const accepted = await request.post("/demo/write/orders", { data });
     expect(accepted.status()).toBe(200);
-    expect(await accepted.json()).toEqual({ stock: 4 - index });
+    expect(await accepted.json()).toEqual({ ...data, state: "complete", stock: 4 - index });
   }
-  const rejected = await request.post("/demo/write/orders", { data: { itemId: "field", requestId: randomUUID() } });
+  const rejectedWork = { itemId: "field", requestId: randomUUID() };
+  const rejection = { ...rejectedWork, state: "rejected", stock: 0 };
+  const rejected = await request.post("/demo/write/orders", { data: rejectedWork });
   expect(rejected.status()).toBe(409);
+  expect(await rejected.json()).toEqual(rejection);
+  const replay = await request.post("/demo/write/orders", { data: rejectedWork });
+  expect(replay.status()).toBe(409);
+  expect(await replay.json()).toEqual(rejection);
+  const receipt = await request.get("/demo/read/orders/" + rejectedWork.requestId);
+  expect(receipt.status()).toBe(409);
+  expect(await receipt.json()).toEqual(rejection);
   const saved = await database("snapshot");
   expect(saved.orders).toBe(5);
   expect(saved.inventory.find((item) => item.id === "field").stock).toBe(0);
