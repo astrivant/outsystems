@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="35 14 110 110" role="img" aria-labelledby="title description">
+  <title id="title">OutSystems storefront headphones</title>
+  <desc id="description">Airwave headphones from the Relay Supply product catalog, drawn in the storefront green.</desc>
+  <!-- Adapted from Art.headphones in pkg/frontend/App.jsx for the README. -->
+  <g fill="none" stroke="#285c4c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M53 90V67a37 37 0 0 1 74 0v23" stroke-width="7"/>
+    <rect x="47" y="77" width="20" height="32" rx="8"/>
+    <rect x="113" y="77" width="20" height="32" rx="8"/>
+  </g>
+</svg>
