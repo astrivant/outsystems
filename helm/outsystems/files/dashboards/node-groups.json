@@ -444,7 +444,7 @@
       "repeatDirection": "h",
       "targets": [
         {
-          "expr": "outsystems:expected_node_group:info unless on(node_group) outsystems:node_group:ready",
+          "expr": "outsystems:expected_node_group:info{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"} unless on(cluster,node_group) outsystems:node_group:ready{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"}",
           "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
           "refId": "A"
         }
@@ -519,7 +519,7 @@
       "repeatDirection": "h",
       "targets": [
         {
-          "expr": "max by(namespace,deployment)(kube_deployment_status_replicas_available)",
+          "expr": "max by(cluster,namespace,deployment)(kube_deployment_status_replicas_available{cluster=~\"${cluster:regex}\",namespace=~\"${namespace:regex}\"})",
           "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
           "refId": "A"
         }
@@ -819,7 +819,7 @@
       "repeatDirection": "h",
       "targets": [
         {
-          "expr": "outsystems:expected_service:info unless on(service) outsystems:service:pod_info",
+          "expr": "outsystems:expected_service:info{cluster=~\"${cluster:regex}\"} unless on(cluster,service) outsystems:service:pod_info{cluster=~\"${cluster:regex}\"}",
           "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
           "refId": "A"
         }

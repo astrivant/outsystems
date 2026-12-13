@@ -4,6 +4,9 @@ Compile declared pool coverage and observed cross-OS resource recording rules.
 
 from __future__ import annotations
 
+import json
+import re
+
 from scripts.crds.compiler import mapping
 
 
@@ -92,11 +95,27 @@ def build_rules(pools: dict[str, object], inventory: dict[str, object]) -> dict[
     common = "cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component"
     iis_labels = 'kube_pod_labels{label_app_kubernetes_io_name="iis"}'
     iis_info = f'label_replace(max by({common})({iis_labels}),"service","iis-$1","label_app_kubernetes_io_component","(.+)")'
-    other_labels = 'kube_pod_labels{label_app_kubernetes_io_name!="",label_app_kubernetes_io_name!="iis"}'
-    other_info = f'label_replace(max by({common})({other_labels}),"service","$1","label_app_kubernetes_io_name","(.+)")'
-    service_info = (
-        f"(({iis_info}) or ({other_info})) * on(cluster,namespace,pod) group_left(node) max by(cluster,namespace,pod,node)(kube_pod_info)"
+    # Service aliases are explicit inventory data, bound to observed upstream/owned pod labels.
+    alias_groups = {str(mapping(value)["name"]): mapping(value)["pod_names"] for value in services if "pod_names" in mapping(value)}
+    alias_expressions: list[str] = []
+    names: list[str] = []
+    for name, aliases in alias_groups.items():
+        if not isinstance(aliases, list) or any(not isinstance(alias, str) for alias in aliases):
+            raise ValueError("Service pod_names requires explicit strings")
+        pattern = "|".join(re.escape(str(alias)) for alias in aliases)
+        names.extend(str(alias) for alias in aliases)
+        selected = f"kube_pod_labels{{label_app_kubernetes_io_name=~{json.dumps(pattern)}}}"
+        alias_expressions.append(f'label_replace(max by({common})({selected}),"service","{name}","label_app_kubernetes_io_name",".*")')
+    if len(names) != len(set(names)):
+        raise ValueError("A pod name requires one logical service owner")
+    excluded = "|".join(re.escape(name) for name in names)
+    other_labels = (
+        'kube_pod_labels{label_app_kubernetes_io_name!="",label_app_kubernetes_io_name!="iis",'
+        f"label_app_kubernetes_io_name!~{json.dumps(excluded)}}}"
     )
+    other_info = f'label_replace(max by({common})({other_labels}),"service","$1","label_app_kubernetes_io_name","(.+)")'
+    owners = " or ".join([iis_info, other_info, *alias_expressions])
+    service_info = f"({owners}) * on(cluster,namespace,pod) group_left(node) max by(cluster,namespace,pod,node)(kube_pod_info)"
     computed["outsystems:service:pod_info"] = service_info
     for resource, source in {
         "cpu_used": (

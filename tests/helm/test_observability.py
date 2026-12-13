@@ -31,7 +31,7 @@ def test_dashboard_sources_are_current_and_cover_every_declared_group() -> None:
     inventory = json.loads((ROOT / "helm/outsystems/files/service-inventory.json").read_text())
     pools = json.loads((ROOT / "terraform/modules/cluster/files/pools.json").read_text())
     assert inventory["node_groups"] == pools
-    assert len(inventory["services"]) == 15
+    assert len(inventory["services"]) == 21
     assert len(inventory["profiles"]) == 12
     graph = json.loads((ROOT / "helm/outsystems/files/dashboards/traffic-map.json").read_text())
     panel = graph["panels"][0]
@@ -230,3 +230,87 @@ def test_fixed_trial_profile_preserves_budget_and_rollout_capacity(tmp_path: Pat
     for row in rows:
         assert row["spec"]["strategy"]["rollingUpdate"] == {"maxSurge": 0, "maxUnavailable": 1}
     assert next(row for row in rows if row["metadata"]["name"] == "iis-read")["spec"]["replicas"] == 4
+
+
+def test_resource_service_aliases_match_real_pod_labels(tmp_path: Path) -> None:
+    """
+    Evaluate SQL and KEDA metadata from their actual chart label shapes.
+
+    Args:
+        tmp_path (Path): Isolated metadata-only Prometheus fixture.
+
+    Returns:
+        None: Logical names own each pod once, including upstream controller subprocesses.
+    """
+    inputs = []
+    for pod, name in [("sql-0", "sql-writer"), ("keda-0", "keda-operator")]:
+        labels = f'namespace="fixture",pod="{pod}",node="fixture-node"'
+        inputs.append({"series": f'kube_pod_labels{{{labels},label_app_kubernetes_io_name="{name}"}}', "values": "1+0x3"})
+        inputs.append({"series": f"kube_pod_info{{{labels}}}", "values": "1+0x3"})
+    fixture = {
+        "rule_files": [str(ROOT / "helm/outsystems/files/recording-rules.yaml")],
+        "tests": [
+            {
+                "interval": "1m",
+                "input_series": inputs,
+                "promql_expr_test": [
+                    {
+                        "expr": "count by(service)(outsystems:service:pod_info)",
+                        "eval_time": "2m",
+                        "exp_samples": [{"labels": '{service="keda"}', "value": 1}, {"labels": '{service="sql-write"}', "value": 1}],
+                    }
+                ],
+            }
+        ],
+    }
+    path = tmp_path / "aliases.yaml"
+    path.write_text(yaml.safe_dump(fixture))
+    subprocess.run([str(promtool(ROOT)), "test", "rules", str(path)], check=True, timeout=60)
+
+
+def test_missing_capacity_stays_local_to_each_cluster(tmp_path: Path) -> None:
+    """
+    Keep one cluster's present service from hiding another cluster's missing observation.
+
+    Args:
+        tmp_path (Path): Two-cluster metadata fixture.
+
+    Returns:
+        None: Both service and node-group coverage retain the missing cluster.
+    """
+    import re
+
+    from scripts.observability.views import pool_view
+
+    inputs = [
+        {"series": f'{metric}{{cluster="{cluster}",{label}}}', "values": "1+0x3"}
+        for metric, label in [
+            ("outsystems:expected_service:info", 'service="sql-write"'),
+            ("outsystems:expected_node_group:info", 'node_group="sql-pool"'),
+        ]
+        for cluster in ["fixture-a", "fixture-b"]
+    ]
+    inputs += [
+        {"series": 'outsystems:service:pod_info{cluster="fixture-a",service="sql-write"}', "values": "1+0x3"},
+        {"series": 'outsystems:node_group:ready{cluster="fixture-a",node_group="sql-pool"}', "values": "1+0x3"},
+    ]
+    panels, _ = pool_view()
+    fixture = {
+        "tests": [
+            {
+                "interval": "1m",
+                "input_series": inputs,
+                "promql_expr_test": [
+                    {
+                        "expr": "sum by(cluster)(" + re.sub(r"\$\{[a-z_]+:regex\}", ".*", panels[index]["targets"][0]["expr"]) + ")",
+                        "eval_time": "2m",
+                        "exp_samples": [{"labels": '{cluster="fixture-b"}', "value": 1}],
+                    }
+                    for index in [5, 10]
+                ],
+            }
+        ]
+    }
+    path = tmp_path / "coverage.yaml"
+    path.write_text(yaml.safe_dump(fixture))
+    subprocess.run([str(promtool(ROOT)), "test", "rules", str(path)], check=True, timeout=60)

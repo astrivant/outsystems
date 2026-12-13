@@ -245,6 +245,9 @@
       "class": "sql-write",
       "delivery": "single-primary chart workload",
       "name": "sql-write",
+      "pod_names": [
+        "sql-writer"
+      ],
       "scaling": "cpu-cores"
     },
     {
@@ -281,18 +284,31 @@
       "class": "load",
       "delivery": "manual chart Job",
       "name": "load",
+      "pod_names": [
+        "load-generator"
+      ],
       "scaling": "cpu-cores"
     },
     {
       "class": "core",
       "delivery": "locked controller dependency",
       "name": "keda",
+      "pod_names": [
+        "keda-operator",
+        "keda-operator-metrics-apiserver",
+        "keda-admission-webhooks"
+      ],
       "scaling": "controller capacity"
     },
     {
       "class": "core",
       "delivery": "locked controller dependency",
       "name": "external-secrets",
+      "pod_names": [
+        "external-secrets",
+        "external-secrets-webhook",
+        "external-secrets-cert-controller"
+      ],
       "scaling": "controller capacity"
     },
     {
@@ -318,6 +334,54 @@
       "delivery": "GKE Gateway API",
       "name": "gateway",
       "scaling": "provider-managed"
+    },
+    {
+      "class": "observability",
+      "delivery": "locked monitoring dependency",
+      "name": "prometheus-operator",
+      "pod_names": [
+        "kube-prometheus-stack-prometheus-operator"
+      ],
+      "scaling": "controller capacity"
+    },
+    {
+      "class": "observability",
+      "delivery": "locked monitoring dependency",
+      "name": "kube-state-metrics",
+      "scaling": "object cardinality"
+    },
+    {
+      "class": "all-linux",
+      "delivery": "locked monitoring DaemonSet",
+      "name": "node-exporter",
+      "pod_names": [
+        "prometheus-node-exporter"
+      ],
+      "scaling": "per-node"
+    },
+    {
+      "class": "all-windows",
+      "delivery": "optional HostProcess DaemonSet",
+      "name": "windows-exporter",
+      "pod_names": [
+        "prometheus-windows-exporter"
+      ],
+      "scaling": "per-node"
+    },
+    {
+      "class": "observability",
+      "delivery": "locked monitoring dependency",
+      "name": "alertmanager",
+      "scaling": "alert capacity"
+    },
+    {
+      "class": "sql-write",
+      "delivery": "scheduled chart Job",
+      "name": "backup",
+      "pod_names": [
+        "sql-backup"
+      ],
+      "scaling": "archive work"
     }
   ],
   "version": 1

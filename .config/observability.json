@@ -1,20 +1,159 @@
 {
   "version": 1,
   "services": [
-    {"name": "iis-read", "class": "iis-read", "scaling": "replicas", "delivery": "owned chart workload"},
-    {"name": "iis-write", "class": "iis-write", "scaling": "replicas", "delivery": "owned chart workload"},
-    {"name": "sql-write", "class": "sql-write", "scaling": "cpu-cores", "delivery": "single-primary chart workload"},
-    {"name": "sql-read", "class": "sql-read", "scaling": "replicas", "delivery": "external readServer target"},
-    {"name": "api", "class": "sql-services", "scaling": "replicas", "delivery": "Python runtime; chart delivery pending"},
-    {"name": "collector", "class": "sql-services", "scaling": "replicas", "delivery": "Python runtime; chart delivery pending"},
-    {"name": "kafka", "class": "sql-services", "scaling": "partitions", "delivery": "external dependency; chart delivery pending"},
-    {"name": "dragonfly", "class": "sql-services", "scaling": "cpu-cores", "delivery": "external dependency; chart delivery pending"},
-    {"name": "load", "class": "load", "scaling": "cpu-cores", "delivery": "manual chart Job"},
-    {"name": "keda", "class": "core", "scaling": "controller capacity", "delivery": "locked controller dependency"},
-    {"name": "external-secrets", "class": "core", "scaling": "controller capacity", "delivery": "locked controller dependency"},
-    {"name": "sealed-secrets", "class": "core", "scaling": "controller capacity", "delivery": "locked controller dependency"},
-    {"name": "prometheus", "class": "observability", "scaling": "scrape capacity", "delivery": "locked monitoring dependency"},
-    {"name": "grafana", "class": "observability", "scaling": "query capacity", "delivery": "locked monitoring dependency"},
-    {"name": "gateway", "class": "provider-managed", "scaling": "provider-managed", "delivery": "GKE Gateway API"}
+    {
+      "name": "iis-read",
+      "class": "iis-read",
+      "scaling": "replicas",
+      "delivery": "owned chart workload"
+    },
+    {
+      "name": "iis-write",
+      "class": "iis-write",
+      "scaling": "replicas",
+      "delivery": "owned chart workload"
+    },
+    {
+      "name": "sql-write",
+      "class": "sql-write",
+      "scaling": "cpu-cores",
+      "delivery": "single-primary chart workload",
+      "pod_names": [
+        "sql-writer"
+      ]
+    },
+    {
+      "name": "sql-read",
+      "class": "sql-read",
+      "scaling": "replicas",
+      "delivery": "external readServer target"
+    },
+    {
+      "name": "api",
+      "class": "sql-services",
+      "scaling": "replicas",
+      "delivery": "Python runtime; chart delivery pending"
+    },
+    {
+      "name": "collector",
+      "class": "sql-services",
+      "scaling": "replicas",
+      "delivery": "Python runtime; chart delivery pending"
+    },
+    {
+      "name": "kafka",
+      "class": "sql-services",
+      "scaling": "partitions",
+      "delivery": "external dependency; chart delivery pending"
+    },
+    {
+      "name": "dragonfly",
+      "class": "sql-services",
+      "scaling": "cpu-cores",
+      "delivery": "external dependency; chart delivery pending"
+    },
+    {
+      "name": "load",
+      "class": "load",
+      "scaling": "cpu-cores",
+      "delivery": "manual chart Job",
+      "pod_names": [
+        "load-generator"
+      ]
+    },
+    {
+      "name": "keda",
+      "class": "core",
+      "scaling": "controller capacity",
+      "delivery": "locked controller dependency",
+      "pod_names": [
+        "keda-operator",
+        "keda-operator-metrics-apiserver",
+        "keda-admission-webhooks"
+      ]
+    },
+    {
+      "name": "external-secrets",
+      "class": "core",
+      "scaling": "controller capacity",
+      "delivery": "locked controller dependency",
+      "pod_names": [
+        "external-secrets",
+        "external-secrets-webhook",
+        "external-secrets-cert-controller"
+      ]
+    },
+    {
+      "name": "sealed-secrets",
+      "class": "core",
+      "scaling": "controller capacity",
+      "delivery": "locked controller dependency"
+    },
+    {
+      "name": "prometheus",
+      "class": "observability",
+      "scaling": "scrape capacity",
+      "delivery": "locked monitoring dependency"
+    },
+    {
+      "name": "grafana",
+      "class": "observability",
+      "scaling": "query capacity",
+      "delivery": "locked monitoring dependency"
+    },
+    {
+      "name": "gateway",
+      "class": "provider-managed",
+      "scaling": "provider-managed",
+      "delivery": "GKE Gateway API"
+    },
+    {
+      "name": "prometheus-operator",
+      "class": "observability",
+      "scaling": "controller capacity",
+      "delivery": "locked monitoring dependency",
+      "pod_names": [
+        "kube-prometheus-stack-prometheus-operator"
+      ]
+    },
+    {
+      "name": "kube-state-metrics",
+      "class": "observability",
+      "scaling": "object cardinality",
+      "delivery": "locked monitoring dependency"
+    },
+    {
+      "name": "node-exporter",
+      "class": "all-linux",
+      "scaling": "per-node",
+      "delivery": "locked monitoring DaemonSet",
+      "pod_names": [
+        "prometheus-node-exporter"
+      ]
+    },
+    {
+      "name": "windows-exporter",
+      "class": "all-windows",
+      "scaling": "per-node",
+      "delivery": "optional HostProcess DaemonSet",
+      "pod_names": [
+        "prometheus-windows-exporter"
+      ]
+    },
+    {
+      "name": "alertmanager",
+      "class": "observability",
+      "scaling": "alert capacity",
+      "delivery": "locked monitoring dependency"
+    },
+    {
+      "name": "backup",
+      "class": "sql-write",
+      "scaling": "archive work",
+      "delivery": "scheduled chart Job",
+      "pod_names": [
+        "sql-backup"
+      ]
+    }
   ]
 }

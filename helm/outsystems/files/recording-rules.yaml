@@ -176,6 +176,42 @@ groups:
       service: gateway
       workload_class: provider-managed
       delivery: GKE Gateway API
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: prometheus-operator
+      workload_class: observability
+      delivery: locked monitoring dependency
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: kube-state-metrics
+      workload_class: observability
+      delivery: locked monitoring dependency
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: node-exporter
+      workload_class: all-linux
+      delivery: locked monitoring DaemonSet
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: windows-exporter
+      workload_class: all-windows
+      delivery: optional HostProcess DaemonSet
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: alertmanager
+      workload_class: observability
+      delivery: locked monitoring dependency
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: backup
+      workload_class: sql-write
+      delivery: scheduled chart Job
   - record: outsystems:node_group:info
     expr: label_replace(label_replace(label_replace(max by(cluster,node,label_cloud_google_com_gke_nodepool,label_outsystems_astrivant_com_class,label_kubernetes_io_os)(kube_node_labels{label_cloud_google_com_gke_nodepool!=""}),"node_group","$1","label_cloud_google_com_gke_nodepool","(.+)"),"workload_class","$1","label_outsystems_astrivant_com_class","(.+)"),"os","$1","label_kubernetes_io_os","(.+)")
   - record: outsystems:node_group:ready
@@ -200,8 +236,16 @@ groups:
       * on(cluster,namespace,pod) group_left(node) max by(cluster,namespace,pod,node)(kube_pod_info) * on(cluster,node) group_left(node_group,workload_class,os)
       outsystems:node_group:info)
   - record: outsystems:service:pod_info
-    expr: ((label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name="iis"}),"service","iis-$1","label_app_kubernetes_io_component","(.+)"))
-      or (label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name!="",label_app_kubernetes_io_name!="iis"}),"service","$1","label_app_kubernetes_io_name","(.+)")))
+    expr: (label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name="iis"}),"service","iis-$1","label_app_kubernetes_io_component","(.+)")
+      or label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name!="",label_app_kubernetes_io_name!="iis",label_app_kubernetes_io_name!~"sql\\-writer|load\\-generator|keda\\-operator|keda\\-operator\\-metrics\\-apiserver|keda\\-admission\\-webhooks|external\\-secrets|external\\-secrets\\-webhook|external\\-secrets\\-cert\\-controller|kube\\-prometheus\\-stack\\-prometheus\\-operator|prometheus\\-node\\-exporter|prometheus\\-windows\\-exporter|sql\\-backup"}),"service","$1","label_app_kubernetes_io_name","(.+)")
+      or label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name=~"sql\\-writer"}),"service","sql-write","label_app_kubernetes_io_name",".*")
+      or label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name=~"load\\-generator"}),"service","load","label_app_kubernetes_io_name",".*")
+      or label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name=~"keda\\-operator|keda\\-operator\\-metrics\\-apiserver|keda\\-admission\\-webhooks"}),"service","keda","label_app_kubernetes_io_name",".*")
+      or label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name=~"external\\-secrets|external\\-secrets\\-webhook|external\\-secrets\\-cert\\-controller"}),"service","external-secrets","label_app_kubernetes_io_name",".*")
+      or label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name=~"kube\\-prometheus\\-stack\\-prometheus\\-operator"}),"service","prometheus-operator","label_app_kubernetes_io_name",".*")
+      or label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name=~"prometheus\\-node\\-exporter"}),"service","node-exporter","label_app_kubernetes_io_name",".*")
+      or label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name=~"prometheus\\-windows\\-exporter"}),"service","windows-exporter","label_app_kubernetes_io_name",".*")
+      or label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name=~"sql\\-backup"}),"service","backup","label_app_kubernetes_io_name",".*"))
       * on(cluster,namespace,pod) group_left(node) max by(cluster,namespace,pod,node)(kube_pod_info)
   - record: outsystems:service:cpu_used
     expr: sum by(cluster,namespace,service,node_group,workload_class,os)(max by(cluster,namespace,pod,container)(rate(container_cpu_usage_seconds_total{metrics_path="/metrics/resource",container!=""}[1m]))

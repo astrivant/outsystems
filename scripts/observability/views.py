@@ -161,7 +161,7 @@ def pool_view() -> tuple[list[Panel], list[dict[str, object]]]:
         panel(
             6,
             "Which groups are planned but lack observed nodes?",
-            "outsystems:expected_node_group:info unless on(node_group) outsystems:node_group:ready",
+            f"outsystems:expected_node_group:info{{{NODE}}} unless on(cluster,node_group) outsystems:node_group:ready{{{NODE}}}",
             "short",
             (
                 "Expected inventory is configuration evidence. This panel reports missing observation "
@@ -172,7 +172,10 @@ def pool_view() -> tuple[list[Panel], list[dict[str, object]]]:
         panel(
             7,
             "How are application replica counts changing?",
-            "max by(namespace,deployment)(kube_deployment_status_replicas_available)",
+            (
+                "max by(cluster,namespace,deployment)(kube_deployment_status_replicas_available{"
+                'cluster=~"${cluster:regex}",namespace=~"${namespace:regex}"})'
+            ),
             "short",
             "IIS and any supplied queued-service deployments. The managed SQL writer remains one StatefulSet replica.",
         ),
@@ -206,7 +209,10 @@ def pool_view() -> tuple[list[Panel], list[dict[str, object]]]:
             panel(
                 11,
                 "Which services are declared but lack matching observed pod labels?",
-                "outsystems:expected_service:info unless on(service) outsystems:service:pod_info",
+                (
+                    'outsystems:expected_service:info{cluster=~"${cluster:regex}"} unless on(cluster,service) '
+                    'outsystems:service:pod_info{cluster=~"${cluster:regex}"}'
+                ),
                 "short",
                 "External dependencies, provider-managed Gateway and pending deployments remain explicitly visible.",
                 kind="table",
