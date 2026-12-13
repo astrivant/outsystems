@@ -1,6 +1,6 @@
-using module ../../../services/iis/powershell/IisConfiguration.psm1
-using module ../../../services/iis/powershell/WorkerConfiguration.psm1
-using module ../../../services/iis/powershell/SqlConfiguration.psm1
+using module OutSystems.IisConfiguration
+using module OutSystems.WorkerConfiguration
+using module OutSystems.SqlConfiguration
 
 Describe 'Typed IIS listener configuration' {
     It 'preserves defaults and brackets literal IPv6 listeners' {

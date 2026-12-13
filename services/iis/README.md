@@ -13,7 +13,7 @@
 The Windows image serves the existing storefront and a bounded ASP.NET Framework
 surrogate API. `OUTSYSTEMS_ROLE` selects read or write handling. `IIS_IP_ADDRESS` and
 `IIS_PORT` configure the listener through
-[`IisListenerConfiguration`](powershell/IisConfiguration.psm1) at startup; the Helm equivalents are
+[`IisListenerConfiguration`](powershell/OutSystems.IisConfiguration/OutSystems.IisConfiguration.psm1) at startup; the Helm equivalents are
 `iis.bindAddress` and `iis.port`.
 
 The read tier returns the synthetic catalog. The write tier accepts an item and
@@ -24,9 +24,9 @@ request bodies also have explicit limits. Sequential IIS recycling preserves the
 configured worker ceiling.
 
 [`Initialize.ps1`](Initialize.ps1) is a thin main entrypoint for a separate, bounded Job.
-[`SqlBootstrapConfiguration`](powershell/SqlConfiguration.psm1) reads the selected
+[`SqlBootstrapConfiguration`](powershell/OutSystems.SqlConfiguration/OutSystems.SqlConfiguration.psm1) reads the selected
 process inputs once, validates required values and supplies parameter-bound credentials.
-[`SqlBootstrap`](powershell/SqlBootstrap.psm1) owns connection, command and pool cleanup.
+[`SqlBootstrap`](powershell/OutSystems.SqlBootstrap/OutSystems.SqlBootstrap.psm1) owns connection, command and pool cleanup.
 `SQL_BOOTSTRAP_AUTHENTICATION` selects `Password` by default; the native Windows
 fixture selects `Integrated` and keeps `sa` disabled.
 
@@ -85,8 +85,12 @@ for credential references, placement and rollout connection budgets.
 
 ## PowerShell development
 
-Executable scripts use named main functions. Configuration and SQL execution live
-in typed classes, while `powershell/Environment.psm1` owns selected environment
+Executable scripts use named main functions. The image installs the named `OutSystems.*`
+modules under the standard Windows PowerShell module directory. Startup resolves
+classes through `PSModulePath`, independently of the container working directory.
+The [PowerShell module contract](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_using)
+defines name-based discovery and class imports. Configuration and SQL execution live
+in typed classes, while `powershell/OutSystems.Environment/OutSystems.Environment.psm1` owns selected environment
 reads. The scripts retain their existing CLI parameters and standard `-Verbose`
 and `-Debug` controls.
 
@@ -98,7 +102,7 @@ pwsh -NoLogo -NoProfile -File scripts/ci/Test-PowerShell.ps1
 
 This restores pinned PSScriptAnalyzer and Pester packages into the ignored cache,
 checks Windows PowerShell 5.1 syntax, validates entrypoint structure, and runs the
-listener/bootstrap/worker configuration tests in a fresh process. This keeps the pinned
+listener/bootstrap/worker configuration tests in a fresh process launched from a temporary directory. This keeps the pinned
 Pester assembly separate from preloaded runner and analyzer modules. `scripts/powershell/EntryPoints.ps1`
 checks the finite script inventory; `-Write` wraps reviewed flat scripts using
 PowerShell's parser and preserves parameter forwarding.
@@ -135,7 +139,7 @@ the aggregate container CPU and memory measurements. These operational paths sta
 outside the public Gateway allowlist.
 
 The Windows job exercises one and two worker processes under the same two-CPU,
-2 GiB Docker limits, including automatic selection, then probes actual `w3wp` child counts and application settings.
+2 GiB Docker limits from an unrelated working directory, including automatic selection, then probes actual `w3wp` child counts and application settings.
 Pester covers fractional CPU, memory floors, SQL-slot bounds and caller-selected
 fixed counts. The process checks establish configuration and runtime cardinality;
 throughput comparisons require the separate load test.
@@ -143,3 +147,5 @@ throughput comparisons require the separate load test.
 References: [IIS process model](https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/processmodel),
 [IIS CPU affinity](https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/cpu),
 and [Kubernetes resource-field inputs](https://kubernetes.io/docs/concepts/workloads/pods/downward-api/).
+
+The native smoke step has a seven-minute deadline and logs each container/probe/cleanup phase.

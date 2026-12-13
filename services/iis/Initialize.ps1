@@ -1,5 +1,5 @@
-using module ./powershell/SqlConfiguration.psm1
-using module ./powershell/SqlBootstrap.psm1
+using module OutSystems.SqlConfiguration
+using module OutSystems.SqlBootstrap
 
 <#
 .SYNOPSIS

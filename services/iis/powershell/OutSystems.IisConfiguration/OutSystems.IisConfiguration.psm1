@@ -1,4 +1,4 @@
-using module ./Environment.psm1
+using module OutSystems.Environment
 
 # Validate listener placement independently of IIS administration and process execution.
 class IisListenerConfiguration {

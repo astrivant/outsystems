@@ -94,3 +94,15 @@ def test_windows_e2e_uses_real_sql_and_preserves_cleanup_boundary() -> None:
     assert evidence["with"]["path"] == ".cache/iis-e2e/evidence/"
     assert evidence["with"]["retention-days"] == 1
     assert "secrets" not in iis and "environment" not in iis
+
+
+def test_native_smoke_has_a_finite_deadline() -> None:
+    """
+    Keep the two-profile native service probe bounded independently of the SQL installer.
+
+    Returns:
+        None: A stalled Windows container operation reaches a finite diagnostic boundary.
+    """
+    workflow = yaml.safe_load((ROOT / ".github/workflows/stage-frontend.yml").read_text())
+    smoke = next(step for step in workflow["jobs"]["iis"]["steps"] if step.get("name") == "Exercise the Windows service")
+    assert 1 <= smoke["timeout-minutes"] <= 7

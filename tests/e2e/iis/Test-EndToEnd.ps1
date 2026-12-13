@@ -1,6 +1,3 @@
-using module ../../../services/iis/powershell/SqlConfiguration.psm1
-using module ../../../services/iis/powershell/SqlBootstrap.psm1
-
 <#
 .SYNOPSIS
 Provision real SQL Server and separate IIS roles, run all live browser tests, then release owned resources.
@@ -43,6 +40,12 @@ function Invoke-TestEndToEndMain {
     Import-Module (Join-Path $PSScriptRoot 'Fixture.psm1') -Force
     $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
     Set-Location $root
+    $modulePath = $env:PSModulePath
+    try {
+        $env:PSModulePath = (Join-Path $root 'services/iis/powershell') + [IO.Path]::PathSeparator + $modulePath
+        Import-Module OutSystems.SqlBootstrap
+    }
+    finally { $env:PSModulePath = $modulePath }
     $admin = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
     if (-not $admin.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'An elevated disposable Windows host is required.' }
     $address = [Net.IPAddress]::Parse($GatewayAddress)
@@ -82,14 +85,12 @@ function Invoke-TestEndToEndMain {
             $random.GetBytes($bytes)
             $credentials[$role] = [Convert]::ToBase64String($bytes) + 'aA1!'
         }
-        $bootstrap = [SqlBootstrapConfiguration]::new(@{
+        Invoke-OutSystemsSqlBootstrap -Inputs @{
             SQL_SERVER = 'tcp:127.0.0.1,' + $SqlPort
             SQL_BOOTSTRAP_AUTHENTICATION = 'Integrated'
             SQL_READ_PASSWORD = $credentials['read']
             SQL_WRITE_PASSWORD = $credentials['write']
-        })
-        try { [SqlBootstrap]::new($bootstrap, (Join-Path $root 'pkg/outsystems/sql')).Run() }
-        finally { $bootstrap.Dispose() }
+        } -QueryDirectory (Join-Path $root 'pkg/outsystems/sql')
         New-NetFirewallRule -Name ('relay-e2e-' + $owner) -DisplayName 'Disposable IIS e2e SQL' `
             -Direction Inbound -Action Allow -Protocol TCP -LocalPort $SqlPort `
             -LocalAddress $nat[0].Gateway -RemoteAddress $nat[0].Subnet | Out-Null

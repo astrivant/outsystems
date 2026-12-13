@@ -4,7 +4,7 @@ COPY dist/ C:/inetpub/wwwroot/
 COPY services/iis/App_Code/ C:/inetpub/wwwroot/App_Code/
 COPY pkg/outsystems/sql/ C:/inetpub/wwwroot/Queries/
 COPY services/iis/web.config C:/inetpub/wwwroot/web.config
-COPY services/iis/powershell/ C:/outsystems/powershell/
+COPY ["services/iis/powershell/", "C:/Program Files/WindowsPowerShell/Modules/"]
 COPY services/iis/Initialize.ps1 C:/outsystems/Initialize.ps1
 COPY services/iis/runtime.json C:/inetpub/wwwroot/runtime.json
 COPY services/iis/Start.ps1 C:/outsystems/Start.ps1

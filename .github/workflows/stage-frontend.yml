@@ -85,6 +85,7 @@ jobs:
           docker build --isolation=process --file services/iis/Dockerfile --tag relay-demo:iis .
           if ($LASTEXITCODE -ne 0) { throw 'IIS image build failed.' }
       - name: Exercise the Windows service
+        timeout-minutes: 7
         shell: pwsh
         run: |
           ./tests/services/iis/Test-Service.ps1 -Image relay-demo:iis -WorkerProcesses 1

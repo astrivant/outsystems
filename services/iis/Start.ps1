@@ -1,5 +1,5 @@
-using module ./powershell/IisConfiguration.psm1
-using module ./powershell/WorkerConfiguration.psm1
+using module OutSystems.IisConfiguration
+using module OutSystems.WorkerConfiguration
 
 <#
 .SYNOPSIS

@@ -1,4 +1,4 @@
-using module ./Environment.psm1
+using module OutSystems.Environment
 
 # Own validated SQL bootstrap inputs; credential-bearing state remains inside this instance and SDK commands.
 class SqlBootstrapConfiguration : System.IDisposable {

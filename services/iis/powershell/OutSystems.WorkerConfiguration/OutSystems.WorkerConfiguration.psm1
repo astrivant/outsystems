@@ -1,4 +1,4 @@
-using module ./Environment.psm1
+using module OutSystems.Environment
 
 # Resolve a bounded IIS process tree from explicit CPU, memory and total SQL budgets.
 class IisWorkerConfiguration {

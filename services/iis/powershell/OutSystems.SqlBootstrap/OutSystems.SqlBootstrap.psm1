@@ -1,4 +1,4 @@
-using module ./SqlConfiguration.psm1
+using module OutSystems.SqlConfiguration
 
 # Execute the canonical database bootstrap while owning every SQL resource and its cleanup.
 class SqlBootstrap {
@@ -43,3 +43,24 @@ class SqlBootstrap {
         }
     }
 }
+
+function Invoke-OutSystemsSqlBootstrap {
+    <#
+    .SYNOPSIS
+    Execute the typed bootstrap from explicit inputs while owning its disposable configuration.
+    .PARAMETER Inputs
+    Caller-owned SQL endpoint, authentication mode and role credentials; retained input remains unchanged.
+    .PARAMETER QueryDirectory
+    Directory containing canonical repository SQL resources.
+    .OUTPUTS
+    None. SQL and input failures propagate after the owned configuration is disposed.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][hashtable]$Inputs, [Parameter(Mandatory = $true)][string]$QueryDirectory)
+
+    $configuration = [SqlBootstrapConfiguration]::new($Inputs)
+    try { [SqlBootstrap]::new($configuration, $QueryDirectory).Run() }
+    finally { $configuration.Dispose() }
+}
+
+Export-ModuleMember -Function Invoke-OutSystemsSqlBootstrap

@@ -16,6 +16,8 @@ function Invoke-TestPowerShellMain {
 
     $ErrorActionPreference = 'Stop'
     $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+    # Use the same named-module discovery contract as the installed Windows image.
+    $env:PSModulePath = (Join-Path $root 'services/iis/powershell') + [IO.Path]::PathSeparator + $env:PSModulePath
     $pin = Get-Content -Raw -LiteralPath (Join-Path $root '.config/windows-e2e.json') | ConvertFrom-Json
     $cache = Join-Path $root '.cache/powershell/modules'
     $module = Join-Path $cache ('PSScriptAnalyzer/' + $pin.script_analyzer_version + '/PSScriptAnalyzer.psd1')
@@ -46,9 +48,13 @@ function Invoke-TestPowerShellMain {
     # Pester assemblies have process lifetime; isolate the pin from runner and analyzer module state.
     $engine = Join-Path $PSHOME 'pwsh.exe'
     if (-not (Test-Path -LiteralPath $engine)) { $engine = Join-Path $PSHOME 'pwsh' }
-    & $engine -NoLogo -NoProfile -NonInteractive -File (Join-Path $root 'tests/services/iis/Test-Configuration.ps1') `
-        -PesterModulePath $pester
-    if ($LASTEXITCODE -ne 0) { throw 'The isolated PowerShell configuration suite failed.' }
+    Push-Location ([IO.Path]::GetTempPath())
+    try {
+        & $engine -NoLogo -NoProfile -NonInteractive -File (Join-Path $root 'tests/services/iis/Test-Configuration.ps1') `
+            -PesterModulePath $pester
+        if ($LASTEXITCODE -ne 0) { throw 'The isolated PowerShell configuration suite failed.' }
+    }
+    finally { Pop-Location }
 }
 
 Invoke-TestPowerShellMain @PSBoundParameters

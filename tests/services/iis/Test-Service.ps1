@@ -43,23 +43,28 @@ function Invoke-TestServiceMain {
     $name = 'relay-iis-test-' + [Guid]::NewGuid().ToString('N')
     Write-Information '[INFO] Windows service verification started' -InformationAction Continue
     try {
-        docker run --detach --name $name --isolation=process --cpu-count 2 --memory 2g `
+        [Console]::Error.WriteLine('[INFO] IIS container startup requested: worker_mode=' + $mode)
+        docker run --detach --name $name --isolation=process --cpu-count 2 --memory 2g --workdir C:\Windows\Temp `
             --env "IIS_PORT=$Port" --env "IIS_WORKER_PROCESSES=$mode" --env IIS_CPU_LIMIT_MILLICORES=2000 `
             --env IIS_MEMORY_LIMIT_BYTES=2147483648 --env SQL_POD_CONNECTION_LIMIT=8 $Image | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'IIS container startup failed.' }
-        Write-Verbose 'Copying the repository-owned endpoint probe into the disposable container.'
+        [Console]::Error.WriteLine('[INFO] IIS endpoint probe transfer started')
         docker cp (Join-Path $PSScriptRoot 'Invoke-Probe.ps1') "${name}:C:\Invoke-Probe.ps1"
         if ($LASTEXITCODE -ne 0) { throw 'IIS probe transfer failed.' }
+        [Console]::Error.WriteLine('[INFO] IIS endpoint probe started')
         docker exec $name powershell.exe -NoProfile -NonInteractive -File C:\Invoke-Probe.ps1 -Address $Address -Port $Port
         if ($LASTEXITCODE -ne 0) { throw 'IIS endpoint verification failed.' }
+        [Console]::Error.WriteLine('[INFO] IIS worker probe transfer started')
         docker cp (Join-Path $PSScriptRoot 'Invoke-WorkerProbe.ps1') "${name}:C:\Invoke-WorkerProbe.ps1"
         if ($LASTEXITCODE -ne 0) { throw 'IIS worker probe transfer failed.' }
+        [Console]::Error.WriteLine('[INFO] IIS worker probe started')
         docker exec $name powershell.exe -NoProfile -NonInteractive -File C:\Invoke-WorkerProbe.ps1 `
             -Address $Address -Port $Port -Workers $WorkerProcesses -ConnectionBudget 8
         if ($LASTEXITCODE -ne 0) { throw 'IIS child-process verification failed.' }
         Write-Information '[INFO] Windows service verification passed'  -InformationAction Continue
     }
     finally {
+        [Console]::Error.WriteLine('[INFO] IIS container cleanup started')
         try { docker logs --tail 100 $name }
         finally { docker rm --force $name | Out-Null }
         if ($LASTEXITCODE -ne 0) { throw 'Owned Windows container cleanup failed.' }
