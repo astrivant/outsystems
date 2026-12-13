@@ -3,17 +3,56 @@
 <!-- toc:start -->
 **Table of contents**
 
+- [Native chart and custom resources](#native-chart-and-custom-resources)
 - [Compile the locked inputs](#compile-the-locked-inputs)
 - [Source and ownership contract](#source-and-ownership-contract)
 - [Release size and lifecycle](#release-size-and-lifecycle)
 - [Validation dialects](#validation-dialects)
 <!-- toc:end -->
 
-The platform installs its locked operator definitions before their controllers
-and workload resources. `scripts/crds/` compiles the exact chart archives into
+The chart ships 42 native definitions under `helm/outsystems/crds/`. Helm registers
+them before controller and custom-resource templates. The existing Terraform path
+retains separately owned CRD releases and passes `skip_crds=true` to the parent chart. `scripts/crds/` compiles the exact chart archives into
 independent Helm charts and a complete served-version schema inventory. The
 compiler performs local rendering and public source retrieval. Cluster changes
 belong to the separately admitted Terraform deployment.
+
+## Native chart and custom resources
+
+Native CRDs are literal manifests. Helm installs them before templates; `--skip-crds`
+selects an existing definition owner. Values control custom-resource instances:
+
+| Values | Rendered resources |
+| --- | --- |
+| `iisAutoscaling.mode: keda` with workloads enabled | Separate read/write ScaledObjects, replacing native HPAs |
+| `monitoring.enabled` with workloads enabled | Read/write ServiceMonitors |
+| `secrets.enabled` | Namespaced SecretStores and ExternalSecrets |
+| `secrets.bootstrapSealed.enabled` | Namespace-bound encrypted bootstrap SealedSecrets |
+| Controller dependency flags | Pinned operator Deployments and their supported upstream instances |
+
+Keep dependency CRD-install flags false so every definition has one owner. Bootstrap
+SealedSecret values contain encrypted token data separately for IIS and SQL namespaces.
+The ciphertext is bound to its target name and namespace. Their retained resources
+have an explicit owner-review boundary for deletion. Controllers must be ready before
+custom resources reconcile. [Helm's CRD lifecycle](https://helm.sh/docs/chart_best_practices/custom_resource_definitions/)
+separates first registration from later CRD upgrades and retirement.
+
+Refresh the bundled definitions from the source lock:
+
+```bash
+poetry run python -m scripts.crds --write-chart --kubernetes-version 1.37.2
+poetry run python -m scripts.crds --check-chart --kubernetes-version 1.37.2
+```
+
+Choose the exact frozen compatibility patch from `.cache/schemas/matrix.json` for a
+refresh. CI checks the shipped projection against its own selected patch.
+
+The native projection removes only schema description annotations. Named properties,
+including a property named `description`, validation keywords, defaults, enums, CEL
+rules, versions and API identities remain intact. `files/crd-provenance.json` binds
+sources and hashes; `LICENSES/` retains upstream attribution. Original full schemas
+remain in the independently compiled bundle. Namespace-dependent conversion webhooks
+retain the separate bootstrap path and produce a diagnostic during native projection.
 
 ## Compile the locked inputs
 
@@ -66,13 +105,18 @@ symbolic links also fail admission; Helm receives exactly the compiled inventory
 
 ## Release size and lifecycle
 
-The aggregate manifest is roughly 7.8 MB. Its compressed bytes alone approach
-Helm's storage boundary before chart and release metadata are included. Individual
-charts keep each release record bounded. The largest current encoded sizing proxy
-is 386,764 bytes, against a compiler budget of 768,000 bytes. This proxy models a
-minimal Helm record; the deployed release Secret size remains a live acceptance
-measurement. Kubernetes limits an individual Secret's data to
+The full locked definitions occupy about 6.9 MB. A native chart projection retaining
+validation and removing schema descriptions occupies about 2.84 MB. Complete Helm
+client-only release serialization measures about 420 KB for definitions and 434 KB
+for the controller profile, below the 768,000-byte engineering budget. The property
+gate repeats this measurement using Helm's official memory driver and fake Kubernetes
+client. Kubernetes limits Secret data to
 [1 MiB](https://kubernetes.io/docs/concepts/configuration/secret/#size-limit).
+
+The original per-definition bootstrap charts retain full source annotations and
+independent release sizing. Both installation paths use the same pinned source and
+served-resource validation contracts. Cluster admission and the deployed release
+Secret size receive rollout verification.
 
 Terraform verifies the independently supplied complete receipt digest, aggregate
 digest, namespace, conversion-service identity and every artifact digest before

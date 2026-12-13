@@ -72,6 +72,8 @@ identities, split read/write endpoints and the thread/async load-test adapters.
 
 ## Operations
 
+- [PID-controlled IIS concurrency and outer autoscaling](docs/adaptive-concurrency.md).
+- [Bundled CRDs and values-controlled custom resources](docs/crd-bootstrap.md).
 - [Service images and native operating guides](services/README.md).
 - [Terraform ownership and rollout](terraform/README.md).
 - [Helm configuration](helm/outsystems/README.md).

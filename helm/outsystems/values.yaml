@@ -15,13 +15,27 @@ namespaces:
 ## @param iis.bindAddress [string] Literal bind address or * for all pod interfaces
 ## @param iis.port [integer] IIS container listener port
 ## @param iis.read.replicas [integer] Initial read replicas
+## @param iis.read.targetLatencyMilliseconds [integer] PID mean admitted read-latency objective in milliseconds
 ## @param iis.read.maxReplicas [integer] Read-only HPA ceiling
 ## @param iis.write.replicas [integer] Initial write replicas
+## @param iis.write.targetLatencyMilliseconds [integer] PID mean admitted write-latency objective in milliseconds
 ## @param iis.write.maxReplicas [integer] Write-only HPA ceiling
 ## @param iis.runtime.workerProcesses [string] auto derives the worker ceiling from CPU, memory and SQL budgets; a quoted integer selects a fixed ceiling
 ## @param iis.runtime.maxWorkerProcesses [integer] Absolute IIS worker-process ceiling
 ## @param iis.runtime.minimumWorkerMemoryMiB [integer] Minimum private-memory allocation used when selecting a process count
 ## @param iis.runtime.memoryReservePercent [integer] Pod memory percentage retained outside worker private-memory watermarks
+## @param iis.runtime.admission.mode [string] pid adjusts application request slots; static holds the configured initial slots
+## @param iis.runtime.admission.minimum [integer] Minimum request slots per worker, within its SQL share
+## @param iis.runtime.admission.initial [integer] Initial request-slot hint capped by the worker SQL share
+## @param iis.runtime.admission.maximumStep [integer] Maximum slot change per feedback window, capped by the SQL share
+## @param iis.runtime.admission.queueLimit [integer] Maximum owned FIFO waiters per worker
+## @param iis.runtime.admission.intervalSeconds [number] Minimum feedback sample interval
+## @param iis.runtime.admission.kp [number] Proportional gain on normalized mean-latency error
+## @param iis.runtime.admission.ki [number] Integral gain per second with anti-windup
+## @param iis.runtime.admission.kd [number] Filtered measurement-derivative gain
+## @param iis.runtime.admission.deadband [number] Normalized latency-error range held steady
+## @param iis.runtime.admission.cpuCeiling [number] Effective CPU-share fraction triggering conservative backoff
+## @param iis.runtime.admission.memoryCeiling [number] Private-memory-share fraction triggering conservative backoff
 ## @param iis.resources [object] Per-pod requests and limits
 ## @param iis.cpuPercent [integer] CPU utilization target
 ## @param iis.memoryPercent [integer] Memory utilization target
@@ -36,14 +50,29 @@ iis:
   read:
     replicas: 1
     maxReplicas: 2
+    targetLatencyMilliseconds: 250
   write:
     replicas: 1
     maxReplicas: 2
+    targetLatencyMilliseconds: 500
   runtime:
     workerProcesses: auto
     maxWorkerProcesses: 64
     memoryReservePercent: 25
     minimumWorkerMemoryMiB: 256
+    admission:
+      mode: pid
+      minimum: 1
+      initial: 2
+      maximumStep: 1
+      queueLimit: 128
+      intervalSeconds: 1
+      kp: 0.8
+      ki: 0.2
+      kd: 0.05
+      deadband: 0.05
+      cpuCeiling: 0.9
+      memoryCeiling: 0.9
   resources:
     requests:
       cpu: 500m
@@ -103,6 +132,10 @@ secrets:
   sqlPasswordRef: ""
   readPasswordRef: ""
   writePasswordRef: ""
+  bootstrapSealed:
+    enabled: false
+    sqlEncryptedData: {}
+    iisEncryptedData: {}
 
 ## @section Public HTTPS boundary
 ## @param gateway.enabled [boolean] Render GKE-managed Gateway API routing
@@ -122,13 +155,13 @@ gateway:
 ## @param external-secrets.enabled [boolean] Install pinned ESO in the controller phase
 ## @param sealed-secrets.enabled [boolean] Install pinned Sealed Secrets in the controller phase
 ## @param kube-prometheus-stack.enabled [boolean] Install pinned monitoring in its own release phase
-## @param keda.crds.install [boolean] CRDs are installed by the separate bootstrap owner
-## @param external-secrets.installCRDs [boolean] CRDs are installed by the separate bootstrap owner
+## @param keda.crds.install [boolean] Keep false; definitions ship in this chart or the separately owned Terraform bootstrap
+## @param external-secrets.installCRDs [boolean] Keep false; native chart definitions have one owner
 ## @param external-secrets.replicaCount [integer] ESO controller replicas
 ## @param external-secrets.leaderElect [boolean] Elect the active ESO controller
 ## @param external-secrets.webhook.replicaCount [integer] ESO admission webhook replicas
 ## @param external-secrets.certController.replicaCount [integer] ESO certificate controller replicas
-## @param kube-prometheus-stack.crds.enabled [boolean] CRDs are installed by the separate bootstrap owner
+## @param kube-prometheus-stack.crds.enabled [boolean] Keep false; native chart definitions have one owner
 keda:
   enabled: false
   crds:
@@ -224,3 +257,37 @@ backups:
     limits:
       cpu: '1'
       memory: 1Gi
+
+## @section IIS custom-resource autoscaling
+## @param iisAutoscaling.mode [string] hpa uses native resource scaling; keda renders mutually exclusive ScaledObjects
+## @param iisAutoscaling.pollingInterval [integer] KEDA observation interval in seconds
+## @param iisAutoscaling.cooldownPeriod [integer] KEDA idle cooldown in seconds
+## @param iisAutoscaling.prometheus.enabled [boolean] Add an independently measured external traffic-pressure signal
+## @param iisAutoscaling.prometheus.serverAddress [string] Operator-supplied Prometheus endpoint
+## @param iisAutoscaling.prometheus.readQuery [string] PromQL returning one read-tier pressure value
+## @param iisAutoscaling.prometheus.writeQuery [string] PromQL returning one write-tier pressure value
+## @param iisAutoscaling.prometheus.threshold [string] Positive pressure target per replica
+iisAutoscaling:
+  mode: hpa
+  pollingInterval: 30
+  cooldownPeriod: 300
+  prometheus:
+    enabled: false
+    serverAddress: ""
+    readQuery: ""
+    writeQuery: ""
+    threshold: "100"
+
+## @section Observability resources
+## @param monitoring.enabled [boolean] Render IIS ServiceMonitors after Prometheus operator CRDs are available
+## @param monitoring.interval [string] Metrics scrape interval
+## @param monitoring.labels [object] Labels used by the existing Prometheus ServiceMonitor selector
+monitoring:
+  enabled: false
+  interval: 15s
+  labels: {}
+
+## @section Sealed bootstrap references
+## @param secrets.bootstrapSealed.enabled [boolean] Render encrypted bootstrap SealedSecrets in the two owned namespaces
+## @param secrets.bootstrapSealed.sqlEncryptedData [object] Namespace-bound encrypted token data for the SQL namespace
+## @param secrets.bootstrapSealed.iisEncryptedData [object] Namespace-bound encrypted token data for the IIS namespace

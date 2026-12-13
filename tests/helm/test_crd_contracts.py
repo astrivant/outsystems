@@ -14,7 +14,7 @@ from attrs import frozen
 from cattrs import Converter
 
 from scripts.crds.cli import build
-from scripts.crds.compiler import digest
+from scripts.crds.compiler import digest, mapping
 from scripts.crds.records import Receipt
 from scripts.processes import run_tool
 from scripts.schemas.records import Snapshot
@@ -216,3 +216,87 @@ def test_owned_external_secret_resources_match_the_locked_operator(compiled: Com
         gvk = resource["apiVersion"] + "/" + resource["kind"]
         status, report = checked(compiled, gvk, resource)
         assert status == 0, report
+
+
+def test_shipped_crds_preserve_locked_validation(compiled: Compiled) -> None:
+    """
+    Compare every packaged definition against its independently compiled full-schema source.
+
+    Args:
+        compiled (Compiled): Exact pinned source and complete definition inventory.
+
+    Returns:
+        None: All shipped native CRDs preserve every field except schema description annotations.
+    """
+    from copy import deepcopy
+
+    from scripts.crds.packaging import compact_schema
+    from scripts.crds.parsing import documents
+
+    originals = {
+        str(mapping(row["metadata"])["name"]): row for row in map(mapping, documents((compiled.path / "files/crds.yaml").read_bytes()))
+    }
+    shipped = {path.stem: documents(path.read_bytes())[0] for path in (ROOT / "helm/outsystems/crds").glob("*.yaml")}
+    assert shipped.keys() == originals.keys()
+    for name, original in originals.items():
+        expected = deepcopy(original)
+        versions = mapping(expected["spec"])["versions"]
+        assert isinstance(versions, list)
+        for version in versions:
+            assert isinstance(version, dict)
+            schema = mapping(version["schema"])
+            schema["openAPIV3Schema"] = compact_schema(schema["openAPIV3Schema"])
+            version["schema"] = schema
+        assert shipped[name] == expected
+
+
+def test_optional_custom_resources_use_the_locked_served_contracts(compiled: Compiled, tmp_path: Path) -> None:
+    """
+    Validate actual values-controlled KEDA, monitoring, ESO and sealed-bootstrap resources.
+
+    Args:
+        compiled (Compiled): Complete native resource-schema registry.
+        tmp_path (Path): Isolated synthetic values input.
+
+    Returns:
+        None: Each optional custom resource passes its pinned served schema.
+    """
+    values = {
+        "workloads": {"enabled": True},
+        "iis": {"image": "example.invalid/iis@sha256:" + "a" * 64},
+        "iisAutoscaling": {
+            "mode": "keda",
+            "prometheus": {
+                "enabled": True,
+                "serverAddress": "https://metrics.example.invalid",
+                "readQuery": "read_pressure",
+                "writeQuery": "write_pressure",
+            },
+        },
+        "monitoring": {"enabled": True},
+        "secrets": {
+            "enabled": True,
+            "vault": "synthetic-vault",
+            "readPasswordRef": "read/password",
+            "writePasswordRef": "write/password",
+            "sqlPasswordRef": "sql/password",
+            "bootstrapSealed": {
+                "enabled": True,
+                "sqlEncryptedData": {"token": "synthetic-ciphertext"},
+                "iisEncryptedData": {"token": "synthetic-ciphertext"},
+            },
+        },
+    }
+    path = tmp_path / "custom-values.yaml"
+    path.write_text(yaml.safe_dump(values))
+    raw = subprocess.check_output(["helm", "template", "fixture", str(ROOT / "helm/outsystems"), "-f", str(path)], text=True)
+    found: set[str] = set()
+    for row in yaml.safe_load_all(raw):
+        if not row:
+            continue
+        gvk = row["apiVersion"] + "/" + row["kind"]
+        if gvk in compiled.receipt.resource_schemas:
+            found.add(row["kind"])
+            status, report = checked(compiled, gvk, row)
+            assert status == 0, report
+    assert found == {"ScaledObject", "ServiceMonitor", "SecretStore", "ExternalSecret", "SealedSecret"}

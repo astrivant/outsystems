@@ -1,0 +1,21 @@
+# Install the pinned operators in their controller release before enabling these resources.
+# Supply the workload image digest through protected environment-specific values.
+workloads:
+  enabled: true
+iis:
+  runtime:
+    admission:
+      mode: pid
+      minimum: 1
+      initial: 2
+      maximumStep: 1
+      queueLimit: 128
+      intervalSeconds: 1
+  read:
+    targetLatencyMilliseconds: 250
+  write:
+    targetLatencyMilliseconds: 500
+iisAutoscaling:
+  mode: keda
+monitoring:
+  enabled: true

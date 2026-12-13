@@ -65,6 +65,32 @@ spec:
                   containerName: iis
                   resource: limits.memory
                   divisor: '1'
+            - name: IIS_ADMISSION_MODE
+              value: {{ $.Values.iis.runtime.admission.mode | quote }}
+            - name: IIS_ADMISSION_MINIMUM
+              value: {{ $.Values.iis.runtime.admission.minimum | quote }}
+            - name: IIS_ADMISSION_INITIAL
+              value: {{ $.Values.iis.runtime.admission.initial | quote }}
+            - name: IIS_ADMISSION_MAXIMUM_STEP
+              value: {{ $.Values.iis.runtime.admission.maximumStep | quote }}
+            - name: IIS_ADMISSION_QUEUE_LIMIT
+              value: {{ $.Values.iis.runtime.admission.queueLimit | quote }}
+            - name: IIS_ADMISSION_INTERVAL_SECONDS
+              value: {{ $.Values.iis.runtime.admission.intervalSeconds | quote }}
+            - name: IIS_ADMISSION_KP
+              value: {{ $.Values.iis.runtime.admission.kp | quote }}
+            - name: IIS_ADMISSION_KI
+              value: {{ $.Values.iis.runtime.admission.ki | quote }}
+            - name: IIS_ADMISSION_KD
+              value: {{ $.Values.iis.runtime.admission.kd | quote }}
+            - name: IIS_ADMISSION_DEADBAND
+              value: {{ $.Values.iis.runtime.admission.deadband | quote }}
+            - name: IIS_ADMISSION_CPU_CEILING
+              value: {{ $.Values.iis.runtime.admission.cpuCeiling | quote }}
+            - name: IIS_ADMISSION_MEMORY_CEILING
+              value: {{ $.Values.iis.runtime.admission.memoryCeiling | quote }}
+            - name: IIS_ADMISSION_TARGET_MILLISECONDS
+              value: {{ $tier.targetLatencyMilliseconds | quote }}
             - name: SQL_POD_CONNECTION_LIMIT
               value: {{ $.Values.iis.connectionPool | quote }}
             - name: SQL_SERVER

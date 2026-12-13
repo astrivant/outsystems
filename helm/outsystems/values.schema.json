@@ -71,12 +71,20 @@
               "description": "Read-only HPA ceiling",
               "default": 2,
               "minimum": 1
+            },
+            "targetLatencyMilliseconds": {
+              "type": "integer",
+              "description": "PID mean admitted read-latency objective in milliseconds",
+              "default": 250,
+              "minimum": 1,
+              "maximum": 30000
             }
           },
           "additionalProperties": false,
           "default": {
             "replicas": 1,
-            "maxReplicas": 2
+            "maxReplicas": 2,
+            "targetLatencyMilliseconds": 250
           }
         },
         "write": {
@@ -93,12 +101,20 @@
               "description": "Write-only HPA ceiling",
               "default": 2,
               "minimum": 1
+            },
+            "targetLatencyMilliseconds": {
+              "type": "integer",
+              "description": "PID mean admitted write-latency objective in milliseconds",
+              "default": 500,
+              "minimum": 1,
+              "maximum": 30000
             }
           },
           "additionalProperties": false,
           "default": {
             "replicas": 1,
-            "maxReplicas": 2
+            "maxReplicas": 2,
+            "targetLatencyMilliseconds": 500
           }
         },
         "runtime": {
@@ -130,6 +146,112 @@
               "default": 256,
               "minimum": 1,
               "maximum": 65536
+            },
+            "admission": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "description": "pid adjusts application request slots; static holds the configured initial slots",
+                  "default": "pid",
+                  "enum": [
+                    "pid",
+                    "static"
+                  ]
+                },
+                "minimum": {
+                  "type": "integer",
+                  "description": "Minimum request slots per worker, within its SQL share",
+                  "default": 1,
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "initial": {
+                  "type": "integer",
+                  "description": "Initial request-slot hint capped by the worker SQL share",
+                  "default": 2,
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "maximumStep": {
+                  "type": "integer",
+                  "description": "Maximum slot change per feedback window, capped by the SQL share",
+                  "default": 1,
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "queueLimit": {
+                  "type": "integer",
+                  "description": "Maximum owned FIFO waiters per worker",
+                  "default": 128,
+                  "minimum": 0,
+                  "maximum": 1024
+                },
+                "intervalSeconds": {
+                  "type": "number",
+                  "description": "Minimum feedback sample interval",
+                  "default": 1,
+                  "minimum": 0.1,
+                  "maximum": 60
+                },
+                "kp": {
+                  "type": "number",
+                  "description": "Proportional gain on normalized mean-latency error",
+                  "default": 0.8,
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "ki": {
+                  "type": "number",
+                  "description": "Integral gain per second with anti-windup",
+                  "default": 0.2,
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "kd": {
+                  "type": "number",
+                  "description": "Filtered measurement-derivative gain",
+                  "default": 0.05,
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "deadband": {
+                  "type": "number",
+                  "description": "Normalized latency-error range held steady",
+                  "default": 0.05,
+                  "minimum": 0,
+                  "maximum": 0.5
+                },
+                "cpuCeiling": {
+                  "type": "number",
+                  "description": "Effective CPU-share fraction triggering conservative backoff",
+                  "default": 0.9,
+                  "minimum": 0.1,
+                  "maximum": 1
+                },
+                "memoryCeiling": {
+                  "type": "number",
+                  "description": "Private-memory-share fraction triggering conservative backoff",
+                  "default": 0.9,
+                  "minimum": 0.1,
+                  "maximum": 1
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "mode": "pid",
+                "minimum": 1,
+                "initial": 2,
+                "maximumStep": 1,
+                "queueLimit": 128,
+                "intervalSeconds": 1,
+                "kp": 0.8,
+                "ki": 0.2,
+                "kd": 0.05,
+                "deadband": 0.05,
+                "cpuCeiling": 0.9,
+                "memoryCeiling": 0.9
+              }
             }
           },
           "additionalProperties": false,
@@ -137,7 +259,21 @@
             "workerProcesses": "auto",
             "maxWorkerProcesses": 64,
             "memoryReservePercent": 25,
-            "minimumWorkerMemoryMiB": 256
+            "minimumWorkerMemoryMiB": 256,
+            "admission": {
+              "mode": "pid",
+              "minimum": 1,
+              "initial": 2,
+              "maximumStep": 1,
+              "queueLimit": 128,
+              "intervalSeconds": 1,
+              "kp": 0.8,
+              "ki": 0.2,
+              "kd": 0.05,
+              "deadband": 0.05,
+              "cpuCeiling": 0.9,
+              "memoryCeiling": 0.9
+            }
           }
         },
         "resources": {
@@ -239,17 +375,33 @@
         "port": 80,
         "read": {
           "replicas": 1,
-          "maxReplicas": 2
+          "maxReplicas": 2,
+          "targetLatencyMilliseconds": 250
         },
         "write": {
           "replicas": 1,
-          "maxReplicas": 2
+          "maxReplicas": 2,
+          "targetLatencyMilliseconds": 500
         },
         "runtime": {
           "workerProcesses": "auto",
           "maxWorkerProcesses": 64,
           "memoryReservePercent": 25,
-          "minimumWorkerMemoryMiB": 256
+          "minimumWorkerMemoryMiB": 256,
+          "admission": {
+            "mode": "pid",
+            "minimum": 1,
+            "initial": 2,
+            "maximumStep": 1,
+            "queueLimit": 128,
+            "intervalSeconds": 1,
+            "kp": 0.8,
+            "ki": 0.2,
+            "kd": 0.05,
+            "deadband": 0.05,
+            "cpuCeiling": 0.9,
+            "memoryCeiling": 0.9
+          }
         },
         "resources": {
           "requests": {
@@ -433,6 +585,40 @@
           "type": "string",
           "description": "Vault item/field for the write SQL login",
           "default": ""
+        },
+        "bootstrapSealed": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Render encrypted bootstrap SealedSecrets in the two owned namespaces",
+              "default": false
+            },
+            "sqlEncryptedData": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Namespace-bound encrypted token data for the SQL namespace",
+              "default": {}
+            },
+            "iisEncryptedData": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Namespace-bound encrypted token data for the IIS namespace",
+              "default": {}
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": false,
+            "sqlEncryptedData": {},
+            "iisEncryptedData": {}
+          }
         }
       },
       "additionalProperties": false,
@@ -443,7 +629,12 @@
         "targetSecret": "sql-runtime",
         "sqlPasswordRef": "",
         "readPasswordRef": "",
-        "writePasswordRef": ""
+        "writePasswordRef": "",
+        "bootstrapSealed": {
+          "enabled": false,
+          "sqlEncryptedData": {},
+          "iisEncryptedData": {}
+        }
       }
     },
     "gateway": {
@@ -497,7 +688,7 @@
           "properties": {
             "install": {
               "type": "boolean",
-              "description": "CRDs are installed by the separate bootstrap owner",
+              "description": "Keep false; definitions ship in this chart or the separately owned Terraform bootstrap",
               "default": false
             }
           },
@@ -525,7 +716,7 @@
         },
         "installCRDs": {
           "type": "boolean",
-          "description": "CRDs are installed by the separate bootstrap owner",
+          "description": "Keep false; native chart definitions have one owner",
           "default": false
         },
         "replicaCount": {
@@ -608,7 +799,7 @@
           "properties": {
             "enabled": {
               "type": "boolean",
-              "description": "CRDs are installed by the separate bootstrap owner",
+              "description": "Keep false; native chart definitions have one owner",
               "default": false
             }
           },
@@ -949,6 +1140,117 @@
           }
         }
       }
+    },
+    "iisAutoscaling": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "hpa uses native resource scaling; keda renders mutually exclusive ScaledObjects",
+          "default": "hpa",
+          "enum": [
+            "hpa",
+            "keda"
+          ]
+        },
+        "pollingInterval": {
+          "type": "integer",
+          "description": "KEDA observation interval in seconds",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 300
+        },
+        "cooldownPeriod": {
+          "type": "integer",
+          "description": "KEDA idle cooldown in seconds",
+          "default": 300,
+          "minimum": 0,
+          "maximum": 3600
+        },
+        "prometheus": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Add an independently measured external traffic-pressure signal",
+              "default": false
+            },
+            "serverAddress": {
+              "type": "string",
+              "description": "Operator-supplied Prometheus endpoint",
+              "default": ""
+            },
+            "readQuery": {
+              "type": "string",
+              "description": "PromQL returning one read-tier pressure value",
+              "default": ""
+            },
+            "writeQuery": {
+              "type": "string",
+              "description": "PromQL returning one write-tier pressure value",
+              "default": ""
+            },
+            "threshold": {
+              "type": "string",
+              "description": "Positive pressure target per replica",
+              "default": "100",
+              "pattern": "^[0-9]+(?:\\.[0-9]+)?$"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": false,
+            "serverAddress": "",
+            "readQuery": "",
+            "writeQuery": "",
+            "threshold": "100"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "mode": "hpa",
+        "pollingInterval": 30,
+        "cooldownPeriod": 300,
+        "prometheus": {
+          "enabled": false,
+          "serverAddress": "",
+          "readQuery": "",
+          "writeQuery": "",
+          "threshold": "100"
+        }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render IIS ServiceMonitors after Prometheus operator CRDs are available",
+          "default": false
+        },
+        "interval": {
+          "type": "string",
+          "description": "Metrics scrape interval",
+          "default": "15s",
+          "pattern": "^[1-9][0-9]*(ms|s|m|h)$"
+        },
+        "labels": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Labels used by the existing Prometheus ServiceMonitor selector",
+          "default": {}
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "interval": "15s",
+        "labels": {}
+      }
     }
   },
   "additionalProperties": false,
@@ -966,17 +1268,33 @@
       "port": 80,
       "read": {
         "replicas": 1,
-        "maxReplicas": 2
+        "maxReplicas": 2,
+        "targetLatencyMilliseconds": 250
       },
       "write": {
         "replicas": 1,
-        "maxReplicas": 2
+        "maxReplicas": 2,
+        "targetLatencyMilliseconds": 500
       },
       "runtime": {
         "workerProcesses": "auto",
         "maxWorkerProcesses": 64,
         "memoryReservePercent": 25,
-        "minimumWorkerMemoryMiB": 256
+        "minimumWorkerMemoryMiB": 256,
+        "admission": {
+          "mode": "pid",
+          "minimum": 1,
+          "initial": 2,
+          "maximumStep": 1,
+          "queueLimit": 128,
+          "intervalSeconds": 1,
+          "kp": 0.8,
+          "ki": 0.2,
+          "kd": 0.05,
+          "deadband": 0.05,
+          "cpuCeiling": 0.9,
+          "memoryCeiling": 0.9
+        }
       },
       "resources": {
         "requests": {
@@ -1023,7 +1341,12 @@
       "targetSecret": "sql-runtime",
       "sqlPasswordRef": "",
       "readPasswordRef": "",
-      "writePasswordRef": ""
+      "writePasswordRef": "",
+      "bootstrapSealed": {
+        "enabled": false,
+        "sqlEncryptedData": {},
+        "iisEncryptedData": {}
+      }
     },
     "gateway": {
       "enabled": false,
@@ -1111,6 +1434,23 @@
           "memory": "1Gi"
         }
       }
+    },
+    "iisAutoscaling": {
+      "mode": "hpa",
+      "pollingInterval": 30,
+      "cooldownPeriod": 300,
+      "prometheus": {
+        "enabled": false,
+        "serverAddress": "",
+        "readQuery": "",
+        "writeQuery": "",
+        "threshold": "100"
+      }
+    },
+    "monitoring": {
+      "enabled": false,
+      "interval": "15s",
+      "labels": {}
     }
   }
 }

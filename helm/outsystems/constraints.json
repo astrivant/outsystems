@@ -29,6 +29,10 @@
             },
             "maxReplicas": {
               "minimum": 1
+            },
+            "targetLatencyMilliseconds": {
+              "minimum": 1,
+              "maximum": 30000
             }
           }
         },
@@ -39,6 +43,10 @@
             },
             "maxReplicas": {
               "minimum": 1
+            },
+            "targetLatencyMilliseconds": {
+              "minimum": 1,
+              "maximum": 30000
             }
           }
         },
@@ -58,6 +66,60 @@
             "minimumWorkerMemoryMiB": {
               "minimum": 1,
               "maximum": 65536
+            },
+            "admission": {
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "pid",
+                    "static"
+                  ]
+                },
+                "minimum": {
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "initial": {
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "maximumStep": {
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "queueLimit": {
+                  "minimum": 0,
+                  "maximum": 1024
+                },
+                "intervalSeconds": {
+                  "minimum": 0.1,
+                  "maximum": 60
+                },
+                "kp": {
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "ki": {
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "kd": {
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "deadband": {
+                  "minimum": 0,
+                  "maximum": 0.5
+                },
+                "cpuCeiling": {
+                  "minimum": 0.1,
+                  "maximum": 1
+                },
+                "memoryCeiling": {
+                  "minimum": 0.1,
+                  "maximum": 1
+                }
+              }
             }
           }
         }
@@ -141,6 +203,61 @@
           "properties": {
             "prefix": {
               "pattern": "^[A-Za-z0-9][A-Za-z0-9/_-]{0,180}$"
+            }
+          }
+        }
+      }
+    },
+    "iisAutoscaling": {
+      "properties": {
+        "mode": {
+          "enum": [
+            "hpa",
+            "keda"
+          ]
+        },
+        "pollingInterval": {
+          "minimum": 1,
+          "maximum": 300
+        },
+        "cooldownPeriod": {
+          "minimum": 0,
+          "maximum": 3600
+        },
+        "prometheus": {
+          "properties": {
+            "threshold": {
+              "pattern": "^[0-9]+(?:\\.[0-9]+)?$"
+            }
+          }
+        }
+      }
+    },
+    "monitoring": {
+      "properties": {
+        "interval": {
+          "pattern": "^[1-9][0-9]*(ms|s|m|h)$"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "secrets": {
+      "properties": {
+        "bootstrapSealed": {
+          "properties": {
+            "sqlEncryptedData": {
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "iisEncryptedData": {
+              "additionalProperties": {
+                "type": "string"
+              }
             }
           }
         }

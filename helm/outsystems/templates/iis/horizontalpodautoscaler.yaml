@@ -1,5 +1,5 @@
 {{- include "outsystems.validate" . }}
-{{- if .Values.workloads.enabled }}
+{{- if and .Values.workloads.enabled (eq .Values.iisAutoscaling.mode "hpa") }}
 {{- range $role := list "read" "write" }}
 {{- $tier := index $.Values.iis $role }}
 ---

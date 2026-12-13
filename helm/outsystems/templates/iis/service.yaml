@@ -7,6 +7,9 @@ kind: Service
 metadata:
   namespace: {{ $.Values.namespaces.iis }}
   name: iis-{{ $role }}
+  labels:
+    app.kubernetes.io/name: iis
+    app.kubernetes.io/component: {{ $role }}
 spec:
   selector:
     app.kubernetes.io/name: iis

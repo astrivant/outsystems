@@ -9,6 +9,7 @@
   - [PowerShell development](#powershell-development)
   - [CPU, memory and worker processes](#cpu-memory-and-worker-processes)
   - [Client and inventory API](#client-and-inventory-api)
+  - [Adaptive request pool](#adaptive-request-pool)
 <!-- toc:end -->
 
 The Windows image serves the existing storefront and a bounded ASP.NET Framework
@@ -160,3 +161,10 @@ service's direct SQL responses and the queued Python API. Catalog and receipt re
 run on the read tier. Orders and inventory corrections run on the write tier.
 The [API contract](../../docs/api.md) defines payloads, stable identities and status
 codes. Both services use the canonical SQL queries packaged from `pkg/outsystems/sql`.
+
+## Adaptive request pool
+
+Each worker's SQL share bounds an owned asynchronous admission pool. PID adjusts its
+active slots using measured service latency, demand, completion rate and process
+resource shares. The [controller guide](../../docs/adaptive-concurrency.md) describes
+the feedback law, safeguards, static baseline, environment inputs and metrics.

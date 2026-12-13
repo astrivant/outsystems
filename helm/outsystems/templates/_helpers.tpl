@@ -27,6 +27,27 @@ Input: the chart root with its merged Values. Output: empty text; invalid inputs
 {{- fail "IIS HPA ceilings plus rollout surge exceed the reviewed SQL connection budget" }}
 {{- end }}
 {{- end }}
+{{- if or (gt (int .Values.iis.runtime.admission.minimum) (int .Values.iis.runtime.admission.initial)) (gt (int .Values.iis.runtime.admission.minimum) (int .Values.iis.connectionPool)) }}
+{{- fail "IIS admission minimum must fit the initial target and pod SQL budget" }}
+{{- end }}
+{{- if or .Values.keda.crds.install (index .Values "external-secrets").installCRDs (index .Values "kube-prometheus-stack").crds.enabled }}
+{{- fail "Disable dependency CRD installation; use this chart's native definitions or the existing bootstrap owner" }}
+{{- end }}
+{{- if and .Values.workloads.enabled .Values.iisAutoscaling.prometheus.enabled (eq .Values.iisAutoscaling.mode "keda") }}
+{{- $_ := required "iisAutoscaling.prometheus.serverAddress requires the external metrics source" .Values.iisAutoscaling.prometheus.serverAddress }}
+{{- $_ := required "iisAutoscaling.prometheus.readQuery requires one read pressure signal" .Values.iisAutoscaling.prometheus.readQuery }}
+{{- $_ := required "iisAutoscaling.prometheus.writeQuery requires one write pressure signal" .Values.iisAutoscaling.prometheus.writeQuery }}
+{{- if le (float64 .Values.iisAutoscaling.prometheus.threshold) 0.0 }}
+{{- fail "The Prometheus autoscaling threshold must be positive" }}
+{{- end }}
+{{- end }}
+{{- if .Values.secrets.bootstrapSealed.enabled }}
+{{- $_ := required "The SQL bootstrap requires namespace-bound encrypted token data" .Values.secrets.bootstrapSealed.sqlEncryptedData.token }}
+{{- $_ := required "The IIS bootstrap requires namespace-bound encrypted token data" .Values.secrets.bootstrapSealed.iisEncryptedData.token }}
+{{- if eq .Values.namespaces.sql .Values.namespaces.iis }}
+{{- fail "Sealed bootstrap references require distinct owned IIS and SQL namespaces" }}
+{{- end }}
+{{- end }}
 {{- if .Values.sql.enabled }}
 {{- if or (not .Values.sql.acceptEula) (not (regexMatch "@sha256:[a-f0-9]{64}$" .Values.sql.image)) }}
 {{- fail "SQL requires explicit EULA acceptance and an immutable reviewed image digest" }}

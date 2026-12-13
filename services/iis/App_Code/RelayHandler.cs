@@ -7,6 +7,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
+using System.Web.Hosting;
 using System.Web.Script.Serialization;
 
 /// <summary>Serve bounded synthetic read/write work through IIS with a fixed SQL pool.</summary>
@@ -32,10 +33,20 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     private static readonly bool RuntimeConfigured = !String.IsNullOrEmpty(Runtime["IIS_WORKER_PROCESSES_EFFECTIVE"])
         && !String.IsNullOrEmpty(Runtime["IIS_SQL_POD_CONNECTION_BUDGET"]);
     private static readonly int ProcessId = ReadProcessId();
-    private static readonly SemaphoreSlim Admission = new SemaphoreSlim(
-        PoolSize,
-        PoolSize
+    private static readonly IisResourceSampler Resources = new IisResourceSampler(
+        CpuLimitMillicores,
+        WorkerProcesses,
+        ReadRuntimeLong(
+            "IIS_MEMORY_LIMIT_BYTES",
+            0
+        ),
+        ReadAdmissionCount(
+            "IIS_MEMORY_RESERVE_PERCENT",
+            25
+        )
     );
+    private static readonly AdaptiveAdmission Admission = CreateAdmission();
+    private static readonly AdmissionLifecycle Lifecycle = new AdmissionLifecycle(Admission);
     private static long completed, failed, inflight, elapsedTicks;
     private static int lastSqlErrorNumber, lastSqlErrorClass, lastSqlErrorState;
 
@@ -55,7 +66,22 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
             "SQL_MAX_POOL_SIZE",
             "IIS_WORKER_PROCESSES_EFFECTIVE",
             "IIS_SQL_POD_CONNECTION_BUDGET",
-            "IIS_CPU_LIMIT_MILLICORES"
+            "IIS_CPU_LIMIT_MILLICORES",
+            "IIS_MEMORY_LIMIT_BYTES",
+            "IIS_MEMORY_RESERVE_PERCENT",
+            "IIS_ADMISSION_MODE",
+            "IIS_ADMISSION_MINIMUM",
+            "IIS_ADMISSION_INITIAL",
+            "IIS_ADMISSION_MAXIMUM_STEP",
+            "IIS_ADMISSION_QUEUE_LIMIT",
+            "IIS_ADMISSION_INTERVAL_SECONDS",
+            "IIS_ADMISSION_TARGET_MILLISECONDS",
+            "IIS_ADMISSION_KP",
+            "IIS_ADMISSION_KI",
+            "IIS_ADMISSION_KD",
+            "IIS_ADMISSION_DEADBAND",
+            "IIS_ADMISSION_CPU_CEILING",
+            "IIS_ADMISSION_MEMORY_CEILING"
         })
             values[name] = Environment.GetEnvironmentVariable(name);
         return new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(values);
@@ -78,6 +104,161 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
         ) || value < 1)
             throw new InvalidOperationException("An IIS runtime budget is invalid.");
         return value;
+    }
+
+    /// <summary>Parse an exact nonnegative count before downstream domain validation.</summary>
+    /// <param name="name">Owned snapshot key.</param>
+    /// <param name="fallback">Default for a missing input.</param>
+    /// <returns>A nonnegative integer with overflow rejected.</returns>
+    private static int ReadAdmissionCount(
+        string name,
+        int fallback
+    )
+    {
+        if (String.IsNullOrEmpty(Runtime[name])) return fallback;
+        int result;
+        if (!Int32.TryParse(
+            Runtime[name],
+            out result
+        ) || result < 0)
+            throw new InvalidOperationException("An admission count is invalid.");
+        return result;
+    }
+
+    /// <summary>Read a finite floating-point control from the central process snapshot.</summary>
+    /// <param name="name">Owned configuration key.</param>
+    /// <param name="fallback">Default when the variable is missing.</param>
+    /// <returns>The configured number; AdmissionOptions owns domain validation.</returns>
+    private static double ReadControl(
+        string name,
+        double fallback
+    )
+    {
+        string text = Runtime[name];
+        if (String.IsNullOrEmpty(text)) return fallback;
+        double result;
+        if (!Double.TryParse(
+            text,
+            NumberStyles.Float,
+            CultureInfo.InvariantCulture,
+            out result
+        ))
+            throw new InvalidOperationException("An admission control value is invalid.");
+        return result;
+    }
+
+    /// <summary>Parse a nonnegative, potentially large process resource budget.</summary>
+    /// <param name="name">Owned snapshot key.</param>
+    /// <param name="fallback">Default for a missing optional observation.</param>
+    /// <returns>The validated integer budget.</returns>
+    private static long ReadRuntimeLong(
+        string name,
+        long fallback
+    )
+    {
+        if (String.IsNullOrEmpty(Runtime[name])) return fallback;
+        long result;
+        if (!Int64.TryParse(
+            Runtime[name],
+            out result
+        ) || result < 0)
+            throw new InvalidOperationException("A process resource budget is invalid.");
+        return result;
+    }
+
+    /// <summary>Compose one bounded application pool from the existing per-worker SQL share.</summary>
+    /// <returns>The owned admission pool with explicit monotonic time and resource sampling.</returns>
+    private static AdaptiveAdmission CreateAdmission()
+    {
+        string mode = Runtime["IIS_ADMISSION_MODE"] ?? "pid";
+        if (mode != "pid" && mode != "static") throw new InvalidOperationException("IIS_ADMISSION_MODE requires pid or static.");
+        int initial = mode == "static" ? PoolSize : Math.Min(
+            2,
+            PoolSize
+        );
+        var controls = new AdmissionOptions(
+            mode == "pid",
+            ReadRuntimeInteger(
+                "IIS_ADMISSION_MINIMUM",
+                1
+            ),
+            Math.Min(
+                PoolSize,
+                ReadRuntimeInteger(
+                    "IIS_ADMISSION_INITIAL",
+                    initial
+                )
+            ),
+            PoolSize,
+            Math.Min(
+                PoolSize,
+                ReadRuntimeInteger(
+                    "IIS_ADMISSION_MAXIMUM_STEP",
+                    1
+                )
+            ),
+            ReadAdmissionCount(
+                "IIS_ADMISSION_QUEUE_LIMIT",
+                128
+            ),
+            ReadControl(
+                "IIS_ADMISSION_INTERVAL_SECONDS",
+                1
+            ),
+            ReadControl(
+                "IIS_ADMISSION_TARGET_MILLISECONDS",
+                Role == "read" ? 250 : 500
+            ),
+            ReadControl(
+                "IIS_ADMISSION_KP",
+                0.8
+            ),
+            ReadControl(
+                "IIS_ADMISSION_KI",
+                0.2
+            ),
+            ReadControl(
+                "IIS_ADMISSION_KD",
+                0.05
+            ),
+            ReadControl(
+                "IIS_ADMISSION_DEADBAND",
+                0.05
+            ),
+            ReadControl(
+                "IIS_ADMISSION_CPU_CEILING",
+                0.9
+            ),
+            ReadControl(
+                "IIS_ADMISSION_MEMORY_CEILING",
+                0.9
+            )
+        );
+        return new AdaptiveAdmission(
+            controls,
+            () => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency,
+            Resources.Sample
+        );
+    }
+
+    /// <summary>Own ASP.NET shutdown admission without creating a background control thread.</summary>
+    private sealed class AdmissionLifecycle : IRegisteredObject
+    {
+        private readonly AdaptiveAdmission admission;
+        /// <summary>Register the application pool with the hosting shutdown boundary.</summary>
+        /// <param name="owner">Application-owned pool closed when ASP.NET stops this application.</param>
+        public AdmissionLifecycle(AdaptiveAdmission owner)
+        {
+            admission = owner;
+            HostingEnvironment.RegisterObject(this);
+        }
+        /// <summary>Release queued requests; the host drains existing bounded SQL operations.</summary>
+        /// <param name="immediate">Host escalation flag; admission closure is idempotent for either mode.</param>
+        public void Stop(bool immediate)
+        {
+            admission.Close();
+            HostingEnvironment.UnregisterObject(this);
+        }
     }
 
     /// <summary>Read the owned worker identity and release its process handle.</summary>
@@ -121,7 +302,9 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                 availableWorkerThreadSlots = workerSlots,
                 maximumWorkerThreadSlots = maxWorkerSlots,
                 availableIoThreadSlots = ioSlots,
-                maximumIoThreadSlots = maxIoSlots
+                maximumIoThreadSlots = maxIoSlots,
+                workerMemoryBudgetBytes = Resources.MemoryBudgetBytes,
+                admission = Admission.Snapshot()
             }));
     }
 
@@ -267,6 +450,7 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                     + "relay_sql_pool_limit " + PoolSize + "\n"
                     + "relay_sql_pod_connection_budget " + PodConnectionBudget + "\n"
                     + "relay_cpu_limit_millicores " + CpuLimitMillicores + "\n");
+                context.Response.Write(Admission.Metrics(ProcessId));
                 return;
             }
             bool ready = path == "/readyz";
@@ -289,7 +473,18 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
             ))
             { context.Response.StatusCode = 400; return; }
             if (!ready && !read && !write && !lookup) { context.Response.StatusCode = 404; return; }
-            if (!await Admission.WaitAsync(100)) { context.Response.StatusCode = 429; return; }
+            AdaptiveAdmission.Lease lease = await Admission.EnterAsync(
+                100,
+                CancellationToken.None
+            );
+            if (lease == null)
+            {
+                context.Response.StatusCode = 429;
+                context.Response.Headers["Retry-After"] = "1";
+                return;
+            }
+            var serviceClock = Stopwatch.StartNew();
+            bool dependencyFailed = false;
             try
             {
                 using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
@@ -424,7 +619,24 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                     }
                 }
             }
-            finally { Admission.Release(); }
+            catch (SqlException error)
+            {
+                dependencyFailed = error.Number != 50001 && error.Number != 50002;
+                throw;
+            }
+            catch (OperationCanceledException) { dependencyFailed = true; throw; }
+            catch (InvalidOperationException) { dependencyFailed = true; throw; }
+            finally
+            {
+                try
+                {
+                    if (!ready && (context.Response.StatusCode < 400 || context.Response.StatusCode == 409 || dependencyFailed)) Admission.Observe(
+                        serviceClock.Elapsed.TotalMilliseconds,
+                        dependencyFailed
+                    );
+                }
+                finally { lease.Dispose(); }
+            }
         }
         catch (SqlException error)
         {

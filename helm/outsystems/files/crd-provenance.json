@@ -1,0 +1,225 @@
+{
+  "artifacts": {
+    "LICENSES/NOTICE": "7a4a64fac01ebe5ad3fac84c0cf9e267989159073ef3c4925e5ba1ae52834800",
+    "LICENSES/external-secrets/LICENSE": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+    "LICENSES/keda/LICENSE": "56531aa6d5a0ae8aae14b050f6aafe55a068b97c1f57728b547e55bcc0e29036",
+    "LICENSES/kube-prometheus-stack/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "LICENSES/sealed-secrets/LICENSE": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+    "crds/acraccesstokens.generators.external-secrets.io.yaml": "59b88e4173758a2abb3d16eb2f2f44711b7f793c98c139069ee4b3e41ece8f56",
+    "crds/alertmanagerconfigs.monitoring.coreos.com.yaml": "2db7956bd20734ca8b233456545698256afe6c1dc9f4fab9056326f797c942da",
+    "crds/alertmanagers.monitoring.coreos.com.yaml": "9bf80dff29897d280db69b44684b63f5c0789fc3b0a1d4515d52b7a5640fa33a",
+    "crds/beyondtrustworkloadcredentialsdynamicsecrets.generators.external-secrets.io.yaml": "c4d4651d881864722132c06da4623cd6eb68033025f7d4008bc07f60aea2ce7c",
+    "crds/cloudeventsources.eventing.keda.sh.yaml": "4d8ebb97d0da0599249ebfc2feccd6f484bcb7c7ca5de31d7e736af0d25f1adb",
+    "crds/cloudsmithaccesstokens.generators.external-secrets.io.yaml": "bd5fe99c3e338921c9d9a63ba43f708d024eb3cd3cbbb884b8e30bc9ff4f620b",
+    "crds/clustercloudeventsources.eventing.keda.sh.yaml": "0307872c1c12eb071baa3567aba4a242291abb36c755acca695a77388ce0d28a",
+    "crds/clusterexternalsecrets.external-secrets.io.yaml": "6d550aad32b4d1be255d44fb445e1c80575a2c34085cac381508e7b1784d05e5",
+    "crds/clustergenerators.generators.external-secrets.io.yaml": "4f2b5a60169172e46dd07806fd70033ab6edf157d00bad6c5df40297ba5b6cfe",
+    "crds/clusterpushsecrets.external-secrets.io.yaml": "63f3f88a56a3b2fe5f88b49c6b5fb5f14f5c0e9c4a70897b0910a4dbc32bc32c",
+    "crds/clustersecretstores.external-secrets.io.yaml": "2bde376b60cc6a4eaf89b4f4346f6906ae3e467a12ea2c471b99fc81a871c7a5",
+    "crds/clustertriggerauthentications.keda.sh.yaml": "eaa8506b89215ba24b3b79717fd736837b1cc98226b68cea4b6ec41cb7f2470f",
+    "crds/ecrauthorizationtokens.generators.external-secrets.io.yaml": "a731ee0d7f33c8c6a9101d6f0f2978910b88d9c01f3dbc271e8b169f37128221",
+    "crds/externalsecrets.external-secrets.io.yaml": "53e0a2c9eea42ed33cecb85c382eb3e5d44a2fcdd5e0e59b845281124385a577",
+    "crds/fakes.generators.external-secrets.io.yaml": "c4d2fa9ef60d007540395d55c9f053191b3ad8101204281184b8f35b9876f58a",
+    "crds/gcraccesstokens.generators.external-secrets.io.yaml": "dfee78ef056197d8052050ff10d22f01eae4b16cd61e25e5831cce8aae61317a",
+    "crds/generatorstates.generators.external-secrets.io.yaml": "80015f8096fe07790e18756a7162a28137d33f49788f23fed7b0ded1c0a4f33e",
+    "crds/githubaccesstokens.generators.external-secrets.io.yaml": "016007476faa777578a1c0b5c5babe3a644f9467e41b03b07fc27e4d02429b46",
+    "crds/gitlabdeploytokens.generators.external-secrets.io.yaml": "1fecb2b1749112b9fa738382b0e72707e354e61296d814fd8a8ffe3d115ea888",
+    "crds/grafanas.generators.external-secrets.io.yaml": "1434eac4762ea2b718f196b86f37fb15f5a280131186fc4334295e7613731ef3",
+    "crds/mfas.generators.external-secrets.io.yaml": "7855f9f9ae2f1290adfc7733026e59c8802af356886d5f04ddd07c8a141e7d83",
+    "crds/passwords.generators.external-secrets.io.yaml": "00beff2e46012e63987467cc0b2502c68774f204c670b81d620d210cb6912d49",
+    "crds/podmonitors.monitoring.coreos.com.yaml": "3c0d4be80b888e3096cda302d9b857da4596d46a15c54dcbe7044785327f7b35",
+    "crds/probes.monitoring.coreos.com.yaml": "6b61c8140ce4666e9d190b2441fe30e5bcc1b6b68d83898c0760a2de2b9015eb",
+    "crds/prometheusagents.monitoring.coreos.com.yaml": "68710701f8ac11ea97571d420cffd5abe0b448303960b64701f5bf79e620af4a",
+    "crds/prometheuses.monitoring.coreos.com.yaml": "fe6dc2e752c7522f376e6150e0fac0891eb7ed2e0ce4f8ace515c505dad9e318",
+    "crds/prometheusrules.monitoring.coreos.com.yaml": "6d394e486c40b9894b7a70a75011bac1f2d617a7229baf6b13c9f8569ca6cd24",
+    "crds/pushsecrets.external-secrets.io.yaml": "28d53ce01fc14d349befcadfeaa0f91441cbe54d59946a9a2331c3639fa9cd8a",
+    "crds/quayaccesstokens.generators.external-secrets.io.yaml": "f2d8905058818ba0c6eb89c5fd1c0865a29d4acd54ba34b394d82c48e31869b1",
+    "crds/scaledjobs.keda.sh.yaml": "5eb31a43e0075a15f6146a8d6e5816c990caa079774f55b9ad8ecdb259179503",
+    "crds/scaledobjects.keda.sh.yaml": "87c60265b09d74cf0ac8229535f76de0dfa7f24d86d77468a978f6b5d0159098",
+    "crds/scrapeconfigs.monitoring.coreos.com.yaml": "4314134b95beeebcd02e2fce8c2c2995cb050471943430535a042eddc628d4e0",
+    "crds/sealedsecrets.bitnami.com.yaml": "4ffbfa3e8d0075b5e13742ac7106b9fad1d61275ff265fc16584c41b64b8e31b",
+    "crds/secretstores.external-secrets.io.yaml": "69236123c03c8fc4dec2d4d7d627b0c8b012de8186a299619d8b1fe2a93e00b1",
+    "crds/servicemonitors.monitoring.coreos.com.yaml": "4c324df287e90196f6eb21e7949bfd2d5d8048032bcb1303c0626aa5f226aa74",
+    "crds/sshkeys.generators.external-secrets.io.yaml": "ed3088b454e717f24763eac222fe54d2fef9d46c496df44860a12f5e67bfc953",
+    "crds/stssessiontokens.generators.external-secrets.io.yaml": "f695aa6298a03ef6584c96ee8d65e3abf93595ccf949b4a61655ab788eae8085",
+    "crds/thanosrulers.monitoring.coreos.com.yaml": "9779dfea0de47019d21610bd3c4954f525427428a35549ee07419dae54b3b9ea",
+    "crds/triggerauthentications.keda.sh.yaml": "233131fa5b6374b1018519f66b297e3aeaa1f49af5cd53a7ca1125ddb9dd0c1e",
+    "crds/uuids.generators.external-secrets.io.yaml": "df517c53f9d9489310a50904577baf0d98fb09f548573b1c11a2bf03f20b59a0",
+    "crds/vaultdynamicsecrets.generators.external-secrets.io.yaml": "ee653ee6355f8f4f34bac87f4bcf6667c284ed3bdd86db63d29fb4b3c442734b",
+    "crds/webhooks.generators.external-secrets.io.yaml": "1c2d0d5e725be5b7bfa9c566aec6e31a0edf370a586706c1ab3ac9f8ebb9d298"
+  },
+  "definitions": {
+    "acraccesstokens.generators.external-secrets.io": {
+      "original_sha256": "1ef9374000ef3d7045df68a67ea7505937f19540edf6770183424302efc619bf",
+      "source": "external-secrets"
+    },
+    "alertmanagerconfigs.monitoring.coreos.com": {
+      "original_sha256": "b6fcdc6dc29888bccd9827689fea8d96fff40bd4305f2778ceb1122b94fca61a",
+      "source": "kube-prometheus-stack"
+    },
+    "alertmanagers.monitoring.coreos.com": {
+      "original_sha256": "42ba76e3bdd78d2ee9d513599aa95d8a43854dfcc545696a038f998152b9d040",
+      "source": "kube-prometheus-stack"
+    },
+    "beyondtrustworkloadcredentialsdynamicsecrets.generators.external-secrets.io": {
+      "original_sha256": "93e2acaf0fa18c8dc0e37ea88fcbd35d46d53529ddd86591ecd63aa4e78540f9",
+      "source": "external-secrets"
+    },
+    "cloudeventsources.eventing.keda.sh": {
+      "original_sha256": "94a846943edaf4609a8e8fe16bb646e31dc6c7c83ddf13cbf4de7230fda9c1bf",
+      "source": "keda"
+    },
+    "cloudsmithaccesstokens.generators.external-secrets.io": {
+      "original_sha256": "0a9b2c7500263c35a6445094566e328f1b022c5b9451549872239bd3cf9d5c33",
+      "source": "external-secrets"
+    },
+    "clustercloudeventsources.eventing.keda.sh": {
+      "original_sha256": "0ffc3ee39f295e89c8ad8ba0a60091e169b060b1e9e8ac2ab576ea276bff6ab4",
+      "source": "keda"
+    },
+    "clusterexternalsecrets.external-secrets.io": {
+      "original_sha256": "e33e786af037f44dc073812116629de0306ebf0a9ab9f29fc8f3748a18754d3c",
+      "source": "external-secrets"
+    },
+    "clustergenerators.generators.external-secrets.io": {
+      "original_sha256": "852e688be6bdb5540cec87235cca86ef306fab5c34b404ca3e466f73963f7b77",
+      "source": "external-secrets"
+    },
+    "clusterpushsecrets.external-secrets.io": {
+      "original_sha256": "7ff577110389b2464e4ab436ecd29462352f271b9fddc6cca5dbf117d14e26a8",
+      "source": "external-secrets"
+    },
+    "clustersecretstores.external-secrets.io": {
+      "original_sha256": "650800bcf70012951a8f414fed770b2ca8a13d8b91a0d4d7b29ee675b0f449a2",
+      "source": "external-secrets"
+    },
+    "clustertriggerauthentications.keda.sh": {
+      "original_sha256": "593331f78bbeed7726a57ebacfc3c18aff654737644942c55c473ff507de6baf",
+      "source": "keda"
+    },
+    "ecrauthorizationtokens.generators.external-secrets.io": {
+      "original_sha256": "8a681cf632d0297a7a3d814fd052130240b8630650b04234127dd4d0aebb577a",
+      "source": "external-secrets"
+    },
+    "externalsecrets.external-secrets.io": {
+      "original_sha256": "9d766fc8adac48454ab2cbd2082c2552efc5ba2b6f0017653d5375306f13914d",
+      "source": "external-secrets"
+    },
+    "fakes.generators.external-secrets.io": {
+      "original_sha256": "7f7e669656c5ba0ca3a197f62c3e73dd3ab8a2c59a6f4468f4d6ce848b88c402",
+      "source": "external-secrets"
+    },
+    "gcraccesstokens.generators.external-secrets.io": {
+      "original_sha256": "8df2860a90fbf4e28669db5e78836f63a4b38757cd5cc43fc6e97ba713dcbc51",
+      "source": "external-secrets"
+    },
+    "generatorstates.generators.external-secrets.io": {
+      "original_sha256": "5b5843a0cf6f3d863f1ec63352cfc67aeb4347e0ecfd9d423b6873f524ede604",
+      "source": "external-secrets"
+    },
+    "githubaccesstokens.generators.external-secrets.io": {
+      "original_sha256": "8d04acac2990a69907cabf9fab3da98295d48b308aef176dae606d3ea2845c86",
+      "source": "external-secrets"
+    },
+    "gitlabdeploytokens.generators.external-secrets.io": {
+      "original_sha256": "daf46eeb8f5936c10543f563e972757a7301b035ee75ec14943ccb7d531f8c94",
+      "source": "external-secrets"
+    },
+    "grafanas.generators.external-secrets.io": {
+      "original_sha256": "12dfb558a526dd893bcf96439a9cce21bed5e950a6594ace219bece6edaff001",
+      "source": "external-secrets"
+    },
+    "mfas.generators.external-secrets.io": {
+      "original_sha256": "8e2179cbb6561a6c7ff9e733cf73f4e71433bc15c6c9bb245eb02e82207b1a82",
+      "source": "external-secrets"
+    },
+    "passwords.generators.external-secrets.io": {
+      "original_sha256": "8361d6eceb93e1fcb4b666a11a3c464f978a84732fb3e476f4bbc5010fca591b",
+      "source": "external-secrets"
+    },
+    "podmonitors.monitoring.coreos.com": {
+      "original_sha256": "6e9463eb85cebe9068eeb49a2c231ae84e769cdea01ddd85ec2b3d617471d05a",
+      "source": "kube-prometheus-stack"
+    },
+    "probes.monitoring.coreos.com": {
+      "original_sha256": "ddad89b3b22e4417e7254389efb9945f8b4f05088f73e87a5c3f0448ea2b7f23",
+      "source": "kube-prometheus-stack"
+    },
+    "prometheusagents.monitoring.coreos.com": {
+      "original_sha256": "3ecc6bf6bce54b75809ebe2402e7854a43d6f2037f73ee29bc6fb77208de428e",
+      "source": "kube-prometheus-stack"
+    },
+    "prometheuses.monitoring.coreos.com": {
+      "original_sha256": "9f4b83274330dd304f27c82e0f53c4e765734102bb8286cde1a17fa69ed25a7f",
+      "source": "kube-prometheus-stack"
+    },
+    "prometheusrules.monitoring.coreos.com": {
+      "original_sha256": "ed1f4c2a6e88f39a1bd56335ffd7d14c8d41ef65d808cdab09840bfc5cd2ef78",
+      "source": "kube-prometheus-stack"
+    },
+    "pushsecrets.external-secrets.io": {
+      "original_sha256": "a5260edcb35eccb3987a103021ee57bba3bb4a9626cd2dc2f5ad6a2849a4253b",
+      "source": "external-secrets"
+    },
+    "quayaccesstokens.generators.external-secrets.io": {
+      "original_sha256": "a7253a7f491924ad30909d8611168760b4e888d21415ac7358d529529e3c18a1",
+      "source": "external-secrets"
+    },
+    "scaledjobs.keda.sh": {
+      "original_sha256": "1e16b8654ada190a7de93159b2530d90689902044548a8505367022c954a6ead",
+      "source": "keda"
+    },
+    "scaledobjects.keda.sh": {
+      "original_sha256": "fe913542332a82b1b0b5c9cf2ba9ef28f62feb792879bdc9533ecc894fd017d3",
+      "source": "keda"
+    },
+    "scrapeconfigs.monitoring.coreos.com": {
+      "original_sha256": "3082ecf8dd556894d168d438ab5c9b6703f46a78255b2995adfc707103d112bb",
+      "source": "kube-prometheus-stack"
+    },
+    "sealedsecrets.bitnami.com": {
+      "original_sha256": "46803dbbb158d085dda6f45f9fbd1ab82364f26eb44121fe9ce7650bbe20dee4",
+      "source": "sealed-secrets"
+    },
+    "secretstores.external-secrets.io": {
+      "original_sha256": "21ba6f8b67b44039682c2d2fedf7ecf335a61be2938d77ba561f97cbbe11be3d",
+      "source": "external-secrets"
+    },
+    "servicemonitors.monitoring.coreos.com": {
+      "original_sha256": "51d2e08aefda483735b0cf8a5f53c3008dd1e9f48a038ad6ac30e0d9624c981f",
+      "source": "kube-prometheus-stack"
+    },
+    "sshkeys.generators.external-secrets.io": {
+      "original_sha256": "3606bdac320408e63f7a4c219614bfcbaea075b391a345204024da45afa592dd",
+      "source": "external-secrets"
+    },
+    "stssessiontokens.generators.external-secrets.io": {
+      "original_sha256": "d65e7a2501cef7be30a1a58439767255c1b6464da941375518059b1e5195447a",
+      "source": "external-secrets"
+    },
+    "thanosrulers.monitoring.coreos.com": {
+      "original_sha256": "971db7dba262056e4cbd0d7bab0561d71855670a45cdb76b3e0edbf6b674d9b9",
+      "source": "kube-prometheus-stack"
+    },
+    "triggerauthentications.keda.sh": {
+      "original_sha256": "8dd606b819ade780b8fdb66e968d33f0fb3445a968887d25b9de260d2191306e",
+      "source": "keda"
+    },
+    "uuids.generators.external-secrets.io": {
+      "original_sha256": "4f67e66d0f8b9a8aa2a22254c59355ff28cd7cfad0dea3eaf02d626e40e9bdc9",
+      "source": "external-secrets"
+    },
+    "vaultdynamicsecrets.generators.external-secrets.io": {
+      "original_sha256": "0c08b622883de5ed4e4049b3629cb1392b04d083e576eee861cbf81d6f41bd13",
+      "source": "external-secrets"
+    },
+    "webhooks.generators.external-secrets.io": {
+      "original_sha256": "b56d66f33a9d566e030333e6034e21c7af4316313196a58ed4aece2cd668d1be",
+      "source": "external-secrets"
+    }
+  },
+  "original_manifest_sha256": "d14517efc0b665004f655b8ac6711926c49aecfeaf95f2614a0e16f01d74bce7",
+  "source_lock_sha256": "b37ce7f22cb0e7d0d8d95c2efb6787eb34c5729fd57ead465acaac419ae720a5",
+  "transformation": "remove-schema-description-annotations-v1",
+  "version": 1
+}

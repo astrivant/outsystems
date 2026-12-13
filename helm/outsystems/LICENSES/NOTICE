@@ -1,0 +1,4 @@
+CRDs derive from the exact chart sources in .config/crd-sources.lock.json.
+Schema description annotations are removed to bound Helm release storage.
+Validation keywords, fields, defaults, versions and CEL rules are preserved.
+Original full schemas and per-definition provenance remain in the compiled bundle.

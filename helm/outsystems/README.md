@@ -19,6 +19,9 @@
   - [Controller release switches](#controller-release-switches)
   - [Namespace traffic boundaries](#namespace-traffic-boundaries)
   - [Scheduled database recovery archives](#scheduled-database-recovery-archives)
+  - [IIS custom-resource autoscaling](#iis-custom-resource-autoscaling)
+  - [Observability resources](#observability-resources)
+  - [Sealed bootstrap references](#sealed-bootstrap-references)
 <!-- toc:end -->
 
 The chart separates Windows IIS read/write Deployments and HPAs from one persistent
@@ -107,26 +110,40 @@ acceptance work described in [the delivery guide](../../docs/delivery.md).
 
 ### IIS role services
 
-| Name                                 | Description                                                                                                | Value |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ----- |
-| `iis.image`                          | Immutable private Windows image reference including @sha256                                                | `""`  |
-| `iis.bindAddress`                    | Literal bind address or * for all pod interfaces                                                           | `""`  |
-| `iis.port`                           | IIS container listener port                                                                                | `80`  |
-| `iis.read.replicas`                  | Initial read replicas                                                                                      | `1`   |
-| `iis.read.maxReplicas`               | Read-only HPA ceiling                                                                                      | `2`   |
-| `iis.write.replicas`                 | Initial write replicas                                                                                     | `1`   |
-| `iis.write.maxReplicas`              | Write-only HPA ceiling                                                                                     | `2`   |
-| `iis.runtime.workerProcesses`        | auto derives the worker ceiling from CPU, memory and SQL budgets; a quoted integer selects a fixed ceiling | `""`  |
-| `iis.runtime.maxWorkerProcesses`     | Absolute IIS worker-process ceiling                                                                        | `64`  |
-| `iis.runtime.minimumWorkerMemoryMiB` | Minimum private-memory allocation used when selecting a process count                                      | `256` |
-| `iis.runtime.memoryReservePercent`   | Pod memory percentage retained outside worker private-memory watermarks                                    | `25`  |
-| `iis.resources`                      | Per-pod requests and limits                                                                                | `{}`  |
-| `iis.cpuPercent`                     | CPU utilization target                                                                                     | `65`  |
-| `iis.memoryPercent`                  | Memory utilization target                                                                                  | `75`  |
-| `iis.connectionPool`                 | Total SQL connection budget shared across the pod worker processes                                         | `8`   |
-| `iis.sqlSecret`                      | Existing per-role runtime credentials in the IIS namespace                                                 | `""`  |
-| `iis.readServer`                     | Read-only SQL endpoint; empty uses the single writer                                                       | `""`  |
-| `iis.surge`                          | Maximum rollout surge per tier                                                                             | `1`   |
+| Name                                    | Description                                                                                                | Value  |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------ |
+| `iis.image`                             | Immutable private Windows image reference including @sha256                                                | `""`   |
+| `iis.bindAddress`                       | Literal bind address or * for all pod interfaces                                                           | `""`   |
+| `iis.port`                              | IIS container listener port                                                                                | `80`   |
+| `iis.read.replicas`                     | Initial read replicas                                                                                      | `1`    |
+| `iis.read.targetLatencyMilliseconds`    | PID mean admitted read-latency objective in milliseconds                                                   | `250`  |
+| `iis.read.maxReplicas`                  | Read-only HPA ceiling                                                                                      | `2`    |
+| `iis.write.replicas`                    | Initial write replicas                                                                                     | `1`    |
+| `iis.write.targetLatencyMilliseconds`   | PID mean admitted write-latency objective in milliseconds                                                  | `500`  |
+| `iis.write.maxReplicas`                 | Write-only HPA ceiling                                                                                     | `2`    |
+| `iis.runtime.workerProcesses`           | auto derives the worker ceiling from CPU, memory and SQL budgets; a quoted integer selects a fixed ceiling | `""`   |
+| `iis.runtime.maxWorkerProcesses`        | Absolute IIS worker-process ceiling                                                                        | `64`   |
+| `iis.runtime.minimumWorkerMemoryMiB`    | Minimum private-memory allocation used when selecting a process count                                      | `256`  |
+| `iis.runtime.memoryReservePercent`      | Pod memory percentage retained outside worker private-memory watermarks                                    | `25`   |
+| `iis.runtime.admission.mode`            | pid adjusts application request slots; static holds the configured initial slots                           | `""`   |
+| `iis.runtime.admission.minimum`         | Minimum request slots per worker, within its SQL share                                                     | `1`    |
+| `iis.runtime.admission.initial`         | Initial request-slot hint capped by the worker SQL share                                                   | `2`    |
+| `iis.runtime.admission.maximumStep`     | Maximum slot change per feedback window, capped by the SQL share                                           | `1`    |
+| `iis.runtime.admission.queueLimit`      | Maximum owned FIFO waiters per worker                                                                      | `128`  |
+| `iis.runtime.admission.intervalSeconds` | Minimum feedback sample interval                                                                           | `1`    |
+| `iis.runtime.admission.kp`              | Proportional gain on normalized mean-latency error                                                         | `0.8`  |
+| `iis.runtime.admission.ki`              | Integral gain per second with anti-windup                                                                  | `0.2`  |
+| `iis.runtime.admission.kd`              | Filtered measurement-derivative gain                                                                       | `0.05` |
+| `iis.runtime.admission.deadband`        | Normalized latency-error range held steady                                                                 | `0.05` |
+| `iis.runtime.admission.cpuCeiling`      | Effective CPU-share fraction triggering conservative backoff                                               | `0.9`  |
+| `iis.runtime.admission.memoryCeiling`   | Private-memory-share fraction triggering conservative backoff                                              | `0.9`  |
+| `iis.resources`                         | Per-pod requests and limits                                                                                | `{}`   |
+| `iis.cpuPercent`                        | CPU utilization target                                                                                     | `65`   |
+| `iis.memoryPercent`                     | Memory utilization target                                                                                  | `75`   |
+| `iis.connectionPool`                    | Total SQL connection budget shared across the pod worker processes                                         | `8`    |
+| `iis.sqlSecret`                         | Existing per-role runtime credentials in the IIS namespace                                                 | `""`   |
+| `iis.readServer`                        | Read-only SQL endpoint; empty uses the single writer                                                       | `""`   |
+| `iis.surge`                             | Maximum rollout surge per tier                                                                             | `1`    |
 
 ### SQL data ownership
 
@@ -167,19 +184,19 @@ acceptance work described in [the delivery guide](../../docs/delivery.md).
 
 ### Controller release switches
 
-| Name                                           | Description                                           | Value   |
-| ---------------------------------------------- | ----------------------------------------------------- | ------- |
-| `keda.enabled`                                 | Install pinned KEDA in the controller phase           | `false` |
-| `external-secrets.enabled`                     | Install pinned ESO in the controller phase            | `false` |
-| `sealed-secrets.enabled`                       | Install pinned Sealed Secrets in the controller phase | `false` |
-| `kube-prometheus-stack.enabled`                | Install pinned monitoring in its own release phase    | `false` |
-| `keda.crds.install`                            | CRDs are installed by the separate bootstrap owner    | `false` |
-| `external-secrets.installCRDs`                 | CRDs are installed by the separate bootstrap owner    | `false` |
-| `external-secrets.replicaCount`                | ESO controller replicas                               | `2`     |
-| `external-secrets.leaderElect`                 | Elect the active ESO controller                       | `true`  |
-| `external-secrets.webhook.replicaCount`        | ESO admission webhook replicas                        | `2`     |
-| `external-secrets.certController.replicaCount` | ESO certificate controller replicas                   | `2`     |
-| `kube-prometheus-stack.crds.enabled`           | CRDs are installed by the separate bootstrap owner    | `false` |
+| Name                                           | Description                                                                            | Value   |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------- | ------- |
+| `keda.enabled`                                 | Install pinned KEDA in the controller phase                                            | `false` |
+| `external-secrets.enabled`                     | Install pinned ESO in the controller phase                                             | `false` |
+| `sealed-secrets.enabled`                       | Install pinned Sealed Secrets in the controller phase                                  | `false` |
+| `kube-prometheus-stack.enabled`                | Install pinned monitoring in its own release phase                                     | `false` |
+| `keda.crds.install`                            | Keep false; definitions ship in this chart or the separately owned Terraform bootstrap | `false` |
+| `external-secrets.installCRDs`                 | Keep false; native chart definitions have one owner                                    | `false` |
+| `external-secrets.replicaCount`                | ESO controller replicas                                                                | `2`     |
+| `external-secrets.leaderElect`                 | Elect the active ESO controller                                                        | `true`  |
+| `external-secrets.webhook.replicaCount`        | ESO admission webhook replicas                                                         | `2`     |
+| `external-secrets.certController.replicaCount` | ESO certificate controller replicas                                                    | `2`     |
+| `kube-prometheus-stack.crds.enabled`           | Keep false; native chart definitions have one owner                                    | `false` |
 
 ### Namespace traffic boundaries
 
@@ -219,4 +236,33 @@ acceptance work described in [the delivery guide](../../docs/delivery.md).
 | `backups.database.passwordKey`            | Existing Secret key containing the SQL credential                                  | `""`          |
 | `backups.database.trustServerCertificate` | Explicit development trust override for the SQL server certificate                 | `false`       |
 | `backups.resources`                       | Bounded archive worker CPU and memory resources                                    | `{}`          |
+
+### IIS custom-resource autoscaling
+
+| Name                                      | Description                                                                     | Value   |
+| ----------------------------------------- | ------------------------------------------------------------------------------- | ------- |
+| `iisAutoscaling.mode`                     | hpa uses native resource scaling; keda renders mutually exclusive ScaledObjects | `""`    |
+| `iisAutoscaling.pollingInterval`          | KEDA observation interval in seconds                                            | `30`    |
+| `iisAutoscaling.cooldownPeriod`           | KEDA idle cooldown in seconds                                                   | `300`   |
+| `iisAutoscaling.prometheus.enabled`       | Add an independently measured external traffic-pressure signal                  | `false` |
+| `iisAutoscaling.prometheus.serverAddress` | Operator-supplied Prometheus endpoint                                           | `""`    |
+| `iisAutoscaling.prometheus.readQuery`     | PromQL returning one read-tier pressure value                                   | `""`    |
+| `iisAutoscaling.prometheus.writeQuery`    | PromQL returning one write-tier pressure value                                  | `""`    |
+| `iisAutoscaling.prometheus.threshold`     | Positive pressure target per replica                                            | `""`    |
+
+### Observability resources
+
+| Name                  | Description                                                             | Value   |
+| --------------------- | ----------------------------------------------------------------------- | ------- |
+| `monitoring.enabled`  | Render IIS ServiceMonitors after Prometheus operator CRDs are available | `false` |
+| `monitoring.interval` | Metrics scrape interval                                                 | `""`    |
+| `monitoring.labels`   | Labels used by the existing Prometheus ServiceMonitor selector          | `{}`    |
+
+### Sealed bootstrap references
+
+| Name                                       | Description                                                          | Value   |
+| ------------------------------------------ | -------------------------------------------------------------------- | ------- |
+| `secrets.bootstrapSealed.enabled`          | Render encrypted bootstrap SealedSecrets in the two owned namespaces | `false` |
+| `secrets.bootstrapSealed.sqlEncryptedData` | Namespace-bound encrypted token data for the SQL namespace           | `{}`    |
+| `secrets.bootstrapSealed.iisEncryptedData` | Namespace-bound encrypted token data for the IIS namespace           | `{}`    |
 

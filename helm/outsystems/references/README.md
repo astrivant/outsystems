@@ -5,6 +5,7 @@
 
 - [Core controllers](#core-controllers)
 - [Owned workload properties](#owned-workload-properties)
+- [Adaptive IIS pools and replica scaling](#adaptive-iis-pools-and-replica-scaling)
 <!-- toc:end -->
 
 These profiles select a supported phase while the parent chart keeps each
@@ -42,3 +43,18 @@ release and encrypted runtime configuration.
 `values-backups.yaml` is a synthetic SQL/recovery profile for chart validation.
 Replace its reserved registry and account examples through protected deployment
 values. See [database recovery](../../../docs/database-recovery.md).
+
+## Adaptive IIS pools and replica scaling
+
+`values-pid-keda.yaml` enables per-worker PID request admission, independent
+read/write latency objectives, KEDA ScaledObjects and ServiceMonitors. Supply the
+verified workload image and protected deployment inputs in your environment's
+values file. Install the controllers first through their existing release; apply
+this profile to the workload release so their ownership stays separate.
+
+The active-slot ceiling remains each worker's share of the pod SQL budget.
+`iis.runtime.admission.mode: static` provides the fixed-pool comparison. See
+[adaptive concurrency](../../../docs/adaptive-concurrency.md) for the feedback law,
+resource limits, metric scope and local verification commands, and
+[CRD bootstrap](../../../docs/crd-bootstrap.md) for definition ownership and the
+values switches that create custom resources.

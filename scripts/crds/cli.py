@@ -129,7 +129,9 @@ def render(archive: Path, namespace: str, release: str, overrides: dict[str, boo
     return raw
 
 
-def build(root: Path, namespace: str, release: str, kubernetes_version: str | None = None) -> dict[str, str | int]:
+def build(
+    root: Path, namespace: str, release: str, kubernetes_version: str | None = None, chart_mode: str | None = None
+) -> dict[str, str | int]:
     """
     Render verified archives, compile definitions and write a source-bound artifact generation.
 
@@ -141,6 +143,7 @@ def build(root: Path, namespace: str, release: str, kubernetes_version: str | No
         namespace (str): Conversion webhook namespace.
         release (str): Controller release identity shared with Terraform.
         kubernetes_version (str | None): Explicit renderer capabilities for a compatibility coordinate.
+        chart_mode (str | None): Explicit write/check of shipped native CRDs, otherwise cache-only compilation.
 
     Returns:
         dict[str, str | int]: Relative bundle path, manifest/receipt digests and checked definition/schema counts.
@@ -172,6 +175,13 @@ def build(root: Path, namespace: str, release: str, kubernetes_version: str | No
         raw = render(archive, namespace, release, source.overrides, kubernetes_version)
         rendered.append(RenderedSource(source, documents(raw), license_bytes))
     artifacts = compile_sources(tuple(rendered), namespace, release, lock_digest)
+    if chart_mode is not None:
+        from scripts.crds.packaging import chart_files, synchronize_chart
+
+        if chart_mode not in {"write", "check"}:
+            raise CompilationError("Native chart projection requires write or check mode")
+        synchronize_chart(root / "helm/outsystems", chart_files(artifacts, tuple(rendered)), chart_mode == "check")
+        LOGGER.info("Native chart CRDs %s passed: definitions=%s", chart_mode, len(artifacts.receipt.charts))
     # Include compiler and tool identities so derived generations stay separate after source changes.
     package = Path(__file__).parent
     context = {
@@ -240,10 +250,19 @@ def main() -> None:
     parser.add_argument("--controller-release", default="controllers")
     parser.add_argument("--debug", action="store_true")
     parser.add_argument("--kubernetes-version", help="Exact upstream patch for renderer capabilities")
+    native = parser.add_mutually_exclusive_group()
+    native.add_argument("--write-chart", action="store_true", help="Write pinned native CRDs into helm/outsystems")
+    native.add_argument("--check-chart", action="store_true", help="Require current shipped native CRDs")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO, format="%(levelname)s %(message)s")
     try:
-        result = build(ROOT, args.namespace, args.controller_release, args.kubernetes_version)
+        result = build(
+            ROOT,
+            args.namespace,
+            args.controller_release,
+            args.kubernetes_version,
+            "write" if args.write_chart else "check" if args.check_chart else None,
+        )
     except CompilationError as error:
         LOGGER.error("CRD compilation failed: %s", error)
         parser.exit(2)
