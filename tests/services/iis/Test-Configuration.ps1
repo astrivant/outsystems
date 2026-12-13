@@ -22,7 +22,7 @@ function Invoke-ConfigurationTestsMain {
     $ErrorActionPreference = 'Stop'
     [Console]::Error.WriteLine('[INFO] Isolated PowerShell configuration tests started')
     Import-Module $PesterModulePath
-    $result = Invoke-Pester -Path @((Join-Path $PSScriptRoot 'Configuration.Tests.ps1'), (Join-Path $PSScriptRoot 'Probe.Tests.ps1')) -Output Detailed -PassThru
+    $result = Invoke-Pester -Path @((Join-Path $PSScriptRoot 'Configuration.Tests.ps1'), (Join-Path $PSScriptRoot 'Probe.Tests.ps1'), (Join-Path $PSScriptRoot 'Readiness.Tests.ps1')) -Output Detailed -PassThru
     if ($result.FailedCount -gt 0 -or $result.PassedCount -lt 1) {
         throw 'PowerShell configuration contracts failed or discovered zero passing cases.'
     }

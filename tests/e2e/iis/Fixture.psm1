@@ -90,20 +90,55 @@ function Wait-FixtureDatabase {
     }
 }
 
+function Write-FixtureReadinessDiagnostic {
+    <#
+    .SYNOPSIS
+    Report only allowlisted runtime flags and SQL error numbers after a failed readiness deadline.
+    .PARAMETER Url
+    Owned readiness endpoint; the adjacent status route supplies bounded diagnostic fields.
+    .OUTPUTS
+    None. Diagnostic failure preserves the caller's primary readiness error.
+    #>
+    param([Parameter(Mandatory)][string]$Url)
+    try {
+        $target = [UriBuilder]::new($Url)
+        $target.Path = '/status'
+        $response = Invoke-WebRequest -Uri $target.Uri -UseBasicParsing -TimeoutSec 3
+        $status = $response.Content | ConvertFrom-Json
+        Write-Stage ('IIS readiness diagnostic: runtime=' + [bool]$status.runtimeConfigured +
+            ' sql_configured=' + [bool]$status.sqlConfigured + ' sql_number=' + [int]$status.lastSqlErrorNumber +
+            ' sql_class=' + [int]$status.lastSqlErrorClass + ' sql_state=' + [int]$status.lastSqlErrorState)
+    }
+    catch [Net.WebException], [ArgumentException], [Management.Automation.RuntimeException] {
+        Write-Stage 'IIS readiness diagnostic: status_probe=unavailable'
+    }
+}
+
 function Wait-FixtureEndpoint {
     <# .SYNOPSIS Require an actual IIS endpoint to return success after SQL and handler startup. #>
     param([Parameter(Mandatory)][string]$Url)
+    $lastStatus = 0
+    $transport = 'Success'
     for ($attempt = 0; $attempt -lt 10; $attempt++) {
         try {
             $response = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 6
+            $lastStatus = [int]$response.StatusCode
+            $transport = 'Success'
             if ($response.StatusCode -eq 200) { return }
         }
         catch [System.Net.WebException] {
+            $transport = $_.Exception.Status.ToString()
+            $lastStatus = 0
+            if ($_.Exception.Response -is [Net.HttpWebResponse]) {
+                $lastStatus = [int]$_.Exception.Response.StatusCode
+                $_.Exception.Response.Close()
+            }
             Write-Verbose ('IIS endpoint pending at attempt ' + ($attempt + 1))
         }
         if ($attempt -lt 9) { Start-Sleep -Seconds ([Math]::Min(4, [Math]::Pow(2, $attempt))) }
     }
-    throw 'The owned IIS endpoint failed its bounded readiness probes.'
+    Write-FixtureReadinessDiagnostic -Url $Url
+    throw ('The owned IIS endpoint failed its bounded readiness probes: transport=' + $transport + ' status=' + $lastStatus)
 }
 
 Export-ModuleMember -Function Write-Stage, Get-FixtureState, Open-FixtureDatabase, Invoke-FixtureQuery, Wait-FixtureDatabase, Wait-FixtureEndpoint

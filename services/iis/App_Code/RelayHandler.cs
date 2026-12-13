@@ -25,6 +25,7 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     private static readonly int ProcessId = ReadProcessId();
     private static readonly SemaphoreSlim Admission = new SemaphoreSlim(PoolSize, PoolSize);
     private static long completed, failed, inflight, elapsedTicks;
+    private static int lastSqlErrorNumber, lastSqlErrorClass, lastSqlErrorState;
 
     /// <summary>Allow handler reuse; all request-owned state stays local.</summary>
     public override bool IsReusable { get { return true; } }
@@ -69,7 +70,10 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
         ThreadPool.GetMaxThreads(out maxWorkerSlots, out maxIoSlots);
         using (var process = Process.GetCurrentProcess())
             context.Response.Write(new JavaScriptSerializer().Serialize(new {
-                runtimeConfigured = RuntimeConfigured, processId = ProcessId, workerProcesses = WorkerProcesses, sqlPoolPerProcess = PoolSize,
+                runtimeConfigured = RuntimeConfigured, sqlConfigured = !String.IsNullOrEmpty(Server) && !String.IsNullOrEmpty(Password),
+                lastSqlErrorNumber = Volatile.Read(ref lastSqlErrorNumber), lastSqlErrorClass = Volatile.Read(ref lastSqlErrorClass),
+                lastSqlErrorState = Volatile.Read(ref lastSqlErrorState),
+                processId = ProcessId, workerProcesses = WorkerProcesses, sqlPoolPerProcess = PoolSize,
                 sqlPodConnectionBudget = PodConnectionBudget, configuredCpuMillicores = CpuLimitMillicores,
                 clrReportedProcessors = Environment.ProcessorCount, processThreads = process.Threads.Count,
                 cpuSeconds = process.TotalProcessorTime.TotalSeconds, workingSetBytes = process.WorkingSet64,
@@ -199,6 +203,10 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
         }
         catch (SqlException error)
         {
+            // Keep dependency diagnostics numeric; credentials, endpoints and database messages stay private.
+            Interlocked.Exchange(ref lastSqlErrorNumber, error.Number);
+            Interlocked.Exchange(ref lastSqlErrorClass, (int)error.Class);
+            Interlocked.Exchange(ref lastSqlErrorState, (int)error.State);
             Interlocked.Increment(ref failed);
             context.Response.StatusCode = error.Number == 50001 || error.Number == 50002 ? 409 : 503;
             context.Response.Write("{\"error\":\"work-unavailable\"}");
