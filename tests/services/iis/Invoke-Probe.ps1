@@ -36,6 +36,17 @@ function Invoke-InvokeProbeMain {
         $result = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$base$path"
         if ($result.StatusCode -ne 200 -or !$result.Content) { throw 'An IIS static asset is unavailable.' }
     }
+    # Serving begins after ServiceMonitor has propagated the resolved runtime into the worker environment.
+    $configured = $false
+    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        try {
+            $startup = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "$base/startupz"
+            if ($startup.StatusCode -eq 200 -and $startup.Content -like '*configured*') { $configured = $true; break }
+        }
+        catch [Net.WebException] { Write-Verbose 'IIS runtime configuration is still starting.' }
+        if ($attempt -lt 29) { Start-Sleep -Seconds 1 }
+    }
+    if (-not $configured) { throw 'IIS failed to apply its runtime configuration before the startup deadline.' }
     Write-Information '[INFO] IIS endpoint verification passed' -InformationAction Continue
 }
 

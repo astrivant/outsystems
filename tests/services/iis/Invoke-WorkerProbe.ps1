@@ -53,9 +53,13 @@ function Invoke-WorkerProbeMain {
             $requests = @(1..8 | ForEach-Object { $client.GetStringAsync($url) })
             foreach ($request in $requests) {
                 $status = $request.GetAwaiter().GetResult() | ConvertFrom-Json
-                if ($status.workerProcesses -ne $Workers -or $status.sqlPoolPerProcess -lt 1 -or
+                if ($status.runtimeConfigured -ne $true -or $status.workerProcesses -ne $Workers -or $status.sqlPoolPerProcess -lt 1 -or
                     $status.sqlPoolPerProcess * $Workers -gt $ConnectionBudget -or
                     $status.sqlPodConnectionBudget -ne $ConnectionBudget -or $status.configuredCpuMillicores -ne 2000) {
+                    [Console]::Error.WriteLine('[INFO] IIS budget mismatch: configured=' + $status.runtimeConfigured +
+                        ' workers=' + $status.workerProcesses + ' pool_per_process=' + $status.sqlPoolPerProcess +
+                        ' pod_sql=' + $status.sqlPodConnectionBudget + ' cpu_millicores=' + $status.configuredCpuMillicores +
+                        ' clr_processors=' + $status.clrReportedProcessors)
                     throw 'The IIS application differs from its resolved resource contract.'
                 }
                 $null = $seen.Add([int]$status.processId)

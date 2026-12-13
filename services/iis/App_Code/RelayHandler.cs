@@ -20,6 +20,8 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     private static readonly int WorkerProcesses = ReadRuntimeInteger("IIS_WORKER_PROCESSES_EFFECTIVE", 1);
     private static readonly int PodConnectionBudget = ReadRuntimeInteger("IIS_SQL_POD_CONNECTION_BUDGET", PoolSize);
     private static readonly int CpuLimitMillicores = ReadRuntimeInteger("IIS_CPU_LIMIT_MILLICORES", Environment.ProcessorCount * 1000);
+    private static readonly bool RuntimeConfigured = !String.IsNullOrEmpty(Runtime["IIS_WORKER_PROCESSES_EFFECTIVE"])
+        && !String.IsNullOrEmpty(Runtime["IIS_SQL_POD_CONNECTION_BUDGET"]);
     private static readonly int ProcessId = ReadProcessId();
     private static readonly SemaphoreSlim Admission = new SemaphoreSlim(PoolSize, PoolSize);
     private static long completed, failed, inflight, elapsedTicks;
@@ -67,7 +69,7 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
         ThreadPool.GetMaxThreads(out maxWorkerSlots, out maxIoSlots);
         using (var process = Process.GetCurrentProcess())
             context.Response.Write(new JavaScriptSerializer().Serialize(new {
-                processId = ProcessId, workerProcesses = WorkerProcesses, sqlPoolPerProcess = PoolSize,
+                runtimeConfigured = RuntimeConfigured, processId = ProcessId, workerProcesses = WorkerProcesses, sqlPoolPerProcess = PoolSize,
                 sqlPodConnectionBudget = PodConnectionBudget, configuredCpuMillicores = CpuLimitMillicores,
                 clrReportedProcessors = Environment.ProcessorCount, processThreads = process.Threads.Count,
                 cpuSeconds = process.TotalProcessorTime.TotalSeconds, workingSetBytes = process.WorkingSet64,
@@ -125,6 +127,9 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
         {
             if (path == "/healthz") { context.Response.Write("{\"status\":\"live\"}"); return; }
             if (path == "/status") { WriteStatus(context); return; }
+            // HTTP.sys can accept traffic while the container entrypoint is still configuring WAS.
+            if (!RuntimeConfigured) { context.Response.StatusCode = 503; context.Response.Write("{\"status\":\"starting\"}"); return; }
+            if (path == "/startupz") { context.Response.Write("{\"status\":\"configured\"}"); return; }
             if (path == "/metrics")
             {
                 context.Response.ContentType = "text/plain; version=0.0.4";

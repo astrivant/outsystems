@@ -222,6 +222,7 @@ def test_iis_worker_configuration_uses_container_limits(schema_snapshot: Snapsho
     assert len(deployments) == 2
     for deployment in deployments:
         container = deployment["spec"]["template"]["spec"]["containers"][0]
+        assert container["startupProbe"]["httpGet"]["path"] == "/startupz"
         inputs = {item["name"]: item for item in container["env"]}
         assert container["resources"]["limits"] == {"cpu": "1500m", "memory": "1Gi"}
         assert inputs["IIS_CPU_LIMIT_MILLICORES"]["valueFrom"]["resourceFieldRef"] == {

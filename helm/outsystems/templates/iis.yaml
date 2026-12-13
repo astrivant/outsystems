@@ -77,7 +77,7 @@ spec:
             {{- toYaml $.Values.iis.resources | nindent 12 }}
           startupProbe:
             httpGet:
-              path: /healthz
+              path: /startupz
               port: http
             failureThreshold: 30
             periodSeconds: 10

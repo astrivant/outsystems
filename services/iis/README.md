@@ -35,8 +35,10 @@ read/write logins and tables through parameter-bound SQL. Existing stock and ord
 history survive repeated initialization. Runtime pods receive only their selected
 role password. SQL sessions use encryption and the development SQL certificate trust setting.
 
-`/healthz`, `/readyz` and `/metrics` expose process, SQL-path and local request
-status. The public Gateway exposes the storefront and business API paths.
+`/healthz` exposes process liveness. `/startupz` waits for the entrypoint-resolved
+worker and SQL budgets to reach the worker environment, and `/readyz` then checks
+the SQL path. Business work remains at 503 during this configuration phase.
+`/status` exposes the configuration flag and process snapshot; `/metrics` reports local requests. The public Gateway exposes the storefront and business API paths.
 The Windows job also runs the [real SQL browser suite](../../tests/e2e/iis/README.md). Cross-OS SQL integration
 and shutdown under active SQL work are cluster acceptance checks.
 
