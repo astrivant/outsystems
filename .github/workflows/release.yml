@@ -65,6 +65,10 @@ jobs:
             dockerfile: services/load/Dockerfile
             platform: linux-amd64
           - runner: ubuntu-24.04
+            role: api
+            dockerfile: services/api/Dockerfile
+            platform: linux-amd64
+          - runner: ubuntu-24.04
             role: backup
             dockerfile: services/backup/Dockerfile
             platform: linux-amd64

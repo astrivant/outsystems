@@ -1,0 +1,49 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.queued.enabled .Values.queued.autoscaling.enabled }}
+{{- range $role := list "read" "write" "collector" }}
+{{- $tier := index $.Values.queued $role }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: queued-{{ $role }}
+  namespace: {{ $.Values.namespaces.iis }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: queued-{{ $role }}
+  pollingInterval: 15
+  cooldownPeriod: 120
+  minReplicaCount: {{ $tier.replicas }}
+  maxReplicaCount: {{ $tier.maxReplicas }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 300
+        scaleUp:
+          stabilizationWindowSeconds: 30
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 60
+  triggers:
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: {{ $.Values.queued.autoscaling.cpuPercent | quote }}
+    - type: memory
+      metricType: Utilization
+      metadata:
+        value: {{ $.Values.queued.autoscaling.memoryPercent | quote }}
+    {{- if $.Values.queued.autoscaling.prometheus.enabled }}
+    - type: prometheus
+      metricType: AverageValue
+      metadata:
+        serverAddress: {{ $.Values.queued.autoscaling.prometheus.serverAddress | quote }}
+        query: {{ index $.Values.queued.autoscaling.prometheus (printf "%sQuery" $role) | quote }}
+        threshold: {{ $.Values.queued.autoscaling.prometheus.threshold | quote }}
+    {{- end }}
+{{- end }}
+{{- end }}

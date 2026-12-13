@@ -306,3 +306,35 @@ def test_optional_custom_resources_use_the_locked_served_contracts(compiled: Com
             status, report = checked(compiled, gvk, row)
             assert status == 0, report
     assert found == {"ScaledObject", "ServiceMonitor", "PodMonitor", "PrometheusRule", "SecretStore", "ExternalSecret", "SealedSecret"}
+
+
+def test_queued_custom_resources_match_locked_operators(compiled: Compiled) -> None:
+    """
+    Validate queued KEDA and monitoring manifests against the actual locked operator schemas.
+
+    Args:
+        compiled (Compiled): Source-bound validator and full served CRD schemas.
+
+    Returns:
+        None: Every queued custom resource satisfies its installed API contract.
+    """
+    raw = subprocess.check_output(
+        [
+            "helm",
+            "template",
+            "application",
+            str(ROOT / "helm/outsystems"),
+            "-f",
+            str(ROOT / "helm/outsystems/references/values-queued.yaml"),
+        ],
+        timeout=60,
+    )
+    selected = [
+        item
+        for item in yaml.safe_load_all(raw)
+        if item and item["kind"] in {"ScaledObject", "ServiceMonitor"} and item["metadata"]["name"].startswith("queued-")
+    ]
+    assert len(selected) == 6
+    for resource in selected:
+        status, report = checked(compiled, resource["apiVersion"] + "/" + resource["kind"], resource)
+        assert status == 0, report

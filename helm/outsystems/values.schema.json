@@ -1583,6 +1583,410 @@
           }
         }
       }
+    },
+    "queued": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable Linux Kafka admission, cached reads and collectors alongside the IIS static frontend",
+          "default": false
+        },
+        "image": {
+          "type": "string",
+          "description": "Immutable services/api image including @sha256, shared by API and collector commands",
+          "default": "",
+          "pattern": "^$|@sha256:[a-f0-9]{64}$"
+        },
+        "routeTraffic": {
+          "type": "boolean",
+          "description": "Route the public business API allowlist through the queued services",
+          "default": false
+        },
+        "port": {
+          "type": "integer",
+          "description": "Private API and collector operational listener",
+          "default": 8080,
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "bindAddress": {
+          "type": "string",
+          "description": "Pod listener interface, independently overrideable",
+          "default": "0.0.0.0"
+        },
+        "surge": {
+          "type": "integer",
+          "description": "Maximum extra replicas per role during rollout",
+          "default": 1,
+          "minimum": 0,
+          "maximum": 2
+        },
+        "terminationSeconds": {
+          "type": "integer",
+          "description": "Grace budget covering bounded SQL, Kafka drain and owned HTTP threads",
+          "default": 90,
+          "minimum": 60,
+          "maximum": 180
+        },
+        "read": {
+          "type": "object",
+          "properties": {
+            "secret": {
+              "type": "string",
+              "description": "Existing namespaced Secret containing complete Settings inputs for the read API",
+              "default": ""
+            },
+            "replicas": {
+              "type": "integer",
+              "description": "Initial read API count",
+              "default": 1,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "description": "KEDA read ceiling, included in SQL admission",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "threads": {
+              "type": "integer",
+              "description": "HTTP threads and SQL connection ceiling per read API pod",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 16
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "secret": "",
+            "replicas": 1,
+            "maxReplicas": 2,
+            "threads": 2
+          }
+        },
+        "write": {
+          "type": "object",
+          "properties": {
+            "secret": {
+              "type": "string",
+              "description": "Existing namespaced Secret containing complete Settings inputs for Kafka write admission",
+              "default": ""
+            },
+            "replicas": {
+              "type": "integer",
+              "description": "Initial write API count",
+              "default": 1,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "description": "KEDA write-admission ceiling, included in SQL admission",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "threads": {
+              "type": "integer",
+              "description": "HTTP threads and SQL connection ceiling per write API pod",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 16
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "secret": "",
+            "replicas": 1,
+            "maxReplicas": 2,
+            "threads": 2
+          }
+        },
+        "collector": {
+          "type": "object",
+          "properties": {
+            "secret": {
+              "type": "string",
+              "description": "Existing namespaced Secret containing complete Settings inputs for durable consumers",
+              "default": ""
+            },
+            "replicas": {
+              "type": "integer",
+              "description": "Initial collector count",
+              "default": 1,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "description": "Collector ceiling, bounded by topic partitions and the SQL budget",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "threads": {
+              "type": "integer",
+              "description": "Operational HTTP threads; the serial SQL consumer reserves one additional connection",
+              "default": 1,
+              "minimum": 1,
+              "maximum": 16
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "secret": "",
+            "replicas": 1,
+            "maxReplicas": 2,
+            "threads": 1
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "250m"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "256Mi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "250m",
+                "memory": "256Mi"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "1"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "512Mi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "1",
+                "memory": "512Mi"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "CPU and memory for each API or collector pod",
+          "default": {
+            "requests": {
+              "cpu": "250m",
+              "memory": "256Mi"
+            },
+            "limits": {
+              "cpu": "1",
+              "memory": "512Mi"
+            }
+          },
+          "required": [
+            "requests",
+            "limits"
+          ]
+        },
+        "dependencyEgress": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "to",
+              "ports"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "ports": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "protocol",
+                    "port"
+                  ],
+                  "properties": {
+                    "protocol": {
+                      "type": "string",
+                      "enum": [
+                        "TCP"
+                      ]
+                    },
+                    "port": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "description": "Explicit NetworkPolicy egress entries for configured SQL, Kafka and Dragonfly targets",
+          "default": [],
+          "maxItems": 16
+        },
+        "autoscaling": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Use KEDA as the sole replica owner for all queued roles",
+              "default": true
+            },
+            "cpuPercent": {
+              "type": "integer",
+              "description": "CPU utilization target",
+              "default": 65,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "memoryPercent": {
+              "type": "integer",
+              "description": "Memory utilization target",
+              "default": 75,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "prometheus": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Add a reviewed traffic, connection or consumer-lag metric to resource triggers",
+                  "default": false
+                },
+                "serverAddress": {
+                  "type": "string",
+                  "description": "Prometheus endpoint supplied by deployment configuration",
+                  "default": ""
+                },
+                "readQuery": {
+                  "type": "string",
+                  "description": "Scalar read-pressure query scoped to this deployment",
+                  "default": ""
+                },
+                "writeQuery": {
+                  "type": "string",
+                  "description": "Scalar write-admission query scoped to this deployment",
+                  "default": ""
+                },
+                "collectorQuery": {
+                  "type": "string",
+                  "description": "Scalar retained-lag query scoped to this consumer group",
+                  "default": ""
+                },
+                "threshold": {
+                  "type": "string",
+                  "description": "Positive average pressure target per replica",
+                  "default": "10",
+                  "pattern": "^[0-9]+(\\.[0-9]+)?$"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "enabled": false,
+                "serverAddress": "",
+                "readQuery": "",
+                "writeQuery": "",
+                "collectorQuery": "",
+                "threshold": "10"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": true,
+            "cpuPercent": 65,
+            "memoryPercent": 75,
+            "prometheus": {
+              "enabled": false,
+              "serverAddress": "",
+              "readQuery": "",
+              "writeQuery": "",
+              "collectorQuery": "",
+              "threshold": "10"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "image": "",
+        "routeTraffic": false,
+        "port": 8080,
+        "bindAddress": "0.0.0.0",
+        "surge": 1,
+        "terminationSeconds": 90,
+        "read": {
+          "secret": "",
+          "replicas": 1,
+          "maxReplicas": 2,
+          "threads": 2
+        },
+        "write": {
+          "secret": "",
+          "replicas": 1,
+          "maxReplicas": 2,
+          "threads": 2
+        },
+        "collector": {
+          "secret": "",
+          "replicas": 1,
+          "maxReplicas": 2,
+          "threads": 1
+        },
+        "resources": {
+          "requests": {
+            "cpu": "250m",
+            "memory": "256Mi"
+          },
+          "limits": {
+            "cpu": "1",
+            "memory": "512Mi"
+          }
+        },
+        "dependencyEgress": [],
+        "autoscaling": {
+          "enabled": true,
+          "cpuPercent": 65,
+          "memoryPercent": 75,
+          "prometheus": {
+            "enabled": false,
+            "serverAddress": "",
+            "readQuery": "",
+            "writeQuery": "",
+            "collectorQuery": "",
+            "threshold": "10"
+          }
+        }
+      }
     }
   },
   "additionalProperties": false,
@@ -1828,6 +2232,57 @@
         "limits": {
           "cpu": "2",
           "memory": "512Mi"
+        }
+      }
+    },
+    "queued": {
+      "enabled": false,
+      "image": "",
+      "routeTraffic": false,
+      "port": 8080,
+      "bindAddress": "0.0.0.0",
+      "surge": 1,
+      "terminationSeconds": 90,
+      "read": {
+        "secret": "",
+        "replicas": 1,
+        "maxReplicas": 2,
+        "threads": 2
+      },
+      "write": {
+        "secret": "",
+        "replicas": 1,
+        "maxReplicas": 2,
+        "threads": 2
+      },
+      "collector": {
+        "secret": "",
+        "replicas": 1,
+        "maxReplicas": 2,
+        "threads": 1
+      },
+      "resources": {
+        "requests": {
+          "cpu": "250m",
+          "memory": "256Mi"
+        },
+        "limits": {
+          "cpu": "1",
+          "memory": "512Mi"
+        }
+      },
+      "dependencyEgress": [],
+      "autoscaling": {
+        "enabled": true,
+        "cpuPercent": 65,
+        "memoryPercent": 75,
+        "prometheus": {
+          "enabled": false,
+          "serverAddress": "",
+          "readQuery": "",
+          "writeQuery": "",
+          "collectorQuery": "",
+          "threshold": "10"
         }
       }
     }

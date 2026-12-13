@@ -24,6 +24,7 @@
   - [Sealed bootstrap references](#sealed-bootstrap-references)
   - [Manual load studies](#manual-load-studies)
   - [Scaling and traffic dashboards](#scaling-and-traffic-dashboards)
+  - [Queued API and collector services](#queued-api-and-collector-services)
 <!-- toc:end -->
 
 The chart separates Windows IIS read/write Deployments and HPAs from one persistent
@@ -305,4 +306,39 @@ acceptance work described in [the delivery guide](../../docs/delivery.md).
 | `load.capacityUnit`               | replicas, cpu-cores, memory-gib or nodes; keep the same geometry throughout a comparison family | `""`    |
 | `load.prometheusPort`             | Private in-cluster Prometheus query port permitted by the generator NetworkPolicy               | `9090`  |
 | `monitoring.stack`                | Logical deployment scope shared by runtime and benchmark metrics                                | `""`    |
+
+### Queued API and collector services
+
+| Name                                           | Description                                                                                 | Value   |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------- | ------- |
+| `queued.enabled`                               | Enable Linux Kafka admission, cached reads and collectors alongside the IIS static frontend | `false` |
+| `queued.image`                                 | Immutable services/api image including @sha256, shared by API and collector commands        | `""`    |
+| `queued.routeTraffic`                          | Route the public business API allowlist through the queued services                         | `false` |
+| `queued.port`                                  | Private API and collector operational listener                                              | `8080`  |
+| `queued.bindAddress`                           | Pod listener interface, independently overrideable                                          | `""`    |
+| `queued.surge`                                 | Maximum extra replicas per role during rollout                                              | `1`     |
+| `queued.terminationSeconds`                    | Grace budget covering bounded SQL, Kafka drain and owned HTTP threads                       | `90`    |
+| `queued.read.secret`                           | Existing namespaced Secret containing complete Settings inputs for the read API             | `""`    |
+| `queued.read.replicas`                         | Initial read API count                                                                      | `1`     |
+| `queued.read.maxReplicas`                      | KEDA read ceiling, included in SQL admission                                                | `2`     |
+| `queued.read.threads`                          | HTTP threads and SQL connection ceiling per read API pod                                    | `2`     |
+| `queued.write.secret`                          | Existing namespaced Secret containing complete Settings inputs for Kafka write admission    | `""`    |
+| `queued.write.replicas`                        | Initial write API count                                                                     | `1`     |
+| `queued.write.maxReplicas`                     | KEDA write-admission ceiling, included in SQL admission                                     | `2`     |
+| `queued.write.threads`                         | HTTP threads and SQL connection ceiling per write API pod                                   | `2`     |
+| `queued.collector.secret`                      | Existing namespaced Secret containing complete Settings inputs for durable consumers        | `""`    |
+| `queued.collector.replicas`                    | Initial collector count                                                                     | `1`     |
+| `queued.collector.maxReplicas`                 | Collector ceiling, bounded by topic partitions and the SQL budget                           | `2`     |
+| `queued.collector.threads`                     | Operational HTTP threads; the serial SQL consumer reserves one additional connection        | `1`     |
+| `queued.resources`                             | CPU and memory for each API or collector pod                                                | `{}`    |
+| `queued.dependencyEgress`                      | Explicit NetworkPolicy egress entries for configured SQL, Kafka and Dragonfly targets       | `[]`    |
+| `queued.autoscaling.enabled`                   | Use KEDA as the sole replica owner for all queued roles                                     | `true`  |
+| `queued.autoscaling.cpuPercent`                | CPU utilization target                                                                      | `65`    |
+| `queued.autoscaling.memoryPercent`             | Memory utilization target                                                                   | `75`    |
+| `queued.autoscaling.prometheus.enabled`        | Add a reviewed traffic, connection or consumer-lag metric to resource triggers              | `false` |
+| `queued.autoscaling.prometheus.serverAddress`  | Prometheus endpoint supplied by deployment configuration                                    | `""`    |
+| `queued.autoscaling.prometheus.readQuery`      | Scalar read-pressure query scoped to this deployment                                        | `""`    |
+| `queued.autoscaling.prometheus.writeQuery`     | Scalar write-admission query scoped to this deployment                                      | `""`    |
+| `queued.autoscaling.prometheus.collectorQuery` | Scalar retained-lag query scoped to this consumer group                                     | `""`    |
+| `queued.autoscaling.prometheus.threshold`      | Positive average pressure target per replica                                                | `""`    |
 

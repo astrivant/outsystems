@@ -15,6 +15,7 @@ shared frontend output and the selected service's files.
 | --- | --- | --- | --- |
 | [IIS](iis/README.md) | `iis/Dockerfile` | Storefront plus separately configured read/write APIs | Windows Docker, LTSC 2022 |
 | [nginx](nginx/README.md) | `nginx/Dockerfile` | Lightweight static storefront with simulated inventory | Linux Docker, including a Mac's Linux engine |
+| [Queued runtime](api/README.md) | `api/Dockerfile` | Kafka admission, cached reads and durable collectors | Linux/amd64 Docker |
 | [Recovery](backup/README.md) | `backup/Dockerfile` | Full/log archive publication and confirmed restore | Linux Docker |
 | [Load runner](load/README.md) | `load/Dockerfile` | Bounded manual scaling and pressure studies | Linux/amd64 Docker |
 | SQL Server | [Helm workload](../helm/outsystems/templates/sql/statefulset.yaml) | Persistent single writer and scoped application logins | The approved GKE deployment |

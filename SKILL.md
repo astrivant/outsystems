@@ -19,3 +19,15 @@ Remote deployment, publishing, load and destruction have separate opt-in entrypo
 Schema policy lives under `.config/schemas/`; upstream schema bodies stay ignored under `.cache/schemas/`. Resolve the GKE matrix once with `python -m scripts.schemas resolve`, then run `python -m scripts.check helm` across its latest three published minor/patch targets. Each worker uses the same frozen upstream source commit.
 
 Keep generated files owned by their generators. Source and tests may be staged without creating a cluster, publishing an image or sending traffic. Report local checks, hosted checks and live acceptance separately.
+
+The optional queued runtime uses `services/api/Dockerfile` for both API and consumer
+commands. Its chart resources live under `templates/queued`, with a synthetic
+reference at `helm/outsystems/references/values-queued.yaml`. Keep all replica
+ceilings and rollout surge within the combined SQL connection budget. Kafka and
+Dragonfly are existing dependency contracts; their backing deployments and topic
+admission precede queued traffic. Preserve private operational listeners.
+
+Run `python -m scripts.check security` for universal-lock dependency auditing.
+Source checks include actionlint, JavaScript grammar, Markdown math and Mermaid
+parsing. `python -m scripts.check source --coverage` produces scoped Python
+coverage. Main publishes its badge through the existing Pages deployment.

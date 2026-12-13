@@ -33,6 +33,15 @@ jobs:
         with:
           name: relay-supply-dist
           path: dist
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: python-runtime-coverage
+          path: .cache/coverage/
+      - name: Include the current run's measured coverage badge
+        run: |
+          set -euo pipefail
+          mkdir -p dist/badges
+          cp .cache/coverage/badges/coverage.svg .cache/coverage/badges/coverage.json dist/badges/
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: dist

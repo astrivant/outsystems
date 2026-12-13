@@ -7,6 +7,7 @@
 - [Owned workload properties](#owned-workload-properties)
 - [Adaptive IIS pools and replica scaling](#adaptive-iis-pools-and-replica-scaling)
 - [Observability and fixed-capacity studies](#observability-and-fixed-capacity-studies)
+- [Queued API and collectors](#queued-api-and-collectors)
 <!-- toc:end -->
 
 These profiles select a supported phase while the parent chart keeps each
@@ -76,3 +77,12 @@ select `static` in both runtime and load controller settings.
 
 The [load-study guide](../../../docs/load-studies.md) defines the twelve source profiles,
 weak/strong math, service/node-group coverage, safe write fixtures and manual commands.
+
+## Queued API and collectors
+
+[`values-queued.yaml`](values-queued.yaml) renders three Linux services on the
+`sql-services` pool alongside the IIS storefront. It shows independent read,
+write-admission and collector scaling, private metrics, dependency egress and the
+combined SQL budget. Its endpoints, image digests and Secret names are synthetic.
+The [runtime guide](../../../services/api/README.md) defines the protected input
+contract and the existing Kafka/Dragonfly prerequisites.

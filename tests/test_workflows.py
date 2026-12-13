@@ -61,7 +61,7 @@ def test_schema_matrix_preserves_parallel_checks_and_exact_artifact_handoff() ->
     assert "needs" not in jobs["client"]
     assert jobs["client"]["strategy"]["fail-fast"] is False
     assert jobs["client"]["strategy"]["matrix"]["python"] == ["3.14.11", "3.15.2"]
-    assert jobs["verify"]["strategy"]["matrix"]["stage"] == ["source", "terraform", "docs"]
+    assert jobs["verify"]["strategy"]["matrix"]["stage"] == ["source", "terraform", "docs", "security"]
     assert jobs["charts"]["needs"] == "versions"
     assert jobs["charts"]["strategy"]["fail-fast"] is False
     assert jobs["charts"]["strategy"]["matrix"] == "${{ fromJSON(needs.versions.outputs.matrix) }}"
@@ -125,10 +125,25 @@ def test_recovery_jobs_are_independent_and_native() -> None:
         job = workflow["jobs"][name]
         assert "needs" not in job and job["runs-on"] == "ubuntu-24.04"
         assert 1 <= job["timeout-minutes"] <= 15
-    assert workflow["jobs"]["backup-image"]["strategy"]["matrix"]["role"] == ["backup", "load"]
+    assert workflow["jobs"]["backup-image"]["strategy"]["matrix"]["role"] == ["backup", "load", "api"]
     recovery = workflow["jobs"]["recovery"]["steps"][-1]
     assert "test_native.py --native-sql" in recovery["run"]
     release = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     roles = release["jobs"]["publish"]["strategy"]["matrix"]["include"]
     assert any(role["role"] == "backup" and role["dockerfile"] == "services/backup/Dockerfile" for role in roles)
     assert any(role["role"] == "load" and role["dockerfile"] == "services/load/Dockerfile" for role in roles)
+
+
+def test_browser_acceptance_stays_off_native_image_critical_path() -> None:
+    """
+    Share the immutable frontend build without serializing browser and native acceptance.
+
+    Returns:
+        None: Browser, IIS and nginx depend only on the source/dist producer.
+    """
+    workflow = yaml.safe_load((ROOT / ".github/workflows/stage-frontend.yml").read_text())
+    jobs = workflow["jobs"]
+    assert all(jobs[name]["needs"] == "verify" for name in ("browser", "iis", "nginx"))
+    assert not any("playwright install" in step.get("run", "") for step in jobs["verify"]["steps"])
+    assert any(step.get("with", {}).get("name") == "relay-supply-dist" for step in jobs["verify"]["steps"])
+    assert any("npm run test:e2e" in step.get("run", "") for step in jobs["browser"]["steps"])

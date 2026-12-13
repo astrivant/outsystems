@@ -14,21 +14,23 @@ import yaml
 
 from scripts.processes import run_tool
 from scripts.schemas.discovery import read, resolve
+from scripts.security import prepare as audit_requirements
 from scripts.tools import kubeconform, load
 
 LOGGER = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def check(stage: str, kubernetes_version: str | None = None) -> None:
+def check(stage: str, kubernetes_version: str | None = None, coverage: bool = False) -> None:
     """
     Execute the selected validation boundary with inherited, visible tool output.
 
     Tool failures propagate as CalledProcessError or TimeoutExpired after owned cleanup.
 
     Args:
-        stage (str): Source, Helm property, Terraform mock or documentation stage.
+        stage (str): Source, Helm property, Terraform mock, documentation or dependency-audit stage.
         kubernetes_version (str | None): One frozen GKE target, otherwise every selected minor.
+        coverage (bool): Measure runtime lines during the source contract suite.
 
     Returns:
         None: Every selected tool returned success.
@@ -38,6 +40,10 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
     """
     LOGGER.info("Validation started: stage=%s", stage)
     if stage == "source":
+        coverage_options: list[str] = []
+        if coverage:
+            (ROOT / ".cache/coverage").mkdir(parents=True, exist_ok=True)
+            coverage_options = ["--cov", "--cov-report=json:.cache/coverage/coverage.json", "--cov-report=xml:.cache/coverage/coverage.xml"]
         run_tool(
             [sys.executable, "-m", "ruff", "check", "scripts", "tests", "pkg/outsystems", "pkg/outsystems-client/outsystems_client"], 60
         )
@@ -74,6 +80,8 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
                 "pytest",
                 "tests/test_processes.py",
                 "tests/test_workflows.py",
+                "tests/test_coverage.py",
+                "tests/test_security.py",
                 "tests/crds",
                 "tests/schemas",
                 "tests/runtime",
@@ -81,11 +89,14 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
                 "tests/client",
                 "tests/benchmark",
                 "-q",
+                *coverage_options,
             ],
             60,
         )
         run_tool([str(Path(sys.executable).with_name("shellcheck")), "tests/services/nginx/test-service.sh"], 60)
         run_tool([str(Path(sys.executable).with_name("shfmt")), "-d", "-i", "4", "tests/services/nginx/test-service.sh"], 60)
+        run_tool([str(Path(sys.executable).with_name("actionlint"))], 60)
+        run_tool(["npm", "run", "check:markdown"], 60)
         run_tool(["npm", "run", "lint"], 60)
         run_tool(["npm", "test"], 60)
     elif stage == "helm":
@@ -152,6 +163,26 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
             run_tool(["terraform", "-chdir=" + directory, "init", "-backend=false", "-lockfile=readonly", "-input=false"], 180)
             run_tool(["terraform", "-chdir=" + directory, "validate"], 60)
         run_tool(["terraform", "-chdir=tests/terraform", "test", "-no-color"], 180)
+    elif stage == "security":
+        (ROOT / ".cache/validation").mkdir(parents=True, exist_ok=True)
+        run_tool(
+            [
+                sys.executable,
+                "-m",
+                "pip_audit",
+                "--requirement",
+                str(audit_requirements(ROOT)),
+                "--no-deps",
+                "--disable-pip",
+                "--strict",
+                "--format",
+                "json",
+                "--output",
+                ".cache/validation/python-audit.json",
+            ],
+            180,
+        )
+        run_tool(["npm", "audit"], 120)
     else:
         run_tool([sys.executable, "scripts/documentation/update-contents.py", "--check"], 30)
         run_tool(["node", "scripts/documentation/check-chart.mjs"], 60)
@@ -166,14 +197,15 @@ def main() -> None:
         None: The selected stage succeeded; failed tools preserve a nonzero exit.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["source", "helm", "terraform", "docs"])
+    parser.add_argument("stage", choices=["source", "helm", "terraform", "docs", "security"])
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument("--coverage", action="store_true", help="Measure Python runtime lines during source checks")
     parser.add_argument("--kubernetes-version", help="One target from the fresh frozen GKE schema matrix")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO, format="%(levelname)s %(message)s")
     if Path.cwd().resolve() != ROOT:
         parser.error("Run validation from the repository root")
-    check(args.stage, args.kubernetes_version)
+    check(args.stage, args.kubernetes_version, args.coverage)
 
 
 if __name__ == "__main__":

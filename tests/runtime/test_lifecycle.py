@@ -68,3 +68,65 @@ def test_api_sigterm_closes_owned_keepalive_and_worker_threads(tmp_path: Path) -
                 process.kill()
                 process.wait(timeout=5)
     assert "Runtime stopped: role=api" in log.read_text()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="The Python service images use POSIX lifecycle signals")
+def test_occupied_listener_closes_dispatcher_clients_and_preserves_signal_handlers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Force a real socket bind failure after the service has created transport clients.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): Replace client closure with observable ownership hooks.
+
+    Returns:
+        None: Setup failure closes both clients, removes Waitress threads and retains handlers.
+    """
+    from threading import enumerate as threads
+
+    from outsystems.cache import DragonflyCache
+    from outsystems.cli import serve
+    from outsystems.configuration import Settings
+    from outsystems.kafka import KafkaPublisher
+    from waitress.task import ThreadedTaskDispatcher
+
+    closed: list[str] = []
+    dispatchers: list[ThreadedTaskDispatcher] = []
+    original = ThreadedTaskDispatcher.set_thread_count
+
+    def track_dispatcher(dispatcher: ThreadedTaskDispatcher, count: int) -> None:
+        """
+        Capture the actual owned worker pool while retaining Waitress behavior.
+
+        Args:
+            dispatcher (ThreadedTaskDispatcher): Actual service-owned pool.
+            count (int): Requested live thread count.
+
+        Returns:
+            None: Worker count was applied.
+        """
+        dispatchers.append(dispatcher)
+        original(dispatcher, count)
+
+    monkeypatch.setattr(DragonflyCache, "close", lambda self: closed.append("cache"))
+    monkeypatch.setattr(KafkaPublisher, "close", lambda self: closed.append("publisher"))
+    monkeypatch.setattr(ThreadedTaskDispatcher, "set_thread_count", track_dispatcher)
+    before = {item.ident for item in threads()}
+    handlers = {signum: signal.getsignal(signum) for signum in (signal.SIGTERM, signal.SIGINT)}
+    with socket.socket() as occupied:
+        occupied.bind(("127.0.0.1", 0))
+        occupied.listen()
+        settings = Settings(
+            "localhost,1433",
+            "synthetic-fixture",
+            "relay_read",
+            "127.0.0.1:19092",
+            kafka_security="PLAINTEXT",
+            bind_address="127.0.0.1",
+            port=occupied.getsockname()[1],
+        )
+        with pytest.raises(OSError):
+            serve("api", settings)
+    assert closed == ["publisher", "cache"]
+    assert dispatchers and all(len(item.threads) == 0 for item in dispatchers)
+    assert {item.ident for item in threads()} == before
+    assert all(signal.getsignal(signum) == previous for signum, previous in handlers.items())

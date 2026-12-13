@@ -7,12 +7,13 @@
     "dev": "vite --config pkg/frontend/vite.config.mjs",
     "build": "vite build --config pkg/frontend/vite.config.mjs",
     "preview": "vite preview --config pkg/frontend/vite.config.mjs",
-    "test": "node --test tests/unit/*.test.mjs",
+    "test": "node --test tests/unit/*.test.mjs scripts/documentation/*.test.mjs",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.mjs",
     "test:nginx": "bash tests/services/nginx/test-service.sh",
-    "lint": "eslint --config .config/eslint.config.mjs tests/e2e/iis tests/unit/iis-configuration.test.mjs pkg/frontend/vite.config.mjs",
+    "lint": "eslint --config .config/eslint.config.mjs .",
     "test:iis": "playwright test --config tests/e2e/iis/playwright.config.mjs",
-    "test:iis:gateway": "vite --config tests/e2e/iis/gateway.config.mjs"
+    "test:iis:gateway": "vite --config tests/e2e/iis/gateway.config.mjs",
+    "check:markdown": "node scripts/documentation/check-markdown.mjs"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -20,12 +21,24 @@
   },
   "devDependencies": {
     "@bitnami/readme-generator-for-helm": "github:astrivant/readme-generator-for-helm#5e1b7225bc9fc6aa65b8b5297343cceb40800c43",
+    "@eslint/js": "10.0.1",
+    "@mathjax/src": "4.1.3",
     "@playwright/test": "1.66.0",
-    "vite": "8.4.2",
     "eslint": "10.17.0",
-    "@eslint/js": "10.0.1"
+    "globals": "17.15.0",
+    "jsdom": "31.3.0",
+    "katex": "0.19.1",
+    "mermaid": "12.4.1",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "vite": "8.4.2"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=24.22.3 <25"
+  },
+  "overrides": {
+    "katex": "$katex"
   }
 }

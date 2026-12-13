@@ -1,0 +1,99 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.queued.enabled }}
+{{- range $role := list "read" "write" "collector" }}
+{{- $tier := index $.Values.queued $role }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: queued-{{ $role }}
+  namespace: {{ $.Values.namespaces.iis }}
+spec:
+  replicas: {{ $tier.replicas }}
+  revisionHistoryLimit: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: {{ $.Values.queued.surge }}
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: queued
+      app.kubernetes.io/component: {{ $role }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: queued
+        app.kubernetes.io/component: {{ $role }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ $.Values.queued.terminationSeconds }}
+      {{- include "outsystems.placement" (dict "os" "linux" "role" "sql-services") | nindent 6 }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: queued
+              app.kubernetes.io/component: {{ $role }}
+      containers:
+        - name: {{ $role }}
+          image: {{ $.Values.queued.image | quote }}
+          args:
+            - {{ ternary "consumer" "api" (eq $role "collector") }}
+          envFrom:
+            - secretRef:
+                name: {{ $tier.secret | quote }}
+          env:
+            - name: OUTSYSTEMS_BIND_ADDRESS
+              value: {{ $.Values.queued.bindAddress | quote }}
+            - name: PORT
+              value: {{ $.Values.queued.port | quote }}
+            - name: OUTSYSTEMS_HTTP_THREADS
+              value: {{ $tier.threads | quote }}
+          ports:
+            - name: http
+              containerPort: {{ $.Values.queued.port }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            timeoutSeconds: 2
+          readinessProbe:
+            httpGet:
+              path: {{ ternary "/readyz/read" "/readyz" (eq $role "read") }}
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 8
+          resources:
+            {{- toYaml $.Values.queued.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: temporary
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+{{- end }}
+{{- end }}

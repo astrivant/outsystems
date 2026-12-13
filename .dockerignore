@@ -32,3 +32,6 @@
 
 !services/load/
 !services/load/Dockerfile
+
+!services/api/
+!services/api/Dockerfile

@@ -38,6 +38,10 @@ ruamel-yaml = "0.18.17"
 shellcheck-py = "0.11.0.1"
 shfmt-py = "4.3.0"
 grafana-foundation-sdk = "1769699998!10.1.0"
+pytest-cov = "7.1.0"
+coverage = "7.18.0"
+actionlint-py = "1.7.12.25"
+pip-audit = "2.10.1"
 [tool.poetry.group.benchmark.dependencies]
 outsystems-client = {path = "pkg/outsystems-client", develop = true}
 
@@ -72,3 +76,11 @@ skip-checking-short-docstrings = false
 [build-system]
 requires = ["poetry-core==2.5.0"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.coverage.run]
+source = ["pkg/outsystems", "pkg/outsystems-client/outsystems_client"]
+relative_files = true
+data_file = ".cache/coverage/.coverage"
+
+[tool.coverage.report]
+show_missing = true

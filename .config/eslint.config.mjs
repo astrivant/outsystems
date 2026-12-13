@@ -1,13 +1,15 @@
 import js from "@eslint/js";
+import globals from "globals";
 
 export default [
+  { ignores: ["node_modules/**", ".cache/**", ".venv/**", "dist/**"] },
   {
     ...js.configs.recommended,
-    files: ["tests/e2e/iis/**/*.mjs", "tests/unit/iis-configuration.test.mjs", "pkg/frontend/vite.config.mjs"],
+    files: ["**/*.mjs"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
-      globals: { URL: "readonly", console: "readonly" },
+      globals: { ...globals.node, ...globals.browser },
     },
   },
 ];

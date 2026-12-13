@@ -97,9 +97,10 @@ function Invoke-TestEndToEndMain {
             SQL_READ_PASSWORD = $credentials['read']
             SQL_WRITE_PASSWORD = $credentials['write']
         } -QueryDirectory (Join-Path $root 'pkg/outsystems/sql')
+        # HNS can translate the destination interface. Bound the rule to the owned SQL port and NAT peers.
         New-NetFirewallRule -Name ('relay-e2e-' + $owner) -DisplayName 'Disposable IIS e2e SQL' `
             -Direction Inbound -Action Allow -Protocol TCP -LocalPort $SqlPort `
-            -LocalAddress $nat[0].Gateway -RemoteAddress $nat[0].Subnet | Out-Null
+            -RemoteAddress $nat[0].Subnet | Out-Null
 
         foreach ($role in @('read', 'write')) {
             [Environment]::SetEnvironmentVariable('SQL_SERVER', ('tcp:' + $nat[0].Gateway + ',' + $SqlPort))
@@ -114,6 +115,11 @@ function Invoke-TestEndToEndMain {
             if ($LASTEXITCODE -ne 0 -or $ip.Trim() -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'IIS container IP discovery failed.' }
             $url = 'http://' + $ip.Trim()
             [Environment]::SetEnvironmentVariable(('IIS_E2E_' + $role.ToUpperInvariant() + '_URL'), $url)
+            # Prove TCP and authenticated SQL from the same container before attributing failure to IIS.
+            docker cp (Join-Path $PSScriptRoot 'Probe-Sql.ps1') ($name + ':C:\Probe-Sql.ps1')
+            if ($LASTEXITCODE -ne 0) { throw 'The owned SQL probe could not be delivered.' }
+            docker exec $name powershell -NoLogo -NoProfile -NonInteractive -File C:\Probe-Sql.ps1
+            if ($LASTEXITCODE -ne 0) { throw 'The container-to-SQL boundary probe failed.' }
             Write-Stage ('Waiting for SQL-ready IIS role: ' + $role)
             Wait-FixtureEndpoint -Url ($url + '/readyz')
         }

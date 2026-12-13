@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import logging
 import signal
+from contextlib import ExitStack
 from socket import socket
 from threading import Thread
 from typing import TYPE_CHECKING, Literal
@@ -36,6 +37,7 @@ def serve(role: Literal["api", "consumer"], settings: Settings) -> None:
     """
     from waitress import wasyncore
     from waitress.server import create_server
+    from waitress.task import ThreadedTaskDispatcher
 
     from outsystems.cache import DragonflyCache
     from outsystems.collector import Collector
@@ -48,18 +50,7 @@ def serve(role: Literal["api", "consumer"], settings: Settings) -> None:
     status.traffic.service = "api" if role == "api" else "collector"
     status.traffic.stack = settings.stack
     store = SqlStore(settings)
-    cache = DragonflyCache.create(settings, status.traffic)
-    publisher = KafkaPublisher(settings)
     socket_map: dict[int, socket] = {}
-    server = create_server(
-        ApiBuilder(store, publisher, cache, status).build(role == "api"),
-        map=socket_map,
-        host=settings.bind_address,
-        port=settings.port,
-        threads=settings.threads,
-        channel_timeout=15,
-        max_request_body_size=8192,
-    )
 
     def stop(signum: int, frame: FrameType | None) -> None:
         """
@@ -92,26 +83,44 @@ def serve(role: Literal["api", "consumer"], settings: Settings) -> None:
         finally:
             status.stop.set()
 
-    for signum in (signal.SIGTERM, signal.SIGINT):
-        signal.signal(signum, stop)
-    worker = Thread(target=collect, name="outsystems-collector") if role == "consumer" else None
-    if worker is not None:
-        worker.start()
-    LOGGER.info("HTTP listener started: role=%s port=%s threads=%s", role, settings.port, settings.threads)
-    try:
-        # One bounded SDK poll returns signal and collector failures to the I/O owner.
-        while not status.stop.is_set():
-            wasyncore.loop(timeout=1, count=1, map=socket_map)
-    finally:
-        status.stop.set()
-        server.close()
-        server.task_dispatcher.shutdown(timeout=10)
-        wasyncore.close_all(map=socket_map)
-        if worker is not None:
-            worker.join()
-        publisher.close()
-        cache.close()
-        LOGGER.info("Runtime stopped: role=%s", role)
+    # Register each resource immediately so later initialization failures unwind their predecessors.
+    with ExitStack() as ownership:
+        cache = DragonflyCache.create(settings, status.traffic)
+        ownership.callback(cache.close)
+        publisher = KafkaPublisher(settings)
+        ownership.callback(publisher.close)
+        dispatcher = ThreadedTaskDispatcher()
+        ownership.callback(dispatcher.shutdown, timeout=10)
+        ownership.callback(wasyncore.close_all, map=socket_map)
+        try:
+            dispatcher.set_thread_count(settings.threads)
+            # Supplying our pinned Waitress dispatcher also covers failure during listener binding.
+            server = create_server(
+                ApiBuilder(store, publisher, cache, status).build(role == "api"),
+                map=socket_map,
+                _dispatcher=dispatcher,
+                host=settings.bind_address,
+                port=settings.port,
+                threads=settings.threads,
+                channel_timeout=15,
+                max_request_body_size=8192,
+            )
+            ownership.callback(server.close)
+            for signum in (signal.SIGTERM, signal.SIGINT):
+                previous = signal.signal(signum, stop)
+                ownership.callback(signal.signal, signum, previous)
+            worker = Thread(target=collect, name="outsystems-collector") if role == "consumer" else None
+            if worker is not None:
+                worker.start()
+                ownership.callback(worker.join)
+            LOGGER.info("HTTP listener started: role=%s port=%s threads=%s", role, settings.port, settings.threads)
+            # One bounded SDK poll returns signal and collector failures to the I/O owner.
+            while not status.stop.is_set():
+                wasyncore.loop(timeout=1, count=1, map=socket_map)
+        finally:
+            status.stop.set()
+    LOGGER.info("Runtime stopped: role=%s", role)
+
     if status.failed:
         raise DependencyUnavailable("The collector terminated before successful shutdown")
 

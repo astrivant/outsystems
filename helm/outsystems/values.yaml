@@ -362,3 +362,77 @@ load:
 ## @param load.capacityUnit [string] replicas, cpu-cores, memory-gib or nodes; keep the same geometry throughout a comparison family
 ## @param load.prometheusPort [integer] Private in-cluster Prometheus query port permitted by the generator NetworkPolicy
 ## @param monitoring.stack [string] Logical deployment scope shared by runtime and benchmark metrics
+
+## @section Queued API and collector services
+## @param queued.enabled [boolean] Enable Linux Kafka admission, cached reads and collectors alongside the IIS static frontend
+## @param queued.image [string] Immutable services/api image including @sha256, shared by API and collector commands
+## @param queued.routeTraffic [boolean] Route the public business API allowlist through the queued services
+## @param queued.port [integer] Private API and collector operational listener
+## @param queued.bindAddress [string] Pod listener interface, independently overrideable
+## @param queued.surge [integer] Maximum extra replicas per role during rollout
+## @param queued.terminationSeconds [integer] Grace budget covering bounded SQL, Kafka drain and owned HTTP threads
+## @param queued.read.secret [string] Existing namespaced Secret containing complete Settings inputs for the read API
+## @param queued.read.replicas [integer] Initial read API count
+## @param queued.read.maxReplicas [integer] KEDA read ceiling, included in SQL admission
+## @param queued.read.threads [integer] HTTP threads and SQL connection ceiling per read API pod
+## @param queued.write.secret [string] Existing namespaced Secret containing complete Settings inputs for Kafka write admission
+## @param queued.write.replicas [integer] Initial write API count
+## @param queued.write.maxReplicas [integer] KEDA write-admission ceiling, included in SQL admission
+## @param queued.write.threads [integer] HTTP threads and SQL connection ceiling per write API pod
+## @param queued.collector.secret [string] Existing namespaced Secret containing complete Settings inputs for durable consumers
+## @param queued.collector.replicas [integer] Initial collector count
+## @param queued.collector.maxReplicas [integer] Collector ceiling, bounded by topic partitions and the SQL budget
+## @param queued.collector.threads [integer] Operational HTTP threads; the serial SQL consumer reserves one additional connection
+## @param queued.resources [object] CPU and memory for each API or collector pod
+## @param queued.dependencyEgress [array] Explicit NetworkPolicy egress entries for configured SQL, Kafka and Dragonfly targets
+## @param queued.autoscaling.enabled [boolean] Use KEDA as the sole replica owner for all queued roles
+## @param queued.autoscaling.cpuPercent [integer] CPU utilization target
+## @param queued.autoscaling.memoryPercent [integer] Memory utilization target
+## @param queued.autoscaling.prometheus.enabled [boolean] Add a reviewed traffic, connection or consumer-lag metric to resource triggers
+## @param queued.autoscaling.prometheus.serverAddress [string] Prometheus endpoint supplied by deployment configuration
+## @param queued.autoscaling.prometheus.readQuery [string] Scalar read-pressure query scoped to this deployment
+## @param queued.autoscaling.prometheus.writeQuery [string] Scalar write-admission query scoped to this deployment
+## @param queued.autoscaling.prometheus.collectorQuery [string] Scalar retained-lag query scoped to this consumer group
+## @param queued.autoscaling.prometheus.threshold [string] Positive average pressure target per replica
+queued:
+  enabled: false
+  image: ""
+  routeTraffic: false
+  port: 8080
+  bindAddress: 0.0.0.0
+  surge: 1
+  terminationSeconds: 90
+  read:
+    secret: ""
+    replicas: 1
+    maxReplicas: 2
+    threads: 2
+  write:
+    secret: ""
+    replicas: 1
+    maxReplicas: 2
+    threads: 2
+  collector:
+    secret: ""
+    replicas: 1
+    maxReplicas: 2
+    threads: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 512Mi
+  dependencyEgress: []
+  autoscaling:
+    enabled: true
+    cpuPercent: 65
+    memoryPercent: 75
+    prometheus:
+      enabled: false
+      serverAddress: ""
+      readQuery: ""
+      writeQuery: ""
+      collectorQuery: ""
+      threshold: '10'

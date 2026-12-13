@@ -17,6 +17,9 @@ Input: the chart root with its merged Values. Output: empty text; invalid inputs
 */}}
 {{- define "outsystems.validate" -}}
 {{- include "outsystems.validateLoad" . }}
+{{- if and .Values.queued.routeTraffic (not .Values.queued.enabled) }}
+{{- fail "Queued public routing requires its services to be enabled" }}
+{{- end }}
 {{- if .Values.workloads.enabled }}
 {{- if not (regexMatch "@sha256:[a-f0-9]{64}$" .Values.iis.image) }}
 {{- fail "iis.image requires an immutable published Windows image digest" }}
@@ -24,8 +27,36 @@ Input: the chart root with its merged Values. Output: empty text; invalid inputs
 {{- if and (ne .Values.iis.runtime.workerProcesses "auto") (gt (int .Values.iis.runtime.workerProcesses) (int .Values.iis.runtime.maxWorkerProcesses)) }}
 {{- fail "The fixed IIS worker count exceeds its configured process ceiling" }}
 {{- end }}
-{{- if gt (add (mul (add .Values.iis.read.maxReplicas .Values.iis.write.maxReplicas (mul 2 .Values.iis.surge)) .Values.iis.connectionPool) .Values.sql.reservedConnections) (int .Values.sql.connectionBudget) }}
-{{- fail "IIS HPA ceilings plus rollout surge exceed the reviewed SQL connection budget" }}
+{{- $queuedConnections := 0 }}
+{{- if .Values.queued.enabled }}
+{{- if not (regexMatch "@sha256:[a-f0-9]{64}$" .Values.queued.image) }}
+{{- fail "queued.image requires an immutable published runtime image digest" }}
+{{- end }}
+{{- range $role := list "read" "write" "collector" }}
+{{- $tier := index $.Values.queued $role }}
+{{- $_ := required "Each queued role requires its own protected configuration Secret reference" $tier.secret }}
+{{- if gt (int $tier.replicas) (int $tier.maxReplicas) }}
+{{- fail "Queued initial replicas must fit their KEDA ceiling" }}
+{{- end }}
+{{- $slots := int $tier.threads }}
+{{- if eq $role "collector" }}{{- $slots = add1 $slots }}{{- end }}
+{{- $queuedConnections = add $queuedConnections (mul (add $tier.maxReplicas $.Values.queued.surge) $slots) }}
+{{- if $.Values.queued.autoscaling.prometheus.enabled }}
+{{- $_ := required "Queued Prometheus scaling requires a scoped pressure query for each role" (index $.Values.queued.autoscaling.prometheus (printf "%sQuery" $role)) }}
+{{- end }}
+{{- end }}
+{{- if and .Values.network.enabled (empty .Values.queued.dependencyEgress) }}
+{{- fail "Queued services require explicit SQL, Kafka and cache dependency egress" }}
+{{- end }}
+{{- if .Values.queued.autoscaling.prometheus.enabled }}
+{{- $_ := required "Queued Prometheus scaling requires its metrics endpoint" .Values.queued.autoscaling.prometheus.serverAddress }}
+{{- if le (float64 .Values.queued.autoscaling.prometheus.threshold) 0.0 }}
+{{- fail "Queued Prometheus pressure threshold must be positive" }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if gt (add (mul (add .Values.iis.read.maxReplicas .Values.iis.write.maxReplicas (mul 2 .Values.iis.surge)) .Values.iis.connectionPool) .Values.sql.reservedConnections $queuedConnections) (int .Values.sql.connectionBudget) }}
+{{- fail "IIS and queued ceilings plus rollout surge exceed the reviewed SQL connection budget" }}
 {{- end }}
 {{- end }}
 {{- if or (gt (int .Values.iis.runtime.admission.minimum) (int .Values.iis.runtime.admission.initial)) (gt (int .Values.iis.runtime.admission.minimum) (int .Values.iis.connectionPool)) }}

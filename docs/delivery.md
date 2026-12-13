@@ -8,6 +8,7 @@
 - [Pending implementation and live evidence](#pending-implementation-and-live-evidence)
 - [Kubernetes compatibility](#kubernetes-compatibility)
 - [Windows runner readiness](#windows-runner-readiness)
+- [Source acceptance and coverage](#source-acceptance-and-coverage)
 <!-- toc:end -->
 
 The maintained branch adds the workload-owned GKE module, independent role pools,
@@ -37,10 +38,17 @@ zero signing keys.
 
 The platform root now models ordered CRD, controller and workload releases.
 The [versioned CRD/schema compiler](crd-bootstrap.md) now supplies source-bound
-bootstrap charts and native validation. Remaining source work includes the bounded
-HTTPS load generator, complete
-monitoring/rightsizing rules, signing-key delivery and image attestations, and
-protected plan/apply entrypoints. These items gate the paid rollout.
+bootstrap charts and native validation. The bounded HTTPS load generator,
+capacity recording, Prometheus rules and Grafana dashboards are implemented in
+[`pkg/outsystems/benchmark`](../pkg/outsystems/benchmark) and
+[`helm/outsystems/files`](../helm/outsystems/files). Optional queued read,
+write-admission and collector delivery lives under
+[`templates/queued`](../helm/outsystems/templates/queued).
+
+Remaining delivery work includes signing-key lifecycle enrollment, independently
+verified image attestations, and protected plan/apply entrypoints. Kafka and
+Dragonfly backing services require their reviewed installation, credentials and
+network admission before queued traffic begins. These items gate the paid rollout.
 
 The optional readable SQL replica also requires a configured replication topology,
 its own persistent storage and lag/readiness verification. Merely adding a reader
@@ -81,3 +89,34 @@ a different container OS and exhausted probes fail the job before publication.
 This follows the [runner-image maintainers' remedy for the Windows boot race](https://github.com/actions/runner-images/issues/13729).
 The failed [Windows job](https://github.com/astrivant/outsystems/actions/runs/49027296124)
 reported a missing Docker named pipe before the image build began.
+
+## Source acceptance and coverage
+
+The source gate measures executable lines in `pkg/outsystems` and the standalone
+client through the source contract suite. Raw JSON/XML and a source-bound badge
+receipt are retained as the `python-runtime-coverage` CI artifact for seven days.
+Main's existing Pages job publishes the same run's badge and receipt after all
+required checks succeed. The README badge becomes available after that first
+accepted main deployment. This measurement covers Python source contracts;
+native SQL, Windows/IIS, frontend browser and GKE acceptance have separate evidence.
+
+The local equivalent, from the repository root after `poetry sync` and `npm ci`:
+
+```bash
+poetry run python -m scripts.check source --coverage
+poetry run python -m scripts.coverage --source "$(git rev-parse HEAD)"
+```
+
+The second command binds the local report to the selected commit. Keep local
+working-tree overlays explicit when interpreting that report. Actionlint,
+Markdown MathJax/KaTeX and Mermaid parsing run in the same source gate and hooks.
+The JavaScript grammar checker covers maintained `.mjs` files; Vite and browser
+acceptance compile and execute the React JSX frontend.
+
+The independent `security` CI coordinate audits every published Python package
+in the universal Poetry lock and the locked npm tree. All platform coordinates
+remain in scope. The declared first-party client path is excluded from registry
+vulnerability queries; unexpected package origins fail projection. The audit
+consumes exact requirements without dependency resolution or installation. Run it locally with
+`poetry run python -m scripts.check security`; the Python report is written to
+`.cache/validation/python-audit.json`.

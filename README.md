@@ -1,5 +1,7 @@
 # OutSystems
 
+[![Python runtime line coverage](https://astrivant.github.io/outsystems/badges/coverage.svg)](https://astrivant.github.io/outsystems/badges/coverage.json)
+
 OutSystems uses the fictional Relay Supply storefront to demonstrate read/write service placement with a small electronics
 storefront. Its local preview uses browser-owned inventory; the GKE deployment sends
 bounded work through separate Windows IIS services to a persistent SQL Server.
@@ -18,7 +20,8 @@ Independent node groups make each tier's capacity and bottlenecks visible.
 
 ## Quick start
 
-Use Node 26 and the committed npm lockfile:
+Use Node 24.22.3 and the committed npm lockfile. The pinned Helm documentation
+generator supports the Node 24 release line:
 
 ```bash
 npm ci
@@ -56,6 +59,13 @@ and bounded traffic generation. Writes accept UUID retry identities and perform
 atomic stock changes. See the [API contract](docs/api.md) for routes and outcomes. SQL logins have separate read and write grants. See
 [`services/iis`](services/iis) for the handlers, parameterized queries and bootstrap.
 Operational endpoints stay outside the public Gateway route allowlist.
+
+The optional [queued runtime](services/api/README.md) adds Linux read APIs,
+Kafka-backed write admission, Dragonfly reads and durable SQL collectors.
+[`values-queued.yaml`](helm/outsystems/references/values-queued.yaml) renders their
+independent KEDA deployments and Gateway routing. Existing Kafka and Dragonfly
+services, protected role credentials and explicit dependency egress are required.
+See [delivery acceptance](docs/delivery.md) for publication and rollout gates.
 
 ## Python API client
 

@@ -1,0 +1,50 @@
+# Synthetic render fixture. Supply deployment images, secrets and peer identities separately.
+workloads:
+  enabled: true
+iis:
+  image: example.invalid/iis@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+sql:
+  connectionBudget: 128
+gateway:
+  enabled: true
+  hostname: storefront.example.invalid
+  certificateMap: example-certificate-map
+  addressName: example-https
+  securityPolicy: example-boundary
+monitoring:
+  enabled: true
+queued:
+  enabled: true
+  image: example.invalid/api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  routeTraffic: true
+  read:
+    secret: example-read-runtime
+  write:
+    secret: example-write-runtime
+  collector:
+    secret: example-collector-runtime
+  dependencyEgress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: sql-data
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sql-writer
+      ports:
+        - protocol: TCP
+          port: 1433
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: example-queue
+      ports:
+        - protocol: TCP
+          port: 9093
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: example-cache
+      ports:
+        - protocol: TCP
+          port: 6379
