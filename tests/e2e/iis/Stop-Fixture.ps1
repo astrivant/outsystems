@@ -28,9 +28,11 @@ function Invoke-StopFixtureMain {
             $existing = docker ps --all --filter ("name=^/" + $name + '$') --format '{{.ID}}'
             if ($LASTEXITCODE -ne 0) { $failures += 'The Windows Docker API is unavailable during cleanup.'; continue }
             if ([string]::IsNullOrWhiteSpace($existing)) { continue }
-            $label = docker inspect --format '{{index .Config.Labels "relay.e2e.owner"}}' $name 2>$null
+            # JSON avoids embedded native-command quotes on Windows PowerShell 5.1.
+            $labelJson = docker inspect --format '{{json .Config.Labels}}' $name 2>$null
             if ($LASTEXITCODE -eq 0) {
-                if ($label.Trim() -cne $state.owner) { $failures += 'A container ownership label differs from the journal.'; continue }
+                $label = ($labelJson | ConvertFrom-Json).'relay.e2e.owner'
+                if ([string]$label -cne $state.owner) { $failures += 'A container ownership label differs from the journal.'; continue }
                 # Native stderr is useful failure evidence; collecting it must preserve subsequent cleanup.
                 & { $ErrorActionPreference = 'Continue'; docker logs --tail 100 $name 2>&1 } |
                     Out-File -LiteralPath (Join-Path $evidence ($role + '.log')) -Encoding UTF8
@@ -38,7 +40,7 @@ function Invoke-StopFixtureMain {
                 if ($LASTEXITCODE -ne 0) { $failures += 'An owned IIS container remained after removal.' }
             }
         }
-        catch { $failures += ('Owned IIS cleanup failed for role ' + $role + '.') }
+        catch { $failures += ('Owned IIS cleanup failed for role ' + $role + ' (' + $_.Exception.GetType().Name + ').') }
     }
     try {
         $service = Get-Service -Name ('MSSQL$' + $state.instance) -ErrorAction SilentlyContinue

@@ -77,6 +77,8 @@ function Invoke-TestEndToEndMain {
     foreach ($key in $keys) { $previous[$key] = [Environment]::GetEnvironmentVariable($key) }
     $credentials = @{}
     $random = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $primaryFailure = $null
+    $cleanupFailure = $null
     try {
         Write-Stage 'Windows browser-to-IIS-to-SQL e2e fixture started'
         & (Join-Path $PSScriptRoot 'Install-Sql.ps1') -StatePath $statePath
@@ -108,6 +110,7 @@ function Invoke-TestEndToEndMain {
             if ($LASTEXITCODE -ne 0 -or $ip.Trim() -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'IIS container IP discovery failed.' }
             $url = 'http://' + $ip.Trim()
             [Environment]::SetEnvironmentVariable(('IIS_E2E_' + $role.ToUpperInvariant() + '_URL'), $url)
+            Write-Stage ('Waiting for SQL-ready IIS role: ' + $role)
             Wait-FixtureEndpoint -Url ($url + '/readyz')
         }
         # Browser processes inherit endpoint coordinates only; passwords leave the child environment now.
@@ -121,12 +124,19 @@ function Invoke-TestEndToEndMain {
         if ($LASTEXITCODE -ne 0) { throw 'The real SQL browser acceptance suite failed.' }
         Write-Stage 'Windows browser-to-IIS-to-SQL e2e suite passed'
     }
+    catch { $primaryFailure = $_ }
     finally {
         $random.Dispose()
         $credentials.Clear()
         foreach ($key in $keys) { [Environment]::SetEnvironmentVariable($key, $previous[$key]) }
-        & (Join-Path $PSScriptRoot 'Stop-Fixture.ps1') -StatePath $statePath
+        try { & (Join-Path $PSScriptRoot 'Stop-Fixture.ps1') -StatePath $statePath }
+        catch { $cleanupFailure = $_ }
     }
+    if ($null -ne $primaryFailure) {
+        if ($null -ne $cleanupFailure) { Write-Stage 'Cleanup also failed; the always-run cleanup step retains its retry.' }
+        throw $primaryFailure
+    }
+    if ($null -ne $cleanupFailure) { throw $cleanupFailure }
 }
 
 Invoke-TestEndToEndMain @PSBoundParameters
