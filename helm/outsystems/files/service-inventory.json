@@ -258,13 +258,13 @@
     },
     {
       "class": "sql-services",
-      "delivery": "Python runtime; chart delivery pending",
+      "delivery": "optional queued chart workload",
       "name": "api",
       "scaling": "replicas"
     },
     {
       "class": "sql-services",
-      "delivery": "Python runtime; chart delivery pending",
+      "delivery": "optional queued chart workload",
       "name": "collector",
       "scaling": "replicas"
     },

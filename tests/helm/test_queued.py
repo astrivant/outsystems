@@ -4,6 +4,7 @@ Verify optional queued services, graph routing, resource bounds and SQL admissio
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -40,11 +41,18 @@ def test_queued_roles_have_owned_runtime_scaling_and_routes(schema_snapshot: Sna
         timeout=60,
     )
     resources = [row for row in yaml.safe_load_all(raw) if row]
+    inventory = {item["name"]: item for item in json.loads((ROOT / "helm/outsystems/files/service-inventory.json").read_text())["services"]}
     for role in ("read", "write", "collector"):
         selected = {row["kind"]: row for row in resources if row.get("metadata", {}).get("name") == "queued-" + role}
         assert {"Deployment", "Service", "ScaledObject", "ServiceMonitor"} <= set(selected)
         pod = selected["Deployment"]["spec"]["template"]["spec"]
         process = pod["containers"][0]
+        labels = selected["Deployment"]["spec"]["template"]["metadata"]["labels"]
+        logical = labels["app.kubernetes.io/name"]
+        assert logical == ("collector" if role == "collector" else "api")
+        assert inventory[logical]["class"] == pod["nodeSelector"]["outsystems.astrivant.com/class"]
+        assert inventory[logical]["delivery"] == "optional queued chart workload"
+        assert labels["app.kubernetes.io/part-of"] == "queued"
         assert process["args"] == (["consumer"] if role == "collector" else ["api"])
         assert process["envFrom"] == [{"secretRef": {"name": "example-" + role + "-runtime"}}]
         assert process["securityContext"]["readOnlyRootFilesystem"] is True

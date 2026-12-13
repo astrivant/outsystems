@@ -18,12 +18,13 @@ spec:
       maxUnavailable: 0
   selector:
     matchLabels:
-      app.kubernetes.io/name: queued
+      app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role }}
       app.kubernetes.io/component: {{ $role }}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: queued
+        app.kubernetes.io/part-of: queued
+        app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role }}
         app.kubernetes.io/component: {{ $role }}
     spec:
       automountServiceAccountToken: false
@@ -42,7 +43,7 @@ spec:
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
             matchLabels:
-              app.kubernetes.io/name: queued
+              app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role }}
               app.kubernetes.io/component: {{ $role }}
       containers:
         - name: {{ $role }}

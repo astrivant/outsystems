@@ -115,13 +115,13 @@ groups:
     labels:
       service: api
       workload_class: sql-services
-      delivery: Python runtime; chart delivery pending
+      delivery: optional queued chart workload
   - record: outsystems:expected_service:info
     expr: vector(1)
     labels:
       service: collector
       workload_class: sql-services
-      delivery: Python runtime; chart delivery pending
+      delivery: optional queued chart workload
   - record: outsystems:expected_service:info
     expr: vector(1)
     labels:

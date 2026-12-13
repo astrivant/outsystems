@@ -37,17 +37,30 @@ Describe 'Bounded IIS cold-start probes' {
         & $script:probe
         Should -Invoke Invoke-WebRequest -Times 2 -Exactly -ParameterFilter { $Uri.AbsolutePath -eq '/assets/test.js' }
         Should -Invoke Invoke-WebRequest -Times 1 -Exactly -ParameterFilter { $Uri.AbsolutePath -eq '/startupz' }
-        Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Seconds -eq 1 }
+        Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Milliseconds -eq 1000 }
     }
-    It 'fails a persistent timeout after five attempts with capped exponential waits' {
+    It 'fails persistent startup after its hard attempt ceiling with capped exponential waits' {
         Mock Invoke-WebRequest {
             throw [Net.WebException]::new('Synthetic timeout', $null, [Net.WebExceptionStatus]::Timeout, $null)
         }
         { & $script:probe } | Should -Throw '*Synthetic timeout*'
-        Should -Invoke Invoke-WebRequest -Times 5 -Exactly
-        Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Seconds -eq 1 }
-        Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Seconds -eq 2 }
-        Should -Invoke Start-Sleep -Times 2 -Exactly -ParameterFilter { $Seconds -eq 4 }
+        Should -Invoke Invoke-WebRequest -Times 30 -Exactly
+        Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Milliseconds -eq 1000 }
+        Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Milliseconds -eq 2000 }
+        Should -Invoke Start-Sleep -Times 27 -Exactly -ParameterFilter { $Milliseconds -eq 4000 }
+    }
+    It 'admits a cold worker after more transient failures than the previous startup ceiling' {
+        $script:startupAttempts = 0
+        Mock Invoke-WebRequest {
+            $script:startupAttempts++
+            if ($script:startupAttempts -le 7) {
+                throw [Net.WebException]::new('Synthetic cold worker', $null, [Net.WebExceptionStatus]::ConnectFailure, $null)
+            }
+            return [pscustomobject]@{ StatusCode = 200; Content = 'configured' }
+        } -ParameterFilter { $Uri.AbsolutePath -eq '/startupz' }
+        & $script:probe
+        Should -Invoke Invoke-WebRequest -Times 8 -Exactly -ParameterFilter { $Uri.AbsolutePath -eq '/startupz' }
+        Should -Invoke Start-Sleep -Times 7 -Exactly
     }
     It 'fails permanent transport errors immediately' {
         Mock Invoke-WebRequest {

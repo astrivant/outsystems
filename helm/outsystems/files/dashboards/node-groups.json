@@ -459,7 +459,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "IIS and any supplied queued-service deployments. The managed SQL writer remains one StatefulSet replica.",
+      "description": "IIS and optional queued read/write/collector deployments. The managed SQL writer remains one StatefulSet replica.",
       "fieldConfig": {
         "defaults": {
           "custom": {

@@ -11,6 +11,8 @@ IIS listener port passed to the service and its in-container probe.
 Select the single- or two-process baseline under the same two-CPU, 2 GiB container budget.
 .PARAMETER Automatic
 Resolve the selected worker count from the container CPU and memory inputs.
+.PARAMETER StartupTimeoutSeconds
+Maximum elapsed time allowed for the cold IIS startup endpoint.
 .DESCRIPTION
 Requires a running Windows Docker daemon with LTSC 2022 process-isolation support.
 Verbose output is available through the native -Verbose switch. Test-EndToEnd.ps1
@@ -22,7 +24,8 @@ param(
     [string]$Address = '127.0.0.1',
     [ValidateRange(1, 65535)][int]$Port = 80,
     [ValidateRange(1, 2)][int]$WorkerProcesses = 1,
-    [switch]$Automatic
+    [switch]$Automatic,
+    [ValidateRange(30, 180)][int]$StartupTimeoutSeconds = 120
 )
 
 function Invoke-TestServiceMain {
@@ -32,7 +35,8 @@ function Invoke-TestServiceMain {
         [string]$Address = '127.0.0.1',
         [ValidateRange(1, 65535)][int]$Port = 80,
         [ValidateRange(1, 2)][int]$WorkerProcesses = 1,
-        [switch]$Automatic
+        [switch]$Automatic,
+        [ValidateRange(30, 180)][int]$StartupTimeoutSeconds = 120
     )
 
     $ErrorActionPreference = 'Stop'
@@ -52,7 +56,7 @@ function Invoke-TestServiceMain {
         docker cp (Join-Path $PSScriptRoot 'Invoke-Probe.ps1') "${name}:C:\Invoke-Probe.ps1"
         if ($LASTEXITCODE -ne 0) { throw 'IIS probe transfer failed.' }
         [Console]::Error.WriteLine('[INFO] IIS endpoint probe started')
-        docker exec $name powershell.exe -NoProfile -NonInteractive -File C:\Invoke-Probe.ps1 -Address $Address -Port $Port
+        docker exec $name powershell.exe -NoProfile -NonInteractive -File C:\Invoke-Probe.ps1 -Address $Address -Port $Port -StartupTimeoutSeconds $StartupTimeoutSeconds
         if ($LASTEXITCODE -ne 0) { throw 'IIS endpoint verification failed.' }
         [Console]::Error.WriteLine('[INFO] IIS worker probe transfer started')
         docker cp (Join-Path $PSScriptRoot 'Invoke-WorkerProbe.ps1') "${name}:C:\Invoke-WorkerProbe.ps1"
@@ -65,7 +69,7 @@ function Invoke-TestServiceMain {
     }
     finally {
         [Console]::Error.WriteLine('[INFO] IIS container cleanup started')
-        try { docker logs --tail 100 $name }
+        try { docker logs --timestamps --tail 100 $name }
         finally { docker rm --force $name | Out-Null }
         if ($LASTEXITCODE -ne 0) { throw 'Owned Windows container cleanup failed.' }
         Write-Information '[INFO] Windows service cleanup completed' -InformationAction Continue

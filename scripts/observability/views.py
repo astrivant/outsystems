@@ -177,7 +177,7 @@ def pool_view() -> tuple[list[Panel], list[dict[str, object]]]:
                 'cluster=~"${cluster:regex}",namespace=~"${namespace:regex}"})'
             ),
             "short",
-            "IIS and any supplied queued-service deployments. The managed SQL writer remains one StatefulSet replica.",
+            "IIS and optional queued read/write/collector deployments. The managed SQL writer remains one StatefulSet replica.",
         ),
         panel(
             8,

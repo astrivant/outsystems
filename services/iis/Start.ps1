@@ -28,8 +28,10 @@ function Invoke-IisMain {
     param([string]$ServiceMonitorPath)
 
     $ErrorActionPreference = 'Stop'
+    [Console]::Error.WriteLine('[INFO] IIS resource discovery started')
     $configuration = [IisListenerConfiguration]::FromEnvironment()
     $workers = [IisWorkerConfiguration]::FromEnvironment()
+    [Console]::Error.WriteLine('[INFO] IIS native configuration started')
     Import-Module WebAdministration
     $binding = Get-WebBinding -Name 'Default Web Site' -Protocol http
     Set-WebBinding -Name 'Default Web Site' -BindingInformation $binding.bindingInformation `
@@ -49,9 +51,12 @@ function Invoke-IisMain {
     [Console]::Error.WriteLine('[INFO] IIS worker budget accepted: processes=' + $workers.Processes +
         ' cpu_millicores=' + $workers.CpuLimitMillicores + ' sql_per_process=' + $workers.ConnectionsPerProcess +
         ' private_memory_kib=' + $workers.PrivateMemoryKiB)
+    [Console]::Error.WriteLine('[INFO] IIS service monitor starting')
     $monitor = [Diagnostics.Process]::Start($ServiceMonitorPath, 'w3svc')
     try {
+        [Console]::Error.WriteLine('[INFO] IIS service monitor started')
         $monitor.WaitForExit()
+        [Console]::Error.WriteLine('[INFO] IIS service monitor exited: status=' + $monitor.ExitCode)
         return $monitor.ExitCode
     }
     finally { $monitor.Dispose() }

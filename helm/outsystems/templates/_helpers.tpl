@@ -113,3 +113,8 @@ Input: the chart root with its merged Values. Output: empty text; invalid inputs
 {{- end }}
 {{- end }}
 {{- end -}}
+
+{{/* Logical telemetry identities match the service inventory; group selectors use part-of instead. */}}
+{{- define "outsystems.queuedApp" -}}
+{{- ternary "collector" "api" (eq . "collector") -}}
+{{- end -}}

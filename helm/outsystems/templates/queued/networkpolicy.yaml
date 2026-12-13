@@ -8,7 +8,7 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: queued
+      app.kubernetes.io/part-of: queued
   policyTypes:
     - Ingress
     - Egress

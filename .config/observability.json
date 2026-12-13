@@ -32,13 +32,13 @@
       "name": "api",
       "class": "sql-services",
       "scaling": "replicas",
-      "delivery": "Python runtime; chart delivery pending"
+      "delivery": "optional queued chart workload"
     },
     {
       "name": "collector",
       "class": "sql-services",
       "scaling": "replicas",
-      "delivery": "Python runtime; chart delivery pending"
+      "delivery": "optional queued chart workload"
     },
     {
       "name": "kafka",

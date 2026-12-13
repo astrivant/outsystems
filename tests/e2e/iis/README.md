@@ -125,3 +125,10 @@ idempotent replay, durable rejection and thread/async catalog traffic. The seque
 restores its starting stock so browser cases retain their existing baseline.
 The opt-in local entrypoint is `python -m pytest tests/client/test_live.py --live-api -q`
 with the fixture's `IIS_E2E_*_URL` environment inputs.
+
+The native smoke fixture gives `/startupz` a monotonic 120-second cold-start
+budget and at most 30 requests. Later storefront and asset probes retain their
+short five-attempt budget. Per-request timeouts and exponential waits fit inside
+the remaining budget. Container diagnostics retain original Docker timestamps,
+so initialization progress can be compared with probe failures. Permanent trust
+and protocol failures terminate immediately.

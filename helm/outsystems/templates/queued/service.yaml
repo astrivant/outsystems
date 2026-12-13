@@ -8,12 +8,12 @@ metadata:
   name: queued-{{ $role }}
   namespace: {{ $.Values.namespaces.iis }}
   labels:
-    app.kubernetes.io/name: queued
+    app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role }}
     app.kubernetes.io/component: {{ $role }}
 spec:
   type: ClusterIP
   selector:
-    app.kubernetes.io/name: queued
+    app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role }}
     app.kubernetes.io/component: {{ $role }}
   ports:
     - name: http
