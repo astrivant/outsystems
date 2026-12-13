@@ -56,3 +56,23 @@ test('reports actual nested Markdown source line', async () => {
 test('accept escaped brackets in a citation link', async () => {
   assert.deepEqual(await checkMarkdown('<sup>[\\[2\\]](docs/guide.md)</sup>'), []);
 });
+
+// A table with a detached body is legal prose to GFM and needs an independent structural guard.
+test('reject detached table rows after a blank line', async () => {
+  const source = '| Input | Purpose |\n| --- | --- |\n\n| PORT | Listener |\n';
+  assert.ok((await checkMarkdown(source)).some((error) => error.includes('Table row outside')));
+});
+
+test('preserve tables and literal pipe examples', async () => {
+  for (const source of [
+    '| Input | Purpose |\n| --- | --- |\n| PORT | Listener |\n',
+    '`| Input | Purpose |`',
+    '\\| Input \\| Purpose \\|',
+    '```text\n| Input | Purpose |\n```',
+  ]) assert.deepEqual(await checkMarkdown(source), []);
+});
+
+test('maintained structural lint rejects a row with the wrong column count', async () => {
+  const source = '| Input | Purpose |\n| --- | --- |\n| PORT | Listener | Extra |\n';
+  assert.ok((await checkMarkdown(source)).some((error) => error.includes('MD056')));
+});

@@ -270,13 +270,13 @@
     },
     {
       "class": "sql-services",
-      "delivery": "external dependency; chart delivery pending",
+      "delivery": "optional operator-managed backing chart workload",
       "name": "kafka",
       "scaling": "partitions"
     },
     {
       "class": "sql-services",
-      "delivery": "external dependency; chart delivery pending",
+      "delivery": "optional operator-managed backing chart workload",
       "name": "dragonfly",
       "scaling": "cpu-cores"
     },

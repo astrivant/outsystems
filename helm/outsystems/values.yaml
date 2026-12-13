@@ -4,9 +4,13 @@ workloads:
   enabled: false
 
 ## @section Namespace ownership
+## @param namespaces.create [boolean] Create retained application namespaces through the selected Helm owner
+## @param namespaces.includeGenerator [boolean] Include the configured load namespace before manually running load Jobs
 ## @param namespaces.iis [string] Windows frontend and API namespace
 ## @param namespaces.sql [string] Persistent SQL and runtime secret namespace
 namespaces:
+  create: true
+  includeGenerator: false
   iis: iis
   sql: sql-data
 
@@ -436,3 +440,123 @@ queued:
       writeQuery: ""
       collectorQuery: ""
       threshold: '10'
+
+## @section Optional queued backing services
+## @param backing.enabled [boolean] Render operator-managed Kafka and Dragonfly alongside queued services
+## @param backing.controllerNamespace [string] Namespace hosting the selected backing operators
+## @param backing.controlPlaneEgress [array] Explicit Kubernetes API egress rules for the Kafka entity operators
+## @param backing.kafka.enabled [boolean] Deploy a three-member combined Kafka controller and broker quorum
+## @param backing.kafka.name [string] Kafka cluster identity and bootstrap DNS prefix
+## @param backing.kafka.version [string] Kafka version supported by the pinned Strimzi operator
+## @param backing.kafka.image [string] Reviewed immutable Strimzi Kafka image including @sha256
+## @param backing.kafka.replicas [integer] Combined broker/controller replicas, with a minimum of three
+## @param backing.kafka.storage [string] Persistent volume size for each quorum member
+## @param backing.kafka.storageClass [string] CSI storage class for broker log volumes
+## @param backing.kafka.resources [object] Per-broker requests and limits
+## @param backing.kafka.topic [string] Durable order topic consumed by the SQL writers
+## @param backing.kafka.deadLetterTopic [string] Invalid-order topic retained for diagnosis
+## @param backing.kafka.consumerGroup [string] Collector consumer group and exact Kafka ACL scope
+## @param backing.cache.enabled [boolean] Deploy the Dragonfly primary and asynchronous replica
+## @param backing.cache.name [string] Dragonfly custom resource and primary-following Service name
+## @param backing.cache.image [string] Reviewed immutable Dragonfly server image including @sha256
+## @param backing.cache.replicas [integer] Total cache pods, including one primary and at least one replica
+## @param backing.cache.passwordSecret [string] Existing same-namespace Secret containing the cache credential
+## @param backing.cache.passwordKey [string] Password field in the existing cache Secret
+## @param backing.cache.maxMemory [string] Dragonfly maxmemory bound below the container memory limit
+## @param backing.cache.resources [object] Per-cache-pod requests and limits
+backing:
+  enabled: false
+  controllerNamespace: platform-system
+  controlPlaneEgress: []
+  kafka:
+    enabled: true
+    name: orders
+    version: 4.3.2
+    image: ""
+    replicas: 3
+    storage: 20Gi
+    storageClass: standard-rwo
+    resources:
+      requests:
+        cpu: '1'
+        memory: 2Gi
+      limits:
+        cpu: '2'
+        memory: 4Gi
+    topic: orders
+    deadLetterTopic: orders-invalid
+    consumerGroup: outsystems-collectors
+  cache:
+    enabled: true
+    name: dragonfly
+    image: ""
+    replicas: 2
+    passwordSecret: cache-runtime
+    passwordKey: password
+    maxMemory: 1536mb
+    resources:
+      requests:
+        cpu: 500m
+        memory: 2Gi
+      limits:
+        cpu: '1'
+        memory: 2Gi
+
+## @section Queued backing controller switches
+## @param strimzi-kafka-operator.enabled [boolean] Install the pinned Kafka operator during the controller phase
+## @param strimzi-kafka-operator.createAggregateRoles [boolean] Keep aggregate user roles outside the operator installation
+## @param strimzi-kafka-operator.nodeSelector [object] Core Linux placement for the Kafka operator
+## @param strimzi-kafka-operator.tolerations [array] Core-node tolerations for the Kafka operator
+## @param strimzi-kafka-operator.podDisruptionBudget [object] Preserve one Kafka operator during voluntary disruption
+## @param strimzi-kafka-operator.replicas [integer] Kafka operator replicas with leader election
+## @param strimzi-kafka-operator.watchNamespaces [array] Explicit application namespaces containing managed Kafka resources
+## @param dragonfly-operator.enabled [boolean] Install the pinned Dragonfly operator during the controller phase
+## @param dragonfly-operator.createAggregateRoles [boolean] Keep aggregate user roles outside the cache operator installation
+## @param dragonfly-operator.manager [object] Bounded core Linux placement and resources for the cache controller
+## @param dragonfly-operator.podDisruptionBudget [object] Preserve one cache operator during voluntary disruption
+## @param dragonfly-operator.replicaCount [integer] Cache operator replicas with leader election
+## @param dragonfly-operator.crds.install [boolean] Keep false; compiled native CRDs have a separate owner
+## @param dragonfly-operator.watchNamespaces [string] Comma-separated explicit application namespaces watched by the operator
+strimzi-kafka-operator:
+  enabled: false
+  replicas: 2
+  watchNamespaces:
+    - iis
+  createAggregateRoles: false
+  nodeSelector:
+    kubernetes.io/os: linux
+    outsystems.astrivant.com/class: core
+  tolerations:
+    - key: outsystems.astrivant.com/class
+      operator: Equal
+      value: core
+      effect: NoSchedule
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+dragonfly-operator:
+  enabled: false
+  replicaCount: 2
+  crds:
+    install: false
+  watchNamespaces: iis
+  createAggregateRoles: false
+  manager:
+    nodeSelector:
+      kubernetes.io/os: linux
+      outsystems.astrivant.com/class: core
+    tolerations:
+      - key: outsystems.astrivant.com/class
+        operator: Equal
+        value: core
+        effect: NoSchedule
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1

@@ -102,10 +102,10 @@ def test_all_compiled_definitions_pass_native_kubernetes_schema_checks(compiled:
         schema_snapshot (Snapshot): Frozen strict Kubernetes source shared with chart properties.
 
     Returns:
-        None: Each of the 42 source definitions satisfies the native schema checker.
+        None: Each of the 53 source definitions satisfies the native schema checker.
     """
-    assert len(compiled.receipt.charts) == 42
-    assert len(compiled.receipt.resource_schemas) == 42
+    assert len(compiled.receipt.charts) == 53
+    assert len(compiled.receipt.resource_schemas) == 53
     assert all(part.payload_proxy_bytes <= 768_000 for part in compiled.receipt.charts)
     schema = schema_snapshot.crd_schema
     cache = ROOT / ".cache/schemas/kubeconform"
@@ -338,3 +338,94 @@ def test_queued_custom_resources_match_locked_operators(compiled: Compiled) -> N
     for resource in selected:
         status, report = checked(compiled, resource["apiVersion"] + "/" + resource["kind"], resource)
         assert status == 0, report
+
+
+def test_backing_custom_resources_match_their_exact_upstream_schemas(compiled: Compiled) -> None:
+    """
+    Validate optional Kafka, cache and autoscaler resources against pinned served GVKs.
+
+    Args:
+        compiled (Compiled): Source-bound official schema inventory.
+
+    Returns:
+        None: Every rendered custom resource passes strict native schema validation.
+    """
+    rendered = subprocess.check_output(
+        ["helm", "template", "backing", "helm/outsystems", "-f", "helm/outsystems/references/values-backing.yaml"],
+        cwd=ROOT,
+        timeout=60,
+    )
+    bodies = list(yaml.safe_load_all(rendered))
+    observed = set()
+    for body in bodies:
+        if body and (gvk := body["apiVersion"] + "/" + body["kind"]) in compiled.receipt.resource_schemas:
+            status, report = checked(compiled, gvk, body)
+            assert status == 0, report
+            observed.add(body["kind"])
+    assert observed == {"Kafka", "KafkaNodePool", "KafkaTopic", "KafkaUser", "Dragonfly", "ScaledObject"}
+    pool = next(body for body in bodies if body and body["kind"] == "KafkaNodePool")
+    assert pool["spec"]["replicas"] == 3
+    assert pool["spec"]["storage"]["deleteClaim"] is False
+    assert pool["spec"]["template"]["pod"]["topologySpreadConstraints"][0]["whenUnsatisfiable"] == "DoNotSchedule"
+    collector = next(body for body in bodies if body and body["kind"] == "Deployment" and body["metadata"]["name"] == "queued-collector")
+    environment = {field["name"]: field for field in collector["spec"]["template"]["spec"]["containers"][0]["env"]}
+    assert environment["KAFKA_SECURITY_PROTOCOL"]["value"] == "SSL"
+    assert environment["KAFKA_SSL_KEY_PEM"]["valueFrom"]["secretKeyRef"]["name"] == "orders-collector"
+    assert environment["CACHE_PASSWORD"]["valueFrom"]["secretKeyRef"]["name"] == "cache-runtime"
+
+
+@pytest.mark.parametrize("setting", ["backing.kafka.replicas=2", "backing.cache.replicas=1", "dragonfly-operator.crds.install=true"])
+def test_backing_rejects_invalid_quorums_and_duplicate_crd_owners(setting: str) -> None:
+    """
+    Stop malformed topology and duplicate CRD ownership before Kubernetes admission.
+
+    Args:
+        setting (str): Independently invalid supported configuration boundary.
+
+    Returns:
+        None: The chart render fails with an actionable schema or ownership diagnostic.
+    """
+    result = subprocess.run(
+        ["helm", "template", "backing", "helm/outsystems", "-f", "helm/outsystems/references/values-backing.yaml", "--set", setting],
+        cwd=ROOT,
+        capture_output=True,
+        timeout=60,
+    )
+    assert result.returncode != 0
+
+
+def test_backing_names_preserve_boolean_looking_string_identifiers() -> None:
+    """
+    Render string identifiers through YAML without converting them into booleans or nulls.
+
+    Returns:
+        None: Metadata and environment Secret references retain the exact selected strings.
+    """
+    raw = subprocess.check_output(
+        [
+            "helm",
+            "template",
+            "names",
+            "helm/outsystems",
+            "-f",
+            "helm/outsystems/references/values-backing.yaml",
+            "--set-string",
+            "backing.kafka.name=true",
+            "--set-string",
+            "backing.cache.name=null",
+            "--set-string",
+            "backing.cache.passwordSecret=false",
+            "--set-string",
+            "queued.read.secret=true",
+        ],
+        cwd=ROOT,
+        timeout=60,
+    )
+    bodies = [body for body in yaml.safe_load_all(raw) if body]
+    assert next(body for body in bodies if body["kind"] == "Kafka")["metadata"]["name"] == "true"
+    assert next(body for body in bodies if body["kind"] == "Dragonfly")["metadata"]["name"] == "null"
+    read = next(body for body in bodies if body["kind"] == "Deployment" and body["metadata"]["name"] == "queued-read")
+    container = read["spec"]["template"]["spec"]["containers"][0]
+    assert container["envFrom"][0]["secretRef"]["name"] == "true"
+    fields = {field["name"]: field for field in container["env"]}
+    assert fields["CACHE_PASSWORD"]["valueFrom"]["secretKeyRef"]["name"] == "false"

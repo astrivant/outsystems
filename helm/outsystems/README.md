@@ -3,6 +3,7 @@
 <!-- toc:start -->
 **Table of contents**
 
+- [Project and license](#project-and-license)
 - [Template layout](#template-layout)
 - [Configure](#configure)
 - [Credentials and public routing](#credentials-and-public-routing)
@@ -25,12 +26,20 @@
   - [Manual load studies](#manual-load-studies)
   - [Scaling and traffic dashboards](#scaling-and-traffic-dashboards)
   - [Queued API and collector services](#queued-api-and-collector-services)
+  - [Optional queued backing services](#optional-queued-backing-services)
+  - [Queued backing controller switches](#queued-backing-controller-switches)
 <!-- toc:end -->
 
 The chart separates Windows IIS read/write Deployments and HPAs from one persistent
 Linux SQL writer. Parent values enable pinned upstream KEDA, ESO, Sealed Secrets
 and monitoring dependencies independently. Install controllers and their CRDs
 before enabling namespaced runtime resources.
+
+## Project and license
+
+The [public source](https://github.com/astrivant/outsystems) owns this chart.
+Its [Apache 2.0 license](LICENSE) and [attribution notice](NOTICE) ship in the chart
+archive; upstream dependency notices remain beside their distributions.
 
 ## Template layout
 
@@ -106,10 +115,12 @@ acceptance work described in [the delivery guide](../../docs/delivery.md).
 
 ### Namespace ownership
 
-| Name             | Description                                 | Value |
-| ---------------- | ------------------------------------------- | ----- |
-| `namespaces.iis` | Windows frontend and API namespace          | `""`  |
-| `namespaces.sql` | Persistent SQL and runtime secret namespace | `""`  |
+| Name                          | Description                                                             | Value   |
+| ----------------------------- | ----------------------------------------------------------------------- | ------- |
+| `namespaces.create`           | Create retained application namespaces through the selected Helm owner  | `true`  |
+| `namespaces.includeGenerator` | Include the configured load namespace before manually running load Jobs | `false` |
+| `namespaces.iis`              | Windows frontend and API namespace                                      | `""`    |
+| `namespaces.sql`              | Persistent SQL and runtime secret namespace                             | `""`    |
 
 ### IIS role services
 
@@ -341,4 +352,50 @@ acceptance work described in [the delivery guide](../../docs/delivery.md).
 | `queued.autoscaling.prometheus.writeQuery`     | Scalar write-admission query scoped to this deployment                                      | `""`    |
 | `queued.autoscaling.prometheus.collectorQuery` | Scalar retained-lag query scoped to this consumer group                                     | `""`    |
 | `queued.autoscaling.prometheus.threshold`      | Positive average pressure target per replica                                                | `""`    |
+
+### Optional queued backing services
+
+| Name                            | Description                                                           | Value   |
+| ------------------------------- | --------------------------------------------------------------------- | ------- |
+| `backing.enabled`               | Render operator-managed Kafka and Dragonfly alongside queued services | `false` |
+| `backing.controllerNamespace`   | Namespace hosting the selected backing operators                      | `""`    |
+| `backing.controlPlaneEgress`    | Explicit Kubernetes API egress rules for the Kafka entity operators   | `[]`    |
+| `backing.kafka.enabled`         | Deploy a three-member combined Kafka controller and broker quorum     | `true`  |
+| `backing.kafka.name`            | Kafka cluster identity and bootstrap DNS prefix                       | `""`    |
+| `backing.kafka.version`         | Kafka version supported by the pinned Strimzi operator                | `""`    |
+| `backing.kafka.image`           | Reviewed immutable Strimzi Kafka image including @sha256              | `""`    |
+| `backing.kafka.replicas`        | Combined broker/controller replicas, with a minimum of three          | `3`     |
+| `backing.kafka.storage`         | Persistent volume size for each quorum member                         | `""`    |
+| `backing.kafka.storageClass`    | CSI storage class for broker log volumes                              | `""`    |
+| `backing.kafka.resources`       | Per-broker requests and limits                                        | `{}`    |
+| `backing.kafka.topic`           | Durable order topic consumed by the SQL writers                       | `""`    |
+| `backing.kafka.deadLetterTopic` | Invalid-order topic retained for diagnosis                            | `""`    |
+| `backing.kafka.consumerGroup`   | Collector consumer group and exact Kafka ACL scope                    | `""`    |
+| `backing.cache.enabled`         | Deploy the Dragonfly primary and asynchronous replica                 | `true`  |
+| `backing.cache.name`            | Dragonfly custom resource and primary-following Service name          | `""`    |
+| `backing.cache.image`           | Reviewed immutable Dragonfly server image including @sha256           | `""`    |
+| `backing.cache.replicas`        | Total cache pods, including one primary and at least one replica      | `2`     |
+| `backing.cache.passwordSecret`  | Existing same-namespace Secret containing the cache credential        | `""`    |
+| `backing.cache.passwordKey`     | Password field in the existing cache Secret                           | `""`    |
+| `backing.cache.maxMemory`       | Dragonfly maxmemory bound below the container memory limit            | `""`    |
+| `backing.cache.resources`       | Per-cache-pod requests and limits                                     | `{}`    |
+
+### Queued backing controller switches
+
+| Name                                          | Description                                                             | Value   |
+| --------------------------------------------- | ----------------------------------------------------------------------- | ------- |
+| `strimzi-kafka-operator.enabled`              | Install the pinned Kafka operator during the controller phase           | `false` |
+| `strimzi-kafka-operator.createAggregateRoles` | Keep aggregate user roles outside the operator installation             | `false` |
+| `strimzi-kafka-operator.nodeSelector`         | Core Linux placement for the Kafka operator                             | `{}`    |
+| `strimzi-kafka-operator.tolerations`          | Core-node tolerations for the Kafka operator                            | `[]`    |
+| `strimzi-kafka-operator.podDisruptionBudget`  | Preserve one Kafka operator during voluntary disruption                 | `{}`    |
+| `strimzi-kafka-operator.replicas`             | Kafka operator replicas with leader election                            | `2`     |
+| `strimzi-kafka-operator.watchNamespaces`      | Explicit application namespaces containing managed Kafka resources      | `[]`    |
+| `dragonfly-operator.enabled`                  | Install the pinned Dragonfly operator during the controller phase       | `false` |
+| `dragonfly-operator.createAggregateRoles`     | Keep aggregate user roles outside the cache operator installation       | `false` |
+| `dragonfly-operator.manager`                  | Bounded core Linux placement and resources for the cache controller     | `{}`    |
+| `dragonfly-operator.podDisruptionBudget`      | Preserve one cache operator during voluntary disruption                 | `{}`    |
+| `dragonfly-operator.replicaCount`             | Cache operator replicas with leader election                            | `2`     |
+| `dragonfly-operator.crds.install`             | Keep false; compiled native CRDs have a separate owner                  | `false` |
+| `dragonfly-operator.watchNamespaces`          | Comma-separated explicit application namespaces watched by the operator | `""`    |
 

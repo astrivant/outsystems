@@ -18,10 +18,11 @@ from typing import TYPE_CHECKING
 from attrs import define, field
 from cattrs import Converter
 from cattrs.errors import ClassValidationError
-from hypothesis_helm.schemas.kubernetes.conformity import REPOSITORY, git
+from hypothesis_helm.schemas.kubernetes.conformity import REPOSITORY
 
 from scripts.downloads import public_bytes
 from scripts.schemas.exceptions import SchemaError
+from scripts.schemas.git import git
 from scripts.schemas.native import capture
 from scripts.schemas.records import Manifest, Policy, Target, converter
 

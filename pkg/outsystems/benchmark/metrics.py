@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 import re
+from http import HTTPStatus
 from threading import Lock
 from typing import TYPE_CHECKING
 
@@ -162,7 +163,11 @@ class Measurements:
                 self.budget.labels(**self.labels, stage=self.stage, coverage="unknown").inc()
         outcome = "error" if sample.status is None or sample.status >= 400 else "success"
         status = (
-            "transport" if sample.status is None else str(sample.status) if sample.status in {409, 429} else f"{sample.status // 100}xx"
+            "transport"
+            if sample.status is None
+            else str(sample.status)
+            if sample.status in {HTTPStatus.CONFLICT, HTTPStatus.TOO_MANY_REQUESTS}
+            else f"{sample.status // 100}xx"
         )
         self.http.labels(**self.labels, stage=self.stage, status=status).inc()
         timings = {

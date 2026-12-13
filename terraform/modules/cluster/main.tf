@@ -95,14 +95,14 @@ resource "google_container_node_pool" "role" {
   name     = each.key
   cluster  = google_container_cluster.outsystems[0].name
   location = var.region
-  # One initial zone makes the configured total floor independent of region zone count.
-  node_locations     = [var.zones[0]]
-  initial_node_count = each.value.min > 0 ? each.value.min : 0
+  # Zero initial nodes avoids multiplying total bounds by zone; autoscaling owns placement.
+  node_locations     = var.zones
+  initial_node_count = 0
   version            = each.value.os == "windows" ? var.windows_node_version : var.kubernetes_version
   autoscaling {
     total_min_node_count = each.value.min
     total_max_node_count = each.value.max
-    location_policy      = "ANY"
+    location_policy      = each.value.spot ? "ANY" : "BALANCED"
   }
   management {
     auto_repair  = true

@@ -28,7 +28,7 @@
     {
       "id": "repair",
       "kind": "branch",
-      "label": "Windows/IIS and SQL delivery, challenge answers and Trivy-gated production images",
+      "label": "Queued runtime, Windows/IIS delivery and protected deployment",
       "parent": "outsystems",
       "origin_project": "outsystems",
       "host": "github",

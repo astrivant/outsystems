@@ -69,3 +69,24 @@ def test_report_coordinates_have_one_owner(tmp_path: Path) -> None:
     with pytest.raises(FileExistsError):
         reserve_report(path)
     assert path.with_suffix(".json.claim").read_text() == "reserved\n"
+
+
+@pytest.mark.parametrize("field,value", [("requirements", "demo"), ("requirements", {"demo": True}), ("stages", "demo")])
+def test_profile_array_fields_reject_other_container_types(tmp_path: Path, field: str, value: object) -> None:
+    """
+    Keep JSON arrays distinct from iterable strings and objects at the profile boundary.
+
+    Args:
+        tmp_path (Path): Owned malformed profile location.
+        field (str): Array-valued public profile field.
+        value (object): Wrong wire container type.
+
+    Returns:
+        None: Invalid container types fail before worker or traffic allocation.
+    """
+    source = json.loads((ROOT / "helm/outsystems/files/load/smoke.json").read_text())
+    source[field] = value
+    path = tmp_path / "invalid-container.json"
+    path.write_text(json.dumps(source))
+    with pytest.raises(ValueError):
+        read_profile(path)

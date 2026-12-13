@@ -6,18 +6,21 @@ from __future__ import annotations
 
 import logging
 import time
-from threading import Event
+from collections.abc import Callable
+from http import HTTPStatus
+from importlib.resources import files
+from threading import BoundedSemaphore, Event
 from typing import TYPE_CHECKING
 from uuid import UUID
 
 from attrs import define, field, frozen
-from flask import Blueprint, Flask, Response, g, jsonify, request
+from flask import Blueprint, Flask, Response, jsonify, request
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, generate_latest
-from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
+from werkzeug.exceptions import HTTPException, RequestEntityTooLarge, ServiceUnavailable
 
 from outsystems.exceptions import ConflictingWork, DependencyUnavailable, InvalidWork
 from outsystems.models import codec, parse_adjustment, parse_order
-from outsystems.telemetry import EdgeMetrics
+from outsystems.telemetry import TIMING_KEY, EdgeMetrics, RequestTiming
 
 if TYPE_CHECKING:
     from outsystems.contracts import CatalogCache, Publisher, Store
@@ -41,6 +44,10 @@ class Status:
         outcomes (Counter): Collector outcome classes.
         dependencies (Histogram): Local dependency operation timings.
         traffic (EdgeMetrics): Measured inter-service boundaries.
+        queue_depth (Callable[[], int]): Local pending HTTP-task count supplied by the runtime.
+        queued (Gauge): Pending HTTP tasks, excluding currently executing work.
+        business_limit (int): Active business-work ceiling, reserving a separate operational thread.
+        admission (BoundedSemaphore): Request-lifetime business permits.
     """
 
     stop: Event = field(factory=Event)
@@ -52,6 +59,10 @@ class Status:
     outcomes: Counter = field(init=False, repr=False)
     dependencies: Histogram = field(init=False, repr=False)
     traffic: EdgeMetrics = field(init=False, repr=False)
+    queue_depth: Callable[[], int] = field(default=lambda: 0, repr=False)
+    queued: Gauge = field(init=False, repr=False)
+    business_limit: int = 16
+    admission: BoundedSemaphore = field(init=False, repr=False)
 
     def __attrs_post_init__(self) -> None:
         """
@@ -59,14 +70,49 @@ class Status:
 
         Returns:
             None: All owned metric instruments are available.
+
+        Raises:
+            ValueError: The business-work ceiling is outside the supported thread budget.
         """
+        if type(self.business_limit) is not int or not 1 <= self.business_limit <= 16:
+            raise ValueError("Business concurrency requires 1-16 worker slots")
+        self.admission = BoundedSemaphore(self.business_limit)
         self.traffic = EdgeMetrics(self.registry, "api")
         self.requests = Counter("outsystems_requests_total", "Completed HTTP requests", ["outcome"], registry=self.registry)
-        self.work = Gauge("outsystems_inflight", "Owned in-flight work", registry=self.registry)
+        self.work = Gauge("outsystems_inflight", "Owned in-flight business work", registry=self.registry)
+        self.queued = Gauge("outsystems_http_queued", "Owned pending HTTP tasks", registry=self.registry)
+        self.queued.set_function(lambda: self.queue_depth())
         self.outcomes = Counter("outsystems_collector_total", "Durable or rejected collector outcomes", ["outcome"], registry=self.registry)
         self.dependencies = Histogram(
             "outsystems_dependency_seconds", "Owned dependency operation durations", ["dependency"], registry=self.registry
         )
+
+    @property
+    def http_threads(self) -> int:
+        """
+        Preserve one operational slot beyond the admitted business-work ceiling.
+
+        Returns:
+            int: Configured business workers plus one explicit operational worker.
+        """
+        return self.business_limit + 1
+
+    def snapshot(self) -> dict[str, bool | int | str]:
+        """
+        Read local admission, readiness and owned work counts without dependency calls.
+
+        Returns:
+            dict[str, bool | int | str]: Bounded process status and current work measurements.
+        """
+        inflight = int(next(iter(self.work.collect())).samples[0].value)
+        return {
+            "admitting": not self.stop.is_set(),
+            "ready": self.ready,
+            "failed": self.failed,
+            "message": "draining" if self.stop.is_set() else "running",
+            "inflight": inflight,
+            "queued": self.queue_depth(),
+        }
 
 
 @frozen
@@ -96,7 +142,7 @@ class ApiBuilder:
         Returns:
             Flask: One application with injected dependencies and request limits.
         """
-        app = Flask(__name__)
+        app = Flask(__name__, static_folder=None)
         app.config["MAX_CONTENT_LENGTH"] = 8192
         api = Blueprint("orders", __name__)
 
@@ -109,8 +155,7 @@ class ApiBuilder:
                 None: The request-local monotonic start and dependency map are initialized.
             """
             if request.path.startswith("/demo/"):
-                g.request_started = time.perf_counter()
-                g.dependency_timings = {}
+                request.environ[TIMING_KEY] = RequestTiming(time.perf_counter())
 
         @api.before_request
         def admit() -> None:
@@ -123,11 +168,32 @@ class ApiBuilder:
             Raises:
                 DependencyUnavailable: Shutdown has started.
                 RequestEntityTooLarge: The declared body exceeds the owned request limit.
+                ServiceUnavailable: The active business-work ceiling has been reached.
             """
             if request.content_length is not None and request.content_length > 8192:
                 raise RequestEntityTooLarge()
             if self.status.stop.is_set():
                 raise DependencyUnavailable("Admission is closed")
+            if not self.status.admission.acquire(blocking=False):
+                raise ServiceUnavailable()
+            request.environ["outsystems.owns_business_work"] = True
+            self.status.work.inc()
+
+        @app.teardown_request
+        def release_work(error: BaseException | None) -> None:
+            """
+            Release each admitted HTTP unit once after success or an exception.
+
+            Args:
+                error (BaseException | None): Active request failure, already handled by Flask.
+
+            Returns:
+                None: Request-owned work accounting is closed exactly once.
+            """
+            del error
+            if request.environ.pop("outsystems.owns_business_work", False):
+                self.status.work.dec()
+                self.status.admission.release()
 
         @api.get("/demo/read/items")
         def catalog() -> Response:
@@ -137,7 +203,7 @@ class ApiBuilder:
             Returns:
                 Response: Validated inventory JSON.
             """
-            with self.status.work.track_inprogress(), self.status.dependencies.labels("catalog").time():
+            with self.status.dependencies.labels("catalog").time():
 
                 def fetch() -> list[Inventory]:
                     """
@@ -168,7 +234,7 @@ class ApiBuilder:
                 self.publisher.publish(order)
             response = jsonify({**order.wire(), "state": "queued"})
             response.headers["Location"] = "/demo/read/orders/" + str(order.request_id)
-            return response, 202
+            return response, HTTPStatus.ACCEPTED
 
         @api.get("/demo/read/orders/<identity>")
         def receipt(identity: str) -> tuple[Response, int]:
@@ -190,17 +256,16 @@ class ApiBuilder:
             except ValueError as error:
                 raise InvalidWork("The request identity is invalid") from error
             with (
-                self.status.work.track_inprogress(),
                 self.status.dependencies.labels("sql").time(),
                 self.status.traffic.scope("sql-write", "receipt"),
             ):
                 result = self.store.receipt(request_id)
             if result is None:
-                return jsonify({"requestId": str(request_id), "state": "queued"}), 202
+                return jsonify({"requestId": str(request_id), "state": "queued"}), HTTPStatus.ACCEPTED
             expected = request.args.get("itemId")
             if expected is not None and expected != result.item_id:
                 raise ConflictingWork("The identity belongs to another item")
-            return jsonify(result.wire()), 200 if result.accepted else 409
+            return jsonify(result.wire()), HTTPStatus.OK if result.accepted else HTTPStatus.CONFLICT
 
         @api.post("/demo/write/inventory-adjustments")
         def adjust_stock() -> tuple[Response, int]:
@@ -215,7 +280,7 @@ class ApiBuilder:
                 self.publisher.publish(work)
             response = jsonify({**work.wire(), "state": "queued"})
             response.headers["Location"] = "/demo/read/inventory-adjustments/" + str(work.request_id)
-            return response, 202
+            return response, HTTPStatus.ACCEPTED
 
         @api.get("/demo/read/inventory-adjustments/<identity>")
         def adjustment_receipt(identity: str) -> tuple[Response, int]:
@@ -236,17 +301,27 @@ class ApiBuilder:
             except ValueError as error:
                 raise InvalidWork("The request identity is invalid") from error
             with (
-                self.status.work.track_inprogress(),
                 self.status.dependencies.labels("sql").time(),
                 self.status.traffic.scope("sql-write", "receipt"),
             ):
                 result = self.store.adjustment_receipt(request_id)
             if result is None:
-                return jsonify({"requestId": str(request_id), "state": "queued"}), 202
-            return jsonify(result.wire()), 200 if result.accepted else 409
+                return jsonify({"requestId": str(request_id), "state": "queued"}), HTTPStatus.ACCEPTED
+            return jsonify(result.wire()), HTTPStatus.OK if result.accepted else HTTPStatus.CONFLICT
 
         if serving:
             app.register_blueprint(api)
+
+        @app.get("/openapi.json")
+        def contract_document() -> Response:
+            """
+            Serve the packaged contract for this process's actual capability surface.
+
+            Returns:
+                Response: Versioned OpenAPI JSON without deployment-specific endpoints.
+            """
+            name = "openapi-api.json" if serving else "openapi-collector.json"
+            return Response(files("outsystems").joinpath(name).read_text(), mimetype="application/json")
 
         @app.get("/healthz")
         def live() -> Response:
@@ -267,13 +342,13 @@ class ApiBuilder:
                 tuple[Response, int]: Readiness state and its HTTP status.
             """
             if self.status.stop.is_set():
-                return jsonify({"status": "draining"}), 503
+                return jsonify({"status": "draining"}), HTTPStatus.SERVICE_UNAVAILABLE
             if serving:
                 self.publisher.ping()
                 self.status.ready = True
             elif not self.status.ready:
-                return jsonify({"status": "starting"}), 503
-            return jsonify({"status": "ready"}), 200
+                return jsonify({"status": "starting"}), HTTPStatus.SERVICE_UNAVAILABLE
+            return jsonify({"status": "ready"}), HTTPStatus.OK
 
         @app.get("/readyz/read")
         def read_ready() -> tuple[Response, int]:
@@ -284,9 +359,9 @@ class ApiBuilder:
                 tuple[Response, int]: Read capability readiness.
             """
             if self.status.stop.is_set() or not serving:
-                return jsonify({"status": "unavailable"}), 503
+                return jsonify({"status": "unavailable"}), HTTPStatus.SERVICE_UNAVAILABLE
             self.store.ping()
-            return jsonify({"status": "ready"}), 200
+            return jsonify({"status": "ready"}), HTTPStatus.OK
 
         @app.get("/metrics")
         def metrics() -> Response:
@@ -306,13 +381,7 @@ class ApiBuilder:
             Returns:
                 Response: Bounded runtime status without request identities.
             """
-            return jsonify(
-                {
-                    "admitting": not self.status.stop.is_set(),
-                    "ready": self.status.ready,
-                    "message": "draining" if self.status.stop.is_set() else "running",
-                }
-            )
+            return jsonify(self.status.snapshot())
 
         @app.errorhandler(Exception)
         def failure(error: Exception) -> tuple[Response, int]:
@@ -326,17 +395,18 @@ class ApiBuilder:
                 tuple[Response, int]: Bounded failure response and meaningful status.
             """
             if isinstance(error, HTTPException):
-                code = error.code or 500
+                code = error.code or HTTPStatus.INTERNAL_SERVER_ERROR
             elif isinstance(error, InvalidWork):
-                code = 400
+                code = HTTPStatus.BAD_REQUEST
             elif isinstance(error, ConflictingWork):
-                code = 409
+                code = HTTPStatus.CONFLICT
             elif isinstance(error, DependencyUnavailable):
-                code = 503
+                self.status.ready = False
+                code = HTTPStatus.SERVICE_UNAVAILABLE
             else:
-                code = 500
+                code = HTTPStatus.INTERNAL_SERVER_ERROR
             LOGGER.info("HTTP work failed: type=%s status=%s", type(error).__name__, code)
-            return jsonify({"error": "work-unavailable" if code >= 500 else "invalid-work"}), code
+            return jsonify({"error": "work-unavailable" if code >= HTTPStatus.INTERNAL_SERVER_ERROR else "invalid-work"}), code
 
         @app.after_request
         def completed(response: Response) -> Response:
@@ -349,12 +419,15 @@ class ApiBuilder:
             Returns:
                 Response: The unchanged response.
             """
-            if "request_started" in g:
-                timings: dict[str, float] = g.get("dependency_timings", {})
-                total = time.perf_counter() - g.request_started
+            timing = request.environ.get(TIMING_KEY)
+            if isinstance(timing, RequestTiming):
+                total = time.perf_counter() - timing.started
                 self.status.traffic.server_time.labels("api", "server", self.status.traffic.stack).observe(total)
                 response.headers["Server-Timing"] = ",".join(
-                    [f"api;dur={total * 1000:.3f}", *[f"{target};dur={seconds * 1000:.3f}" for target, seconds in sorted(timings.items())]]
+                    [
+                        f"api;dur={total * 1000:.3f}",
+                        *[f"{target};dur={seconds * 1000:.3f}" for target, seconds in sorted(timing.dependencies.items())],
+                    ]
                 )
                 response.headers["X-Outsystems-Controller"] = "static"
             self.status.requests.labels(str(response.status_code // 100) + "xx").inc()

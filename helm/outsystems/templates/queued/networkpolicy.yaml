@@ -4,7 +4,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: queued-boundaries
-  namespace: {{ .Values.namespaces.iis }}
+  namespace: {{ .Values.namespaces.iis | quote }}
 spec:
   podSelector:
     matchLabels:
@@ -20,11 +20,11 @@ spec:
         {{- end }}
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.network.monitoringNamespace }}
+              kubernetes.io/metadata.name: {{ .Values.network.monitoringNamespace | quote }}
         {{- if .Values.load.enabled }}
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.network.generatorNamespace }}
+              kubernetes.io/metadata.name: {{ .Values.network.generatorNamespace | quote }}
           podSelector:
             matchLabels:
               app.kubernetes.io/name: load-generator

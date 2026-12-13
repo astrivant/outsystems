@@ -36,3 +36,14 @@
 
 !services/api/
 !services/api/Dockerfile
+
+# Exclude local state beneath explicitly admitted Python source directories.
+**/__pycache__/
+**/*.py[cod]
+**/.env
+**/.env.*
+**/.DS_Store
+**/._*
+
+# Exclude ephemeral workload-federation credentials beneath every admitted source path.
+**/gha-creds-*.json

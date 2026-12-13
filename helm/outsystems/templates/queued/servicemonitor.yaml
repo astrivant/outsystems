@@ -6,7 +6,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: queued-{{ $role }}
-  namespace: {{ $.Values.namespaces.iis }}
+  namespace: {{ $.Values.namespaces.iis | quote }}
   {{- with $.Values.monitoring.labels }}
   labels:
     {{- toYaml . | nindent 4 }}
@@ -14,7 +14,7 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role }}
+      app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role | quote }}
       app.kubernetes.io/component: {{ $role }}
   namespaceSelector:
     matchNames:

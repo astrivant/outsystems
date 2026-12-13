@@ -8,7 +8,7 @@ output "workload_values" {
       }
       serviceAccount = {
         name     = var.configuration.dumper_service_account
-        gcpEmail = google_service_account.dumper[0].email
+        gcpEmail = local.dumper_email
       }
     }
   } : null
@@ -26,7 +26,7 @@ output "restore_values" {
   value = var.enabled ? {
     serviceAccount = {
       name     = var.configuration.restore_service_account
-      gcpEmail = google_service_account.restore[0].email
+      gcpEmail = local.restore_email
     }
     storage = {
       bucket = google_storage_bucket.archives[0].name

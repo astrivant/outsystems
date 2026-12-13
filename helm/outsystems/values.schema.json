@@ -20,6 +20,16 @@
     "namespaces": {
       "type": "object",
       "properties": {
+        "create": {
+          "type": "boolean",
+          "description": "Create retained application namespaces through the selected Helm owner",
+          "default": true
+        },
+        "includeGenerator": {
+          "type": "boolean",
+          "description": "Include the configured load namespace before manually running load Jobs",
+          "default": false
+        },
         "iis": {
           "type": "string",
           "description": "Windows frontend and API namespace",
@@ -33,6 +43,8 @@
       },
       "additionalProperties": false,
       "default": {
+        "create": true,
+        "includeGenerator": false,
         "iis": "iis",
         "sql": "sql-data"
       }
@@ -1987,6 +1999,721 @@
           }
         }
       }
+    },
+    "backing": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render operator-managed Kafka and Dragonfly alongside queued services",
+          "default": false
+        },
+        "controllerNamespace": {
+          "type": "string",
+          "description": "Namespace hosting the selected backing operators",
+          "default": "platform-system"
+        },
+        "controlPlaneEgress": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "to",
+              "ports"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "ports": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "protocol",
+                    "port"
+                  ],
+                  "properties": {
+                    "protocol": {
+                      "type": "string",
+                      "enum": [
+                        "TCP"
+                      ]
+                    },
+                    "port": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "description": "Explicit Kubernetes API egress rules for the Kafka entity operators",
+          "default": [],
+          "maxItems": 16
+        },
+        "kafka": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Deploy a three-member combined Kafka controller and broker quorum",
+              "default": true
+            },
+            "name": {
+              "type": "string",
+              "description": "Kafka cluster identity and bootstrap DNS prefix",
+              "default": "orders",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            },
+            "version": {
+              "type": "string",
+              "description": "Kafka version supported by the pinned Strimzi operator",
+              "default": "4.3.2",
+              "enum": [
+                "4.3.2"
+              ]
+            },
+            "image": {
+              "type": "string",
+              "description": "Reviewed immutable Strimzi Kafka image including @sha256",
+              "default": "",
+              "pattern": "^$|@sha256:[a-f0-9]{64}$"
+            },
+            "replicas": {
+              "type": "integer",
+              "description": "Combined broker/controller replicas, with a minimum of three",
+              "default": 3,
+              "minimum": 3
+            },
+            "storage": {
+              "type": "string",
+              "description": "Persistent volume size for each quorum member",
+              "default": "20Gi"
+            },
+            "storageClass": {
+              "type": "string",
+              "description": "CSI storage class for broker log volumes",
+              "default": "standard-rwo"
+            },
+            "resources": {
+              "type": "object",
+              "properties": {
+                "requests": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "1"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "2Gi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "1",
+                    "memory": "2Gi"
+                  }
+                },
+                "limits": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "2"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "4Gi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "2",
+                    "memory": "4Gi"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "description": "Per-broker requests and limits",
+              "default": {
+                "requests": {
+                  "cpu": "1",
+                  "memory": "2Gi"
+                },
+                "limits": {
+                  "cpu": "2",
+                  "memory": "4Gi"
+                }
+              }
+            },
+            "topic": {
+              "type": "string",
+              "description": "Durable order topic consumed by the SQL writers",
+              "default": "orders"
+            },
+            "deadLetterTopic": {
+              "type": "string",
+              "description": "Invalid-order topic retained for diagnosis",
+              "default": "orders-invalid"
+            },
+            "consumerGroup": {
+              "type": "string",
+              "description": "Collector consumer group and exact Kafka ACL scope",
+              "default": "outsystems-collectors"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": true,
+            "name": "orders",
+            "version": "4.3.2",
+            "image": "",
+            "replicas": 3,
+            "storage": "20Gi",
+            "storageClass": "standard-rwo",
+            "resources": {
+              "requests": {
+                "cpu": "1",
+                "memory": "2Gi"
+              },
+              "limits": {
+                "cpu": "2",
+                "memory": "4Gi"
+              }
+            },
+            "topic": "orders",
+            "deadLetterTopic": "orders-invalid",
+            "consumerGroup": "outsystems-collectors"
+          }
+        },
+        "cache": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Deploy the Dragonfly primary and asynchronous replica",
+              "default": true
+            },
+            "name": {
+              "type": "string",
+              "description": "Dragonfly custom resource and primary-following Service name",
+              "default": "dragonfly",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            },
+            "image": {
+              "type": "string",
+              "description": "Reviewed immutable Dragonfly server image including @sha256",
+              "default": "",
+              "pattern": "^$|@sha256:[a-f0-9]{64}$"
+            },
+            "replicas": {
+              "type": "integer",
+              "description": "Total cache pods, including one primary and at least one replica",
+              "default": 2,
+              "minimum": 2
+            },
+            "passwordSecret": {
+              "type": "string",
+              "description": "Existing same-namespace Secret containing the cache credential",
+              "default": "cache-runtime"
+            },
+            "passwordKey": {
+              "type": "string",
+              "description": "Password field in the existing cache Secret",
+              "default": "password"
+            },
+            "maxMemory": {
+              "type": "string",
+              "description": "Dragonfly maxmemory bound below the container memory limit",
+              "default": "1536mb"
+            },
+            "resources": {
+              "type": "object",
+              "properties": {
+                "requests": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "500m"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "2Gi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "500m",
+                    "memory": "2Gi"
+                  }
+                },
+                "limits": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "1"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "2Gi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "1",
+                    "memory": "2Gi"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "description": "Per-cache-pod requests and limits",
+              "default": {
+                "requests": {
+                  "cpu": "500m",
+                  "memory": "2Gi"
+                },
+                "limits": {
+                  "cpu": "1",
+                  "memory": "2Gi"
+                }
+              }
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": true,
+            "name": "dragonfly",
+            "image": "",
+            "replicas": 2,
+            "passwordSecret": "cache-runtime",
+            "passwordKey": "password",
+            "maxMemory": "1536mb",
+            "resources": {
+              "requests": {
+                "cpu": "500m",
+                "memory": "2Gi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "2Gi"
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "controllerNamespace": "platform-system",
+        "controlPlaneEgress": [],
+        "kafka": {
+          "enabled": true,
+          "name": "orders",
+          "version": "4.3.2",
+          "image": "",
+          "replicas": 3,
+          "storage": "20Gi",
+          "storageClass": "standard-rwo",
+          "resources": {
+            "requests": {
+              "cpu": "1",
+              "memory": "2Gi"
+            },
+            "limits": {
+              "cpu": "2",
+              "memory": "4Gi"
+            }
+          },
+          "topic": "orders",
+          "deadLetterTopic": "orders-invalid",
+          "consumerGroup": "outsystems-collectors"
+        },
+        "cache": {
+          "enabled": true,
+          "name": "dragonfly",
+          "image": "",
+          "replicas": 2,
+          "passwordSecret": "cache-runtime",
+          "passwordKey": "password",
+          "maxMemory": "1536mb",
+          "resources": {
+            "requests": {
+              "cpu": "500m",
+              "memory": "2Gi"
+            },
+            "limits": {
+              "cpu": "1",
+              "memory": "2Gi"
+            }
+          }
+        }
+      }
+    },
+    "strimzi-kafka-operator": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install the pinned Kafka operator during the controller phase",
+          "default": false
+        },
+        "replicas": {
+          "type": "integer",
+          "description": "Kafka operator replicas with leader election",
+          "default": 2
+        },
+        "watchNamespaces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Explicit application namespaces containing managed Kafka resources",
+          "default": [
+            "iis"
+          ]
+        },
+        "createAggregateRoles": {
+          "type": "boolean",
+          "description": "Keep aggregate user roles outside the operator installation",
+          "default": false
+        },
+        "nodeSelector": {
+          "type": "object",
+          "properties": {
+            "kubernetes.io/os": {
+              "type": "string",
+              "default": "linux"
+            },
+            "outsystems.astrivant.com/class": {
+              "type": "string",
+              "default": "core"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Core Linux placement for the Kafka operator",
+          "default": {
+            "kubernetes.io/os": "linux",
+            "outsystems.astrivant.com/class": "core"
+          }
+        },
+        "tolerations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "operator": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "effect": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Core-node tolerations for the Kafka operator",
+          "default": [
+            {
+              "key": "outsystems.astrivant.com/class",
+              "operator": "Equal",
+              "value": "core",
+              "effect": "NoSchedule"
+            }
+          ]
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "minAvailable": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          "additionalProperties": false,
+          "description": "Preserve one Kafka operator during voluntary disruption",
+          "default": {
+            "enabled": true,
+            "minAvailable": 1
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "replicas": 2,
+        "watchNamespaces": [
+          "iis"
+        ],
+        "createAggregateRoles": false,
+        "nodeSelector": {
+          "kubernetes.io/os": "linux",
+          "outsystems.astrivant.com/class": "core"
+        },
+        "tolerations": [
+          {
+            "key": "outsystems.astrivant.com/class",
+            "operator": "Equal",
+            "value": "core",
+            "effect": "NoSchedule"
+          }
+        ],
+        "podDisruptionBudget": {
+          "enabled": true,
+          "minAvailable": 1
+        }
+      }
+    },
+    "dragonfly-operator": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install the pinned Dragonfly operator during the controller phase",
+          "default": false
+        },
+        "replicaCount": {
+          "type": "integer",
+          "description": "Cache operator replicas with leader election",
+          "default": 2
+        },
+        "crds": {
+          "type": "object",
+          "properties": {
+            "install": {
+              "type": "boolean",
+              "description": "Keep false; compiled native CRDs have a separate owner",
+              "default": false
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "install": false
+          }
+        },
+        "watchNamespaces": {
+          "type": "string",
+          "description": "Comma-separated explicit application namespaces watched by the operator",
+          "default": "iis"
+        },
+        "createAggregateRoles": {
+          "type": "boolean",
+          "description": "Keep aggregate user roles outside the cache operator installation",
+          "default": false
+        },
+        "manager": {
+          "type": "object",
+          "properties": {
+            "nodeSelector": {
+              "type": "object",
+              "properties": {
+                "kubernetes.io/os": {
+                  "type": "string",
+                  "default": "linux"
+                },
+                "outsystems.astrivant.com/class": {
+                  "type": "string",
+                  "default": "core"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "kubernetes.io/os": "linux",
+                "outsystems.astrivant.com/class": "core"
+              }
+            },
+            "tolerations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "operator": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "effect": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "default": [
+                {
+                  "key": "outsystems.astrivant.com/class",
+                  "operator": "Equal",
+                  "value": "core",
+                  "effect": "NoSchedule"
+                }
+              ]
+            },
+            "resources": {
+              "type": "object",
+              "properties": {
+                "requests": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "100m"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "128Mi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "100m",
+                    "memory": "128Mi"
+                  }
+                },
+                "limits": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "500m"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "256Mi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "500m",
+                    "memory": "256Mi"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "128Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "256Mi"
+                }
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "Bounded core Linux placement and resources for the cache controller",
+          "default": {
+            "nodeSelector": {
+              "kubernetes.io/os": "linux",
+              "outsystems.astrivant.com/class": "core"
+            },
+            "tolerations": [
+              {
+                "key": "outsystems.astrivant.com/class",
+                "operator": "Equal",
+                "value": "core",
+                "effect": "NoSchedule"
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              },
+              "limits": {
+                "cpu": "500m",
+                "memory": "256Mi"
+              }
+            }
+          }
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "minAvailable": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          "additionalProperties": false,
+          "description": "Preserve one cache operator during voluntary disruption",
+          "default": {
+            "enabled": true,
+            "minAvailable": 1
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "replicaCount": 2,
+        "crds": {
+          "install": false
+        },
+        "watchNamespaces": "iis",
+        "createAggregateRoles": false,
+        "manager": {
+          "nodeSelector": {
+            "kubernetes.io/os": "linux",
+            "outsystems.astrivant.com/class": "core"
+          },
+          "tolerations": [
+            {
+              "key": "outsystems.astrivant.com/class",
+              "operator": "Equal",
+              "value": "core",
+              "effect": "NoSchedule"
+            }
+          ],
+          "resources": {
+            "requests": {
+              "cpu": "100m",
+              "memory": "128Mi"
+            },
+            "limits": {
+              "cpu": "500m",
+              "memory": "256Mi"
+            }
+          }
+        },
+        "podDisruptionBudget": {
+          "enabled": true,
+          "minAvailable": 1
+        }
+      }
     }
   },
   "additionalProperties": false,
@@ -1995,6 +2722,8 @@
       "enabled": false
     },
     "namespaces": {
+      "create": true,
+      "includeGenerator": false,
       "iis": "iis",
       "sql": "sql-data"
     },
@@ -2284,6 +3013,113 @@
           "collectorQuery": "",
           "threshold": "10"
         }
+      }
+    },
+    "backing": {
+      "enabled": false,
+      "controllerNamespace": "platform-system",
+      "controlPlaneEgress": [],
+      "kafka": {
+        "enabled": true,
+        "name": "orders",
+        "version": "4.3.2",
+        "image": "",
+        "replicas": 3,
+        "storage": "20Gi",
+        "storageClass": "standard-rwo",
+        "resources": {
+          "requests": {
+            "cpu": "1",
+            "memory": "2Gi"
+          },
+          "limits": {
+            "cpu": "2",
+            "memory": "4Gi"
+          }
+        },
+        "topic": "orders",
+        "deadLetterTopic": "orders-invalid",
+        "consumerGroup": "outsystems-collectors"
+      },
+      "cache": {
+        "enabled": true,
+        "name": "dragonfly",
+        "image": "",
+        "replicas": 2,
+        "passwordSecret": "cache-runtime",
+        "passwordKey": "password",
+        "maxMemory": "1536mb",
+        "resources": {
+          "requests": {
+            "cpu": "500m",
+            "memory": "2Gi"
+          },
+          "limits": {
+            "cpu": "1",
+            "memory": "2Gi"
+          }
+        }
+      }
+    },
+    "strimzi-kafka-operator": {
+      "enabled": false,
+      "replicas": 2,
+      "watchNamespaces": [
+        "iis"
+      ],
+      "createAggregateRoles": false,
+      "nodeSelector": {
+        "kubernetes.io/os": "linux",
+        "outsystems.astrivant.com/class": "core"
+      },
+      "tolerations": [
+        {
+          "key": "outsystems.astrivant.com/class",
+          "operator": "Equal",
+          "value": "core",
+          "effect": "NoSchedule"
+        }
+      ],
+      "podDisruptionBudget": {
+        "enabled": true,
+        "minAvailable": 1
+      }
+    },
+    "dragonfly-operator": {
+      "enabled": false,
+      "replicaCount": 2,
+      "crds": {
+        "install": false
+      },
+      "watchNamespaces": "iis",
+      "createAggregateRoles": false,
+      "manager": {
+        "nodeSelector": {
+          "kubernetes.io/os": "linux",
+          "outsystems.astrivant.com/class": "core"
+        },
+        "tolerations": [
+          {
+            "key": "outsystems.astrivant.com/class",
+            "operator": "Equal",
+            "value": "core",
+            "effect": "NoSchedule"
+          }
+        ],
+        "resources": {
+          "requests": {
+            "cpu": "100m",
+            "memory": "128Mi"
+          },
+          "limits": {
+            "cpu": "500m",
+            "memory": "256Mi"
+          }
+        }
+      },
+      "podDisruptionBudget": {
+        "enabled": true,
+        "minAvailable": 1
       }
     }
   }

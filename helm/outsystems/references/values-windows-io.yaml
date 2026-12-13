@@ -1,3 +1,6 @@
+## @section Windows disk and network observations
+## @param kube-prometheus-stack [object] Windows disk and network observations settings for kube-prometheus-stack.
+
 # Optional upstream HostProcess exporter. Apply to the existing monitoring release.
 # Its node-level privileges are separate from the unprivileged workload containers.
 kube-prometheus-stack:

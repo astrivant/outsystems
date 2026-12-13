@@ -129,6 +129,8 @@ def test_generator_has_no_private_backend_or_control_plane_egress(schema_snapsho
             str(ROOT / "helm/outsystems"),
             "--set",
             "workloads.enabled=true",
+            "--set",
+            "namespaces.includeGenerator=true",
             "--set-string",
             "iis.image=" + IMAGE,
             "--kube-version",

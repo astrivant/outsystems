@@ -8,6 +8,7 @@ COPY pyproject.toml poetry.lock ./
 COPY pkg/outsystems-client ./pkg/outsystems-client
 RUN --mount=type=cache,target=/root/.cache/pypoetry /opt/poetry/bin/poetry install --only main,benchmark --no-root
 COPY pkg/outsystems ./pkg/outsystems
+COPY LICENSE NOTICE ./
 RUN /opt/poetry/bin/poetry build --format wheel \
     && /opt/runtime/bin/pip install --no-deps dist/*.whl \
     && /opt/poetry/bin/poetry --directory pkg/outsystems-client build --format wheel --output /tmp/client-dist \
@@ -32,5 +33,8 @@ WORKDIR /tmp
 ENTRYPOINT ["/usr/bin/tini", "--", "outsystems"]
 CMD ["benchmark", "--help"]
 
+# Development resolves maintained source while preserving the production dependency environment.
 FROM production AS development
-CMD ["benchmark", "--help"]
+WORKDIR /workspace
+COPY --chown=10001:10001 pkg/ /workspace/pkg/
+ENV PYTHONPATH=/workspace/pkg:/workspace/pkg/outsystems-client

@@ -1,0 +1,123 @@
+name: Review or apply the protected workload plan
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Create a private plan, or apply the separately reviewed exact plan
+        type: choice
+        options:
+          - plan
+          - apply
+        default: plan
+        required: true
+      target:
+        description: Independent Terraform state owner
+        type: choice
+        options:
+          - cluster
+          - platform
+        required: true
+      phase:
+        description: Select cluster for cluster state, or an ordered platform frontier
+        type: choice
+        options:
+          - cluster
+          - crds
+          - controllers
+          - workloads
+        required: true
+      plan-sha256:
+        description: Reviewed binary-plan SHA-256, required for apply
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: outsystems-deployment
+  cancel-in-progress: false
+jobs:
+  admission:
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB; immutable source admission only.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Admit an independently verified version tag and finite operation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REF: ${{ github.ref }}
+          SOURCE_TAG: ${{ github.ref_name }}
+          OPERATION: ${{ inputs.action }}
+          TARGET: ${{ inputs.target }}
+          PHASE: ${{ inputs.phase }}
+          PLAN_SHA256: ${{ inputs.plan-sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_REF" == refs/tags/v* ]]
+          [[ "$SOURCE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$SOURCE_TAG" --jq '.object | select(.type == "tag") | .sha')
+          test -n "$object"
+          gh api "repos/$GITHUB_REPOSITORY/git/tags/$object" --jq '.verification | select(.verified == true and .reason == "valid")' | jq -e 'length > 0'
+          if [[ "$TARGET" == cluster ]]; then [[ "$PHASE" == cluster ]]; else [[ "$PHASE" =~ ^(crds|controllers|workloads)$ ]]; fi
+          if [[ "$OPERATION" == apply ]]; then [[ "$PLAN_SHA256" =~ ^[a-f0-9]{64}$ ]]; fi
+  verify:
+    needs: admission
+    uses: ./.github/workflows/stage-infrastructure.yml
+  execute:
+    needs: [admission, verify]
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB; protected keyless Terraform execution.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: lab-deploy
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      POETRY_VIRTUALENVS_IN_PROJECT: 'true'
+      PYTHONUNBUFFERED: '1'
+      HELM_PLUGINS: ''
+      DISABLE_GCS_PYTHON_CLIENT_OTEL_BUCKET_METADATA: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.3'
+      - name: Install the locked deployment tooling
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/poetry"
+          "$RUNNER_TEMP/poetry/bin/python" -m pip install poetry==2.5.1
+          "$RUNNER_TEMP/poetry/bin/poetry" sync
+      - name: Read the checked native tool versions
+        id: native-tools
+        run: .venv/bin/python -m scripts.tools --github-output
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: ${{ steps.native-tools.outputs.terraform }}
+          terraform_wrapper: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e
+        with:
+          version: ${{ steps.native-tools.outputs.helm }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1, Node 24
+        with:
+          version: '595.0.0'
+          install_components: gke-gcloud-auth-plugin
+      - name: Restore the exact chart dependency archives
+        if: inputs.target == 'platform'
+        run: .venv/bin/python -m scripts.crds --restore-dependencies
+      - name: Execute the protected deployment action
+        uses: ./.github/actions/deployment
+        env:
+          GKE_LAB_CONFIGURATION: ${{ secrets.GKE_LAB_CONFIGURATION }}
+          OUTSYSTEMS_DEPLOYMENT_VARIABLES: ${{ secrets.OUTSYSTEMS_DEPLOYMENT_VARIABLES }}
+        with:
+          operation: ${{ inputs.action }}
+          target: ${{ inputs.target }}
+          phase: ${{ inputs.phase }}
+          plan-sha256: ${{ inputs.plan-sha256 }}
+          source-sha: ${{ github.sha }}

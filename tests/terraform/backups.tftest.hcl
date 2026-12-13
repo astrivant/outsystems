@@ -76,3 +76,43 @@ run "cross_prefix_traversal_rejected" {
   }
   expect_failures = [var.configuration]
 }
+
+run "foundation_owned_recovery_identities" {
+  command = plan
+  module {
+    source = "../../terraform/modules/backups"
+  }
+  variables {
+    enabled = true
+    configuration = {
+      existing_identities = {
+        dumper  = "lab-backup@synthetic-project.iam.gserviceaccount.com"
+        restore = "lab-restore@synthetic-project.iam.gserviceaccount.com"
+      }
+    }
+  }
+  assert {
+    condition = (
+      length(google_service_account.dumper) == 0 && length(google_service_account.restore) == 0
+      && google_service_account_iam_member.dumper_workload[0].service_account_id == "projects/synthetic-project/serviceAccounts/lab-backup@synthetic-project.iam.gserviceaccount.com"
+      && google_storage_bucket_iam_member.restore_reader[0].member == "serviceAccount:lab-restore@synthetic-project.iam.gserviceaccount.com"
+    )
+    error_message = "Existing foundation identities receive only workload and archive bindings, with zero duplicate account creation."
+  }
+}
+
+run "foreign_recovery_identity_rejected" {
+  command = plan
+  module {
+    source = "../../terraform/modules/backups"
+  }
+  variables {
+    configuration = {
+      existing_identities = {
+        dumper  = "lab-backup@foreign-project.iam.gserviceaccount.com"
+        restore = "lab-restore@synthetic-project.iam.gserviceaccount.com"
+      }
+    }
+  }
+  expect_failures = [var.configuration]
+}

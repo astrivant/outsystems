@@ -1,10 +1,12 @@
 {
   "artifacts": {
     "LICENSES/NOTICE": "7a4a64fac01ebe5ad3fac84c0cf9e267989159073ef3c4925e5ba1ae52834800",
+    "LICENSES/dragonfly-operator/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
     "LICENSES/external-secrets/LICENSE": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
     "LICENSES/keda/LICENSE": "56531aa6d5a0ae8aae14b050f6aafe55a068b97c1f57728b547e55bcc0e29036",
     "LICENSES/kube-prometheus-stack/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
     "LICENSES/sealed-secrets/LICENSE": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+    "LICENSES/strimzi-kafka-operator/LICENSE": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
     "crds/acraccesstokens.generators.external-secrets.io.yaml": "59b88e4173758a2abb3d16eb2f2f44711b7f793c98c139069ee4b3e41ece8f56",
     "crds/alertmanagerconfigs.monitoring.coreos.com.yaml": "2db7956bd20734ca8b233456545698256afe6c1dc9f4fab9056326f797c942da",
     "crds/alertmanagers.monitoring.coreos.com.yaml": "9bf80dff29897d280db69b44684b63f5c0789fc3b0a1d4515d52b7a5640fa33a",
@@ -17,6 +19,7 @@
     "crds/clusterpushsecrets.external-secrets.io.yaml": "63f3f88a56a3b2fe5f88b49c6b5fb5f14f5c0e9c4a70897b0910a4dbc32bc32c",
     "crds/clustersecretstores.external-secrets.io.yaml": "2bde376b60cc6a4eaf89b4f4346f6906ae3e467a12ea2c471b99fc81a871c7a5",
     "crds/clustertriggerauthentications.keda.sh.yaml": "eaa8506b89215ba24b3b79717fd736837b1cc98226b68cea4b6ec41cb7f2470f",
+    "crds/dragonflies.dragonflydb.io.yaml": "ee500b65f542d74346a3ec0555177c9ec66b7417931d63b67c34bd49914cb399",
     "crds/ecrauthorizationtokens.generators.external-secrets.io.yaml": "a731ee0d7f33c8c6a9101d6f0f2978910b88d9c01f3dbc271e8b169f37128221",
     "crds/externalsecrets.external-secrets.io.yaml": "53e0a2c9eea42ed33cecb85c382eb3e5d44a2fcdd5e0e59b845281124385a577",
     "crds/fakes.generators.external-secrets.io.yaml": "c4d2fa9ef60d007540395d55c9f053191b3ad8101204281184b8f35b9876f58a",
@@ -25,6 +28,15 @@
     "crds/githubaccesstokens.generators.external-secrets.io.yaml": "016007476faa777578a1c0b5c5babe3a644f9467e41b03b07fc27e4d02429b46",
     "crds/gitlabdeploytokens.generators.external-secrets.io.yaml": "1fecb2b1749112b9fa738382b0e72707e354e61296d814fd8a8ffe3d115ea888",
     "crds/grafanas.generators.external-secrets.io.yaml": "1434eac4762ea2b718f196b86f37fb15f5a280131186fc4334295e7613731ef3",
+    "crds/kafkabridges.kafka.strimzi.io.yaml": "25aceff0d327463ca691780dfdfdb3b2cd5c8531bcb00031d15a68d7d8db74e7",
+    "crds/kafkaconnectors.kafka.strimzi.io.yaml": "f9bb3eebc51ff81be55411eabe216c4e190d9a9a6233745f551804e8d1dcd8b2",
+    "crds/kafkaconnects.kafka.strimzi.io.yaml": "5f10ea62d1a1034a34e6c25b843bf903ab553ea9b88f3b50841544805f33175b",
+    "crds/kafkamirrormaker2s.kafka.strimzi.io.yaml": "be6bb104b8fdd7ce4cfaa8d226ef240af36f6a856343cdcbd3e4ee0683c92162",
+    "crds/kafkanodepools.kafka.strimzi.io.yaml": "6bf50d5ad6bb99f8c4d351a87fdd26bf30baa2bf9d33d0c7521c8ab8fc68591e",
+    "crds/kafkarebalances.kafka.strimzi.io.yaml": "c835033710cb46b94d22a0d57082f4eabde2981990e8ae707949f542d5f285a9",
+    "crds/kafkas.kafka.strimzi.io.yaml": "97bd81444a6390bbd073c6ff43bd8eb075e3102980669ecd04b5ea5e0df04f7f",
+    "crds/kafkatopics.kafka.strimzi.io.yaml": "a0414f0f446dde36e78cb0c01c6e71aae7154cc099f3f54932c76de9982a092e",
+    "crds/kafkausers.kafka.strimzi.io.yaml": "330cdf1ff66c624b31d647b6fc86ec8192a01e95dbf2e3d3fe35570e7d9479d0",
     "crds/mfas.generators.external-secrets.io.yaml": "7855f9f9ae2f1290adfc7733026e59c8802af356886d5f04ddd07c8a141e7d83",
     "crds/passwords.generators.external-secrets.io.yaml": "00beff2e46012e63987467cc0b2502c68774f204c670b81d620d210cb6912d49",
     "crds/podmonitors.monitoring.coreos.com.yaml": "3c0d4be80b888e3096cda302d9b857da4596d46a15c54dcbe7044785327f7b35",
@@ -41,6 +53,7 @@
     "crds/secretstores.external-secrets.io.yaml": "69236123c03c8fc4dec2d4d7d627b0c8b012de8186a299619d8b1fe2a93e00b1",
     "crds/servicemonitors.monitoring.coreos.com.yaml": "4c324df287e90196f6eb21e7949bfd2d5d8048032bcb1303c0626aa5f226aa74",
     "crds/sshkeys.generators.external-secrets.io.yaml": "ed3088b454e717f24763eac222fe54d2fef9d46c496df44860a12f5e67bfc953",
+    "crds/strimzipodsets.core.strimzi.io.yaml": "3b7a14f863c2b5bafdacdd304e3f1156f95a3bf68b3f9d70679c727fad2ef098",
     "crds/stssessiontokens.generators.external-secrets.io.yaml": "f695aa6298a03ef6584c96ee8d65e3abf93595ccf949b4a61655ab788eae8085",
     "crds/thanosrulers.monitoring.coreos.com.yaml": "9779dfea0de47019d21610bd3c4954f525427428a35549ee07419dae54b3b9ea",
     "crds/triggerauthentications.keda.sh.yaml": "233131fa5b6374b1018519f66b297e3aeaa1f49af5cd53a7ca1125ddb9dd0c1e",
@@ -97,6 +110,10 @@
       "original_sha256": "593331f78bbeed7726a57ebacfc3c18aff654737644942c55c473ff507de6baf",
       "source": "keda"
     },
+    "dragonflies.dragonflydb.io": {
+      "original_sha256": "a6b1424d339b125070fd8aaaf905ed7c1d5e2ebcd7de04ff73532585d590ba32",
+      "source": "dragonfly-operator"
+    },
     "ecrauthorizationtokens.generators.external-secrets.io": {
       "original_sha256": "8a681cf632d0297a7a3d814fd052130240b8630650b04234127dd4d0aebb577a",
       "source": "external-secrets"
@@ -128,6 +145,42 @@
     "grafanas.generators.external-secrets.io": {
       "original_sha256": "12dfb558a526dd893bcf96439a9cce21bed5e950a6594ace219bece6edaff001",
       "source": "external-secrets"
+    },
+    "kafkabridges.kafka.strimzi.io": {
+      "original_sha256": "bac1a24874cd86798b6d70923ac414dfccd19a22ef1d552335744a95ce1269cc",
+      "source": "strimzi-kafka-operator"
+    },
+    "kafkaconnectors.kafka.strimzi.io": {
+      "original_sha256": "b1f3e3bfb15baba285c518f7059e82bd4fe5ea42ae3a3f1c162cf33b52c817ad",
+      "source": "strimzi-kafka-operator"
+    },
+    "kafkaconnects.kafka.strimzi.io": {
+      "original_sha256": "e970a289bc81c6831fe33457d6369c7e0fe1f840c328b635d5cba81cb4b92f93",
+      "source": "strimzi-kafka-operator"
+    },
+    "kafkamirrormaker2s.kafka.strimzi.io": {
+      "original_sha256": "b9accaf5d5dcb1d7f73314a379c355a38e0da6c259e9021abe0b3419af9017b1",
+      "source": "strimzi-kafka-operator"
+    },
+    "kafkanodepools.kafka.strimzi.io": {
+      "original_sha256": "08d3a86fdae4012666804bf5027a44eed9e4cf4d4279f0d16267ae90a9e146b5",
+      "source": "strimzi-kafka-operator"
+    },
+    "kafkarebalances.kafka.strimzi.io": {
+      "original_sha256": "a86b9f2d1d0813b0eac2d31f349a5cef6977f96e6e4d8a69e5d7bd659675f126",
+      "source": "strimzi-kafka-operator"
+    },
+    "kafkas.kafka.strimzi.io": {
+      "original_sha256": "85482eca90af0177655baf4c8c9d9ed1d70c91b891fa9b21ed047dd1330a89c3",
+      "source": "strimzi-kafka-operator"
+    },
+    "kafkatopics.kafka.strimzi.io": {
+      "original_sha256": "3278525e5bd830f0df532860f08cd23be4e07190e69ee6ceb263726ba713cf3d",
+      "source": "strimzi-kafka-operator"
+    },
+    "kafkausers.kafka.strimzi.io": {
+      "original_sha256": "96ba70ffebed112bafe6f0104a9d163c6ffc81c6d3cc0271c60f274a336e9b46",
+      "source": "strimzi-kafka-operator"
     },
     "mfas.generators.external-secrets.io": {
       "original_sha256": "8e2179cbb6561a6c7ff9e733cf73f4e71433bc15c6c9bb245eb02e82207b1a82",
@@ -193,6 +246,10 @@
       "original_sha256": "3606bdac320408e63f7a4c219614bfcbaea075b391a345204024da45afa592dd",
       "source": "external-secrets"
     },
+    "strimzipodsets.core.strimzi.io": {
+      "original_sha256": "e1dab37a48e7119634d4b747e806e59f6bb3b7640aa055212149b4d95cd32fc4",
+      "source": "strimzi-kafka-operator"
+    },
     "stssessiontokens.generators.external-secrets.io": {
       "original_sha256": "d65e7a2501cef7be30a1a58439767255c1b6464da941375518059b1e5195447a",
       "source": "external-secrets"
@@ -218,8 +275,8 @@
       "source": "external-secrets"
     }
   },
-  "original_manifest_sha256": "d14517efc0b665004f655b8ac6711926c49aecfeaf95f2614a0e16f01d74bce7",
-  "source_lock_sha256": "b37ce7f22cb0e7d0d8d95c2efb6787eb34c5729fd57ead465acaac419ae720a5",
+  "original_manifest_sha256": "f088dc95bdd220368ae4e3c78ae113c0b221c3ff45fd685dd9919f431f283f68",
+  "source_lock_sha256": "c2db298ced858364a27344cad96d23ee33582eb54cf157592e76d3fd1bc841d7",
   "transformation": "remove-schema-description-annotations-v1",
   "version": 1
 }

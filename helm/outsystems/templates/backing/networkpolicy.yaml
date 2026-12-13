@@ -1,0 +1,71 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.backing.enabled .Values.network.enabled }}
+{{- if .Values.backing.kafka.enabled }}
+# Strimzi owns listener and quorum ingress; this policy supplies the explicit egress contract.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kafka-dependencies
+  namespace: {{ .Values.namespaces.iis | quote }}
+spec:
+  podSelector:
+    matchLabels:
+      strimzi.io/cluster: {{ .Values.backing.kafka.name | quote }}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              strimzi.io/cluster: {{ .Values.backing.kafka.name | quote }}
+      ports:
+        - protocol: TCP
+          port: 9090
+        - protocol: TCP
+          port: 9091
+        - protocol: TCP
+          port: 9093
+    {{- toYaml .Values.backing.controlPlaneEgress | nindent 4 }}
+{{- end }}
+{{- if .Values.backing.cache.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cache-clients-and-replication
+  namespace: {{ .Values.namespaces.iis | quote }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: dragonfly
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: queued
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dragonfly
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.backing.controllerNamespace | quote }}
+          podSelector:
+            matchLabels:
+              control-plane: controller-manager
+              app.kubernetes.io/name: dragonfly-operator
+      ports:
+        - protocol: TCP
+          port: 6379
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dragonfly
+      ports:
+        - protocol: TCP
+          port: 6379
+{{- end }}
+{{- end }}

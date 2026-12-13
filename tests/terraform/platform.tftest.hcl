@@ -169,3 +169,70 @@ run "unregistered_templates_fail_inventory_admission" {
   }
   expect_failures = [terraform_data.bundle]
 }
+
+run "one_retained_namespace_owner_uses_effective_workload_identities" {
+  command = plan
+  module {
+    source = "../../terraform/modules/platform"
+  }
+  variables {
+    enabled     = true
+    phase       = "workloads"
+    controllers = { kafka = true, cache = true }
+    workload_values = [<<-YAML
+      namespaces:
+        iis: synthetic-app
+        sql: synthetic-data
+      network:
+        generatorNamespace: synthetic-load
+      load:
+        enabled: true
+      YAML
+    ]
+  }
+  assert {
+    condition = (
+      yamldecode(helm_release.controllers[0].values[1]).namespaces.create
+      && yamldecode(helm_release.controllers[0].values[1]).namespaces.iis == "synthetic-app"
+      && yamldecode(helm_release.controllers[0].values[1]).namespaces.sql == "synthetic-data"
+      && yamldecode(helm_release.controllers[0].values[1]).namespaces.includeGenerator
+      && yamldecode(helm_release.controllers[0].values[1]).network.generatorNamespace == "synthetic-load"
+      && !yamldecode(helm_release.controllers[0].values[1]).load.enabled
+      && yamldecode(helm_release.controllers[0].values[1])["strimzi-kafka-operator"].watchNamespaces == ["synthetic-app"]
+      && yamldecode(helm_release.controllers[0].values[1])["dragonfly-operator"].watchNamespaces == "synthetic-app"
+      && !yamldecode(helm_release.workloads[0].values[1]).namespaces.create
+    )
+    error_message = "Controller phase owns exactly configured namespaces before namespace-scoped operator roles; workloads and load jobs cannot compete with that owner."
+  }
+}
+
+run "controller_namespace_choices_also_reach_the_application" {
+  command = plan
+  module {
+    source = "../../terraform/modules/platform"
+  }
+  variables {
+    enabled = true
+    phase   = "workloads"
+    controller_values = [<<-YAML
+      namespaces:
+        iis: controller-app
+        sql: controller-data
+        includeGenerator: true
+      network:
+        generatorNamespace: controller-load
+      YAML
+    ]
+    workload_values = ["iis:\n  image: example.invalid/iis@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"]
+  }
+  assert {
+    condition = (
+      yamldecode(helm_release.workloads[0].values[1]).namespaces.iis == "controller-app"
+      && yamldecode(helm_release.workloads[0].values[1]).namespaces.sql == "controller-data"
+      && yamldecode(helm_release.workloads[0].values[1]).namespaces.includeGenerator
+      && !yamldecode(helm_release.workloads[0].values[1]).namespaces.create
+      && yamldecode(helm_release.workloads[0].values[1]).network.generatorNamespace == "controller-load"
+    )
+    error_message = "Both phases must use the same layered namespace identities, including values selected in the controller layer."
+  }
+}

@@ -10,7 +10,7 @@
 - [Validation dialects](#validation-dialects)
 <!-- toc:end -->
 
-The chart ships 42 native definitions under `helm/outsystems/crds/`. Helm registers
+The chart ships 53 native definitions under `helm/outsystems/crds/`. Helm registers
 them before controller and custom-resource templates. The existing Terraform path
 retains separately owned CRD releases and passes `skip_crds=true` to the parent chart. `scripts/crds/` compiles the exact chart archives into
 independent Helm charts and a complete served-version schema inventory. The
@@ -28,6 +28,7 @@ selects an existing definition owner. Values control custom-resource instances:
 | `monitoring.enabled` with workloads enabled | Read/write ServiceMonitors |
 | `secrets.enabled` | Namespaced SecretStores and ExternalSecrets |
 | `secrets.bootstrapSealed.enabled` | Namespace-bound encrypted bootstrap SealedSecrets |
+| `backing.enabled` with queued workloads enabled | Kafka, KafkaNodePool, KafkaTopic, KafkaUser and Dragonfly instances |
 | Controller dependency flags | Pinned operator Deployments and their supported upstream instances |
 
 Keep dependency CRD-install flags false so every definition has one owner. Bootstrap
@@ -64,7 +65,7 @@ Helm dependency lock through the normal verification entrypoint:
 ```bash
 poetry sync
 poetry run python -m scripts.check helm
-poetry run python -m scripts.crds \
+poetry run python -m scripts.crds --restore-dependencies \
   --namespace platform-system \
   --controller-release controllers
 ```
@@ -83,6 +84,10 @@ Use the same namespace and controller release in both commands.
 `Chart.lock` to its version, archive SHA-256, CRD rendering flags and original
 license. Compilation checks those identities before launching Helm. Public license
 bytes are bounded, digest-checked and cached under `.cache/crd-licenses/`.
+The shared repository validator admits credential-free HTTPS indexes and the
+reviewed public OCI registry `ghcr.io`. Helm registers HTTPS indexes alone; its
+native OCI transport retrieves Dragonfly. The lock preserves each upstream archive
+filename, digest and license identity, including Strimzi's original filename.
 Transport failures and temporary HTTP responses receive at most three attempts,
 with one- and two-second backoff; permanent HTTP failures stop immediately.
 
@@ -98,19 +103,19 @@ A bundle contains:
 
 The compiler preserves upstream definitions, adds the Helm resource-retention
 annotation, and rejects duplicate owners or served identities. The current lock
-produces 42 definitions and 42 served GVKs. A complete compile checks fresh source
+produces 53 definitions and 53 served GVKs. A complete compile checks fresh source
 bytes even when a matching derived generation already exists. A changed existing
 generation fails rather than replacing the conflicting files. Extra files and
 symbolic links also fail admission; Helm receives exactly the compiled inventory.
 
 ## Release size and lifecycle
 
-The full locked definitions occupy about 6.9 MB. A native chart projection retaining
-validation and removing schema descriptions occupies about 2.84 MB. Complete Helm
-client-only release serialization measures about 420 KB for definitions and 434 KB
-for the controller profile, below the 768,000-byte engineering budget. The property
-gate repeats this measurement using Helm's official memory driver and fake Kubernetes
-client. Kubernetes limits Secret data to
+The expanded source inventory is measured by the complete Helm client-only release
+serialization test, including dependency archives and their licenses. The native
+chart projection preserves validation while removing schema descriptions. All
+three tested release profiles remain below the 768,000-byte engineering budget.
+The property gate repeats the measurement using Helm's official memory driver and
+fake Kubernetes client. Kubernetes limits Secret data to
 [1 MiB](https://kubernetes.io/docs/concepts/configuration/secret/#size-limit).
 
 The original per-definition bootstrap charts retain full source annotations and

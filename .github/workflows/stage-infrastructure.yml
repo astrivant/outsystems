@@ -34,7 +34,9 @@ jobs:
           path: |
             .venv
             .cache/terraform/providers
-          key: outsystems-tools-${{ runner.os }}-${{ runner.arch }}-3.15.3-${{ hashFiles('poetry.lock', 'pyproject.toml', 'pkg/outsystems-client/pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
+            .cache/go/modules
+            .cache/go/build
+          key: outsystems-tools-${{ runner.os }}-${{ runner.arch }}-3.15.3-${{ hashFiles('poetry.lock', 'pyproject.toml', 'pkg/outsystems-client/pyproject.toml', 'terraform/**/.terraform.lock.hcl', '.config/native-tools.json', 'scripts/tools.py') }}
       - name: Install the locked tooling environment
         run: |
           set -euo pipefail
@@ -45,10 +47,14 @@ jobs:
       - name: Install locked JavaScript check dependencies
         if: matrix.stage == 'source' || matrix.stage == 'docs' || matrix.stage == 'security'
         run: npm ci
+      - name: Read the checked native tool versions
+        if: matrix.stage == 'terraform'
+        id: native-tools
+        run: .venv/bin/python -m scripts.tools --github-output
       - if: matrix.stage == 'terraform'
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1, Node 24
         with:
-          terraform_version: '1.16.6'
+          terraform_version: ${{ steps.native-tools.outputs.terraform }}
           terraform_wrapper: false
       - name: Verify the selected source, Terraform or documentation contract
         run: |
@@ -265,7 +271,11 @@ jobs:
             docker run --rm --read-only --tmpfs /tmp "outsystems-$IMAGE_ROLE:verification" database --help
           fi
           docker build --progress=plain --file "services/$IMAGE_ROLE/Dockerfile" --target development --tag "outsystems-$IMAGE_ROLE:development" .
-          docker run --rm --read-only --tmpfs /tmp "outsystems-$IMAGE_ROLE:development"
+          docker run --rm --read-only --network none --tmpfs /tmp "outsystems-$IMAGE_ROLE:development" --help
+          docker run --rm --read-only --network none --tmpfs /tmp \
+            --mount "type=bind,src=$PWD/tests/services/python/check-import.py,dst=/run/check-import.py,readonly" \
+            --entrypoint /usr/bin/tini "outsystems-$IMAGE_ROLE:development" \
+            -- python /run/check-import.py --expected-root /workspace/pkg
       - name: Scan the built production image
         uses: ./.github/actions/trivy
         with:

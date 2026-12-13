@@ -15,6 +15,66 @@ from cattrs import Converter
 from cattrs.errors import BaseValidationError
 
 
+@frozen
+class StageReport:
+    """
+    Retain one measured stage and its explicit scaling and SLO decisions.
+
+    Attributes:
+        stage (str): Profile-owned stage name.
+        started_at_unix (float): Observed wall-clock start in seconds since the epoch.
+        ended_at_unix (float): Observed wall-clock completion in seconds since the epoch.
+        scheduled (int): Planned units including locally shed units.
+        seconds (float): Measured monotonic execution duration.
+        p95_seconds (float | None): Observed admitted-work tail latency, or absent evidence.
+        counts (dict[str, int]): Bounded terminal outcome counts.
+        sampled_capacity (tuple[float | None, ...]): Capacity observations with missing evidence explicit.
+        valid_scaling (bool): The observed resources match the declared comparison.
+        slo_pass (bool): The measured outcomes satisfy the profile's acceptance limits.
+    """
+
+    stage: str
+    started_at_unix: float
+    ended_at_unix: float
+    scheduled: int
+    seconds: float
+    p95_seconds: float | None
+    counts: dict[str, int]
+    sampled_capacity: tuple[float | None, ...]
+    valid_scaling: bool
+    slo_pass: bool
+
+
+@frozen
+class RunReport:
+    """
+    Bind a complete aggregate study receipt to its workload and comparison coordinates.
+
+    Attributes:
+        version (int): Public report schema version.
+        run_id (str): Unique measured-run identity.
+        profile_sha (str): Canonical workload digest.
+        profile (str): Profile-owned public name.
+        kind (str): Strong, weak or elastic comparison.
+        capacity (int): Declared resource coordinate.
+        comparison (dict[str, str]): Bounded service, controller, trial and client labels.
+        client (str): Async or threaded public-client implementation.
+        seed (int): Reproducible workload-shape input.
+        stages (tuple[StageReport, ...]): Ordered observed stages.
+    """
+
+    version: int
+    run_id: str
+    profile_sha: str
+    profile: str
+    kind: str
+    capacity: int
+    comparison: dict[str, str]
+    client: str
+    seed: int
+    stages: tuple[StageReport, ...]
+
+
 def exact(value: object, kind: type[object]) -> object:
     """
     Reject coercion at the external profile boundary.
@@ -191,6 +251,9 @@ def read_profile(path: Path) -> Profile:
     if path.stat().st_size > 65536:
         raise ValueError("A load profile exceeds 64 KiB")
     try:
-        return codec.structure(json.loads(path.read_text()), Profile)
+        decoded: object = json.loads(path.read_text())
+        if not isinstance(decoded, dict) or type(decoded.get("requirements")) is not list or type(decoded.get("stages")) is not list:
+            raise ValueError("Profile requirements and stages require JSON arrays")
+        return codec.structure(decoded, Profile)
     except (BaseValidationError, json.JSONDecodeError) as error:
         raise ValueError("The load profile requires its declared finite schema") from error

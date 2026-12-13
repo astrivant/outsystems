@@ -9,6 +9,7 @@ import math
 import time
 import time as clock
 from datetime import UTC, datetime
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
@@ -153,7 +154,7 @@ class Client:
                         delay = retry_delay(config, attempt, response.headers.get("Retry-After"), datetime.now(UTC))
                         if delay is None:
                             raise ClientError("The API retry budget was exhausted", status, work)
-                    elif status not in (200, 202, 409):
+                    elif status not in (HTTPStatus.OK, HTTPStatus.ACCEPTED, HTTPStatus.CONFLICT):
                         raise ClientError("The API rejected the operation", status, work)
                     else:
                         body = bytearray()
@@ -200,7 +201,7 @@ class Client:
             ClientError: The server returned a non-catalog status.
         """
         status, value = self._request("demo/read/items", fresh=fresh)
-        if status != 200:
+        if status != HTTPStatus.OK:
             raise ClientError("The inventory read failed", status)
         return parse_catalog(value)
 
@@ -218,7 +219,7 @@ class Client:
             ClientError: A generic conflict lacks a structured receipt.
         """
         status, value = self._request("demo/write/" + work.operation, work=work)
-        if status == 409 and (not isinstance(value, dict) or value.get("state") != "rejected"):
+        if status == HTTPStatus.CONFLICT and (not isinstance(value, dict) or value.get("state") != "rejected"):
             raise ClientError("The write conflicts with inventory or its previous identity", status, work)
         return parse_outcome(value, status, work)
 
@@ -268,7 +269,7 @@ class Client:
             # Receipt failures retain the write identity needed to resume uncertain completion.
             error.work = work
             raise
-        if status == 409 and (not isinstance(value, dict) or value.get("state") != "rejected"):
+        if status == HTTPStatus.CONFLICT and (not isinstance(value, dict) or value.get("state") != "rejected"):
             raise ClientError("The receipt conflicts with the requested work", status, work)
         return parse_outcome(value, status, work)
 

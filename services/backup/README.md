@@ -28,3 +28,17 @@ chart supplies workload identity, existing SQL Secret references and a shared
 persistent staging mount. See [recovery operations](../../docs/database-recovery.md)
 for required inputs and manual restore commands. Build and help smoke tests
 exercise image construction; the opt-in native SQL fixture checks real recovery.
+
+Archive commands require
+`DISABLE_GCS_PYTHON_CLIENT_OTEL_BUCKET_METADATA=true` in the process environment.
+This official SDK setting disables background bucket-metadata requests so the
+worker's explicit request/retry budgets govern its storage work. Backup and restore
+Jobs set it through their chart templates. Local invocations can select it directly:
+
+```bash
+DISABLE_GCS_PYTHON_CLIENT_OTEL_BUCKET_METADATA=true poetry run outsystems database dump
+```
+
+Supply `OUTSYSTEMS_BACKUP_BUCKET`, the selected prefix and authorized Google
+credentials through the existing protected runtime environment. The dump command
+publishes or resumes one archive in that prefix.

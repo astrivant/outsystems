@@ -55,6 +55,8 @@ spec:
                   drop:
                     - ALL
               env:
+                - name: DISABLE_GCS_PYTHON_CLIENT_OTEL_BUCKET_METADATA
+                  value: "true"
                 - name: OUTSYSTEMS_BACKUP_BUCKET
                   value: {{ $backup.storage.bucket | quote }}
                 - name: OUTSYSTEMS_BACKUP_PREFIX

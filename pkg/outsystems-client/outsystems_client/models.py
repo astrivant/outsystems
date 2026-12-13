@@ -5,6 +5,7 @@ Define immutable public inventory, work and completion contracts.
 from __future__ import annotations
 
 import re
+from http import HTTPStatus
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -194,14 +195,14 @@ def parse_outcome(value: object, status: int, work: WorkRequest) -> Outcome:
         if not isinstance(value, dict):
             raise ProtocolError("The work receipt is invalid", status, work)
         # Older IIS deployments return only stock after their idempotent SQL transaction.
-        legacy = status == 200 and set(value) == {"stock"}
+        legacy = status == HTTPStatus.OK and set(value) == {"stock"}
         if not legacy:
             # UUID identity survives equivalent case and textual formatting across SQL and JSON transports.
             observed_identity = value.get("requestId")
             if not isinstance(observed_identity, str) or UUID(observed_identity) != work.request_id:
                 raise ProtocolError("The work receipt is invalid", status, work)
             # Pending receipt lookups carry the identity until the writer commits its payload.
-            pending = status == 202 and value.get("state") == "queued"
+            pending = status == HTTPStatus.ACCEPTED and value.get("state") == "queued"
             if ("itemId" in value or not pending) and value.get("itemId") != work.item_id:
                 raise ProtocolError("The work receipt is invalid", status, work)
             if (
@@ -211,11 +212,11 @@ def parse_outcome(value: object, status: int, work: WorkRequest) -> Outcome:
             ):
                 raise ProtocolError("The work receipt is invalid", status, work)
         state = "complete" if legacy else value.get("state")
-        if state == "queued" and status == 202:
+        if state == "queued" and status == HTTPStatus.ACCEPTED:
             return Outcome(work, "queued")
-        if state == "complete" and status == 200:
+        if state == "complete" and status == HTTPStatus.OK:
             return Outcome(work, "complete", stock(value.get("stock")))
-        if state == "rejected" and status == 409:
+        if state == "rejected" and status == HTTPStatus.CONFLICT:
             return Outcome(work, "rejected", stock(value.get("stock")))
         raise ProtocolError("The work receipt is invalid", status, work)
     except ValueError, TypeError:

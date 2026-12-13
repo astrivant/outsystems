@@ -15,8 +15,26 @@ from google.api_core.exceptions import NotFound, PreconditionFailed
 from google.api_core.retry import Retry
 from google.cloud import storage
 
+from outsystems import refresh
 from outsystems.backups.models import Manifest, State, codec
 from outsystems.exceptions import BackupError
+
+METADATA_DISABLE_ENV = "DISABLE_GCS_PYTHON_CLIENT_OTEL_BUCKET_METADATA"
+
+
+def require_bounded_metadata() -> None:
+    """
+    Admit SDK object operations only while background metadata fetches are disabled.
+
+    Returns:
+        None: The official SDK environment switch excludes its independent metadata worker.
+
+    Raises:
+        BackupError: The process lacks the required bounded-request configuration.
+    """
+    value = refresh(METADATA_DISABLE_ENV)
+    if value is None or value.strip().lower() not in {"1", "true", "yes", "on"}:
+        raise BackupError(f"Set {METADATA_DISABLE_ENV}=true before database archive commands")
 
 
 class CheckedReader:
@@ -66,11 +84,13 @@ class GcsStore:
         """
         Create a lazy SDK client and retain the allowed object prefix.
 
+        Creation propagates BackupError when the process permits independent metadata requests.
+
         Args:
             bucket (str): Configured private archive bucket.
             prefix (str): Isolated recovery-chain prefix.
-
         """
+        require_bounded_metadata()
         self.retry = Retry(initial=1, maximum=4, deadline=30)
         self.client = storage.Client()
         self.bucket = self.client.bucket(bucket)
@@ -87,8 +107,10 @@ class GcsStore:
             storage.Blob: SDK object reference.
 
         Raises:
-            BackupError: The key escapes the selected chain.
+            BackupError: The key escapes the selected chain or background metadata work is enabled.
         """
+        # The SDK consults its process switch per operation, so refresh the admission guard too.
+        require_bounded_metadata()
         if not key.startswith(self.prefix) or ".." in key.split("/"):
             raise BackupError("Archive reference escapes the selected chain")
         return self.bucket.blob(key)

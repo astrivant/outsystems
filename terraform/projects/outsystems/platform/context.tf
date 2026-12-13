@@ -28,6 +28,10 @@ variable "backup_configuration" {
     dumper_service_account  = optional(string, "sql-backup")
     restore_service_account = optional(string, "sql-restore")
     identity_prefix         = optional(string, "outsystems")
+    existing_identities = optional(object({
+      dumper  = string
+      restore = string
+    }))
   })
   default   = {}
   sensitive = true

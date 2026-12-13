@@ -4,6 +4,7 @@
 **Table of contents**
 
 - [Build inputs and ownership](#build-inputs-and-ownership)
+- [Source-backed development](#source-backed-development)
 - [Validation and delivery](#validation-and-delivery)
 <!-- toc:end -->
 
@@ -31,6 +32,30 @@ The Linux image runs as its dedicated nginx user with Tini as PID 1. The Windows
 image configures IIS through its owned startup script; its read/write behavior
 comes from runtime configuration. The SQL image remains the pinned upstream image
 selected by the chart.
+
+## Source-backed development
+
+The API, backup and load Dockerfiles provide production and development targets.
+Production runs its installed immutable wheel. Development retains that dependency
+environment, runtime user and Tini entrypoint while resolving application code from
+`/workspace/pkg` through `PYTHONPATH`. The default service command stays the same.
+
+From the repository root with a Linux Docker engine, build and inspect the API
+CLI with a read-only source mount:
+
+```bash
+docker build --platform linux/amd64 --file services/api/Dockerfile \
+  --target development --tag outsystems-api:development .
+docker run --rm --platform linux/amd64 \
+  --mount "type=bind,src=$PWD/pkg,dst=/workspace/pkg,readonly" \
+  outsystems-api:development --help
+```
+
+Use `services/backup/Dockerfile` or `services/load/Dockerfile` for their corresponding
+images and the same source-mount path. `--help` is a bounded, credential-free
+inspection. Actual startup consumes the role-specific settings in the
+[configuration guide](../docs/configuration.md); load profiles and recovery work
+retain their explicit target and mutation admission.
 
 ## Validation and delivery
 

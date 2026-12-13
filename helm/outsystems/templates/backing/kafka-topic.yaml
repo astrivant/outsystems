@@ -1,0 +1,19 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.backing.enabled .Values.backing.kafka.enabled }}
+{{- range $topic := list .Values.backing.kafka.topic .Values.backing.kafka.deadLetterTopic }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: {{ $topic | quote }}
+  namespace: {{ $.Values.namespaces.iis | quote }}
+  labels:
+    strimzi.io/cluster: {{ $.Values.backing.kafka.name | quote }}
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+    retention.ms: 604800000
+{{- end }}
+{{- end }}

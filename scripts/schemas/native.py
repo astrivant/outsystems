@@ -10,10 +10,9 @@ import logging
 import re
 from pathlib import Path
 
-from hypothesis_helm.schemas.kubernetes.conformity import git
-
 from scripts.downloads import pinned_bytes, public_bytes
 from scripts.schemas.exceptions import SchemaError
+from scripts.schemas.git import git
 from scripts.schemas.records import NativeSource, Target
 
 LOGGER = logging.getLogger(__name__)

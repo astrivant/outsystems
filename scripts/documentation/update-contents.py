@@ -1,4 +1,4 @@
-# Adapted from astrivant/polyad e0538e1d6ffc309ef47e1a0c3e1cbb9b34358df2.
+# Adapted from source revision e0538e1d6ffc309ef47e1a0c3e1cbb9b34358df2; modified for this repository.
 # Copyright (c) 2026 Astrivant LLC. Distributed under the root LICENSE.
 """
 Maintain linked contents for repository documentation and generated Markdown reports.
@@ -82,9 +82,9 @@ def with_contents(document: str, *, max_depth: int = 3) -> str:
         str: Markdown with visible linked contents after its title. Deeper headings remain in
             the document body; pages without included sections link to their title.
     """
-    existing = re.search(r"<!-- toc:start -->.*?<!-- toc:end -->\n*", document, flags=re.DOTALL)
+    existing = re.search(r"(<!-- toc:start -->).*?(<!-- toc:end -->)\n*", document, flags=re.DOTALL | re.IGNORECASE)
     original_prefix = document[: existing.start()] if existing else None
-    document = re.sub(r"<!-- toc:start -->.*?<!-- toc:end -->\n*", "", document, flags=re.DOTALL)
+    document = re.sub(r"<!-- toc:start -->.*?<!-- toc:end -->\n*", "", document, flags=re.DOTALL | re.IGNORECASE)
     lines = document.splitlines(keepends=True)
     for index, _, label, _ in reversed(heading_inventory(document)):
         if label.casefold() != "table of contents":
@@ -109,9 +109,9 @@ def with_contents(document: str, *, max_depth: int = 3) -> str:
         entries.append(f"{'  ' * (level - minimum)}- [{label}](#{anchor})")
     # Keep the overview visible. Heading depth controls its detail instead of
     # hiding navigation inside an expandable section when the list grows.
-    block = [START, "**Table of contents**", ""]
+    block = [existing[1] if existing else START, "**Table of contents**", ""]
     block.extend(entries)
-    block.extend([END, "", ""])
+    block.extend([existing[2] if existing else END, "", ""])
     # Preserve an established introduction and badge placement when refreshing navigation.
     position = len(original_prefix.splitlines()) if original_prefix is not None else (title[0] + 1 if title else 0)
     while position < len(lines) and not lines[position].strip():

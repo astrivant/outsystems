@@ -12,6 +12,8 @@ from contextlib import closing
 from threading import Event, Thread
 from typing import TYPE_CHECKING
 
+from outsystems.exceptions import BackupError
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from types import FrameType
@@ -58,9 +60,15 @@ def run(args: argparse.Namespace, source: Mapping[str, str]) -> None:
     from outsystems.backups.configuration import BackupSettings
     from outsystems.backups.manager import chain, dump, restore
     from outsystems.backups.sql import NativeSql
-    from outsystems.backups.storage import GcsStore
+    from outsystems.backups.storage import GcsStore, require_bounded_metadata
 
     settings = BackupSettings.read(source, args.database_action)
+    if args.database_action != "prepare":
+        try:
+            require_bounded_metadata()
+        except BackupError:
+            LOGGER.error("Set DISABLE_GCS_PYTHON_CLIENT_OTEL_BUCKET_METADATA=true before database archive commands")
+            raise
     cancel = Event()
 
     def stop(signum: int, frame: FrameType | None) -> None:
@@ -133,8 +141,6 @@ def run(args: argparse.Namespace, source: Mapping[str, str]) -> None:
         for signum, handler in previous.items():
             signal.signal(signum, handler)
     if errors:
-        from outsystems.exceptions import BackupError
-
         LOGGER.error("Database operation failed: type=%s", errors[0])
         raise BackupError("Database recovery operation failed")
     print(output[0])

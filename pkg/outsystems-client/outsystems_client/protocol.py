@@ -8,6 +8,7 @@ import json
 import math
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 from outsystems_client.exceptions import ProtocolError
@@ -15,7 +16,9 @@ from outsystems_client.exceptions import ProtocolError
 if TYPE_CHECKING:
     from outsystems_client.configuration import Configuration
 
-RETRY_STATUSES = frozenset((429, 502, 503, 504))
+RETRY_STATUSES = frozenset(
+    (HTTPStatus.TOO_MANY_REQUESTS, HTTPStatus.BAD_GATEWAY, HTTPStatus.SERVICE_UNAVAILABLE, HTTPStatus.GATEWAY_TIMEOUT)
+)
 
 
 def decode(value: bytes) -> object:

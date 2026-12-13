@@ -3,6 +3,7 @@
 <!-- toc:start -->
 **Table of contents**
 
+- [Project and license](#project-and-license)
 - [Parameters](#parameters)
   - [Restore admission](#restore-admission)
   - [Worker delivery](#worker-delivery)
@@ -21,6 +22,12 @@ installation command, protected values, writer quiescence and retry procedure.
 The `templates/restore/` directory keeps its Job and ServiceAccount in separate
 files. Its helper requires explicit target and replacement admission before
 rendering either resource.
+
+## Project and license
+
+The [public source](https://github.com/astrivant/outsystems) owns this chart.
+Its [Apache 2.0 license](LICENSE) and [attribution notice](NOTICE) ship in the chart
+archive; upstream dependency notices remain beside their distributions.
 
 ## Parameters
 

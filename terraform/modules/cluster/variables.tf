@@ -16,7 +16,7 @@ variable "region" {
 }
 
 variable "zones" {
-  description = "Approved zones; the first is the deployment's initial placement zone."
+  description = "Approved zones available to regional autoscaler placement."
   type        = list(string)
   validation {
     condition     = length(var.zones) >= 1 && length(distinct(var.zones)) == length(var.zones)

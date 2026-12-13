@@ -20,6 +20,7 @@ class Source:
         license_url (str): Version-bound public license URL.
         license_sha256 (str): Reviewed license digest.
         overrides (dict[str, bool]): CRD installer flags used only during local rendering.
+        archive_name (str): Original archive filename when upstream differs from name-version.tgz.
     """
 
     name: str
@@ -29,6 +30,7 @@ class Source:
     license_url: str
     license_sha256: str
     overrides: dict[str, bool]
+    archive_name: str = ""
 
 
 @frozen

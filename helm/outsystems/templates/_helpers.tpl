@@ -3,6 +3,9 @@
 nodeSelector:
   kubernetes.io/os: {{ .os }}
   kubernetes.io/arch: amd64
+  {{- if eq .os "windows" }}
+  cloud.google.com/gke-windows-os-version: "2022"
+  {{- end }}
   outsystems.astrivant.com/class: {{ .role }}
 tolerations:
   - key: outsystems.astrivant.com/class
@@ -17,6 +20,7 @@ Input: the chart root with its merged Values. Output: empty text; invalid inputs
 */}}
 {{- define "outsystems.validate" -}}
 {{- include "outsystems.validateLoad" . }}
+{{- include "outsystems.validateBacking" . }}
 {{- if and .Values.queued.routeTraffic (not .Values.queued.enabled) }}
 {{- fail "Queued public routing requires its services to be enabled" }}
 {{- end }}
@@ -62,7 +66,7 @@ Input: the chart root with its merged Values. Output: empty text; invalid inputs
 {{- if or (gt (int .Values.iis.runtime.admission.minimum) (int .Values.iis.runtime.admission.initial)) (gt (int .Values.iis.runtime.admission.minimum) (int .Values.iis.connectionPool)) }}
 {{- fail "IIS admission minimum must fit the initial target and pod SQL budget" }}
 {{- end }}
-{{- if or .Values.keda.crds.install (index .Values "external-secrets").installCRDs (index .Values "kube-prometheus-stack").crds.enabled }}
+{{- if or .Values.keda.crds.install (index .Values "external-secrets").installCRDs (index .Values "kube-prometheus-stack").crds.enabled (index .Values "dragonfly-operator").crds.install }}
 {{- fail "Disable dependency CRD installation; use this chart's native definitions or the existing bootstrap owner" }}
 {{- end }}
 {{- if and .Values.workloads.enabled .Values.iisAutoscaling.prometheus.enabled (eq .Values.iisAutoscaling.mode "keda") }}
@@ -117,4 +121,38 @@ Input: the chart root with its merged Values. Output: empty text; invalid inputs
 {{/* Logical telemetry identities match the service inventory; group selectors use part-of instead. */}}
 {{- define "outsystems.queuedApp" -}}
 {{- ternary "collector" "api" (eq . "collector") -}}
+{{- end -}}
+
+{{/* Backing resources admit explicit images, bounded replicas and same-namespace credentials. */}}
+{{- define "outsystems.validateBacking" -}}
+{{- if and .Values.workloads.enabled .Values.backing.enabled }}
+{{- if not .Values.queued.enabled }}{{- fail "Backing resources require queued services" }}{{- end }}
+{{- range $name := list "kafka" "cache" }}
+{{- $component := index $.Values.backing $name }}
+{{- if and $component.enabled (not (regexMatch "@sha256:[a-f0-9]{64}$" $component.image)) }}
+{{- fail "Each enabled backing service requires an immutable reviewed image digest" }}
+{{- end }}
+{{- end }}
+{{- if and .Values.backing.kafka.enabled (lt (int .Values.backing.kafka.replicas) 3) }}
+{{- fail "Kafka requires at least three combined quorum members" }}
+{{- end }}
+{{- if and .Values.backing.cache.enabled (lt (int .Values.backing.cache.replicas) 2) }}
+{{- fail "The cache requires a primary and at least one asynchronous replica" }}
+{{- end }}
+{{- if and .Values.backing.kafka.enabled .Values.network.enabled (empty .Values.backing.controlPlaneEgress) }}
+{{- fail "Kafka entity operators require explicit Kubernetes API egress" }}
+{{- end }}
+{{- if .Values.backing.cache.enabled }}
+{{- $_ := required "The cache requires an existing password Secret" .Values.backing.cache.passwordSecret }}
+{{- end }}
+{{- end }}
+{{- end -}}
+
+{{/* Application identity has one owner; the optional load namespace follows explicit admission. */}}
+{{- define "outsystems.applicationNamespaces" -}}
+{{- $namespaces := list .Values.namespaces.iis .Values.namespaces.sql -}}
+{{- if or .Values.namespaces.includeGenerator .Values.load.enabled -}}
+{{- $namespaces = append $namespaces .Values.network.generatorNamespace -}}
+{{- end -}}
+{{- toYaml (uniq $namespaces) -}}
 {{- end -}}

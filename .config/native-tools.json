@@ -1,5 +1,8 @@
 {
   "go": "1.27.5",
   "helm": "v4.3.1",
-  "kubeconform": "v0.8.0"
+  "kubeconform": "v0.8.0",
+  "terraform": "1.16.6",
+  "tfswitch": "v1.21.0",
+  "tflint": "v0.66.0"
 }

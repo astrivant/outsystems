@@ -14,6 +14,8 @@ from cattrs.gen import make_dict_structure_fn, override
 from outsystems.exceptions import InvalidWork
 
 ITEMS = ("airwave", "field", "link")
+MAX_ADJUSTMENT_DELTA = 1000000
+WIRE_NAMES = {"request_id": "requestId", "item_id": "itemId"}
 
 
 def nonnegative(value: object) -> int:
@@ -134,7 +136,7 @@ def adjustment_delta(value: object) -> int:
     Raises:
         ValueError: The quantity has another type or exceeds the admitted range.
     """
-    if type(value) is not int or value == 0 or abs(value) > 1000000:
+    if type(value) is not int or value == 0 or abs(value) > MAX_ADJUSTMENT_DELTA:
         raise ValueError("Adjustments require a nonzero integer within one million units")
     return value
 
@@ -193,7 +195,9 @@ codec.register_structure_hook(bool, lambda value, _: boolean(value))
 codec.register_structure_hook(UUID, lambda value, _: UUID(value))
 codec.register_structure_hook(
     Order,
-    make_dict_structure_fn(Order, codec, request_id=override(rename="requestId"), item_id=override(rename="itemId")),
+    make_dict_structure_fn(
+        Order, codec, request_id=override(rename=WIRE_NAMES["request_id"]), item_id=override(rename=WIRE_NAMES["item_id"])
+    ),
 )
 
 
@@ -221,8 +225,8 @@ codec.register_structure_hook(
     make_dict_structure_fn(
         StockAdjustment,
         codec,
-        request_id=override(rename="requestId"),
-        item_id=override(rename="itemId"),
+        request_id=override(rename=WIRE_NAMES["request_id"]),
+        item_id=override(rename=WIRE_NAMES["item_id"]),
         delta=override(struct_hook=lambda value, _: adjustment_delta(value)),
     ),
 )

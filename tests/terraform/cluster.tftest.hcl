@@ -40,8 +40,14 @@ run "independent_sql_bounds" {
     error_message = "SQL readers and writers must occupy distinct placement classes."
   }
   assert {
-    condition     = google_container_node_pool.role["linux-default-od"].autoscaling[0].total_min_node_count == 1 && length(google_container_node_pool.role["linux-default-od"].node_locations) == 1
-    error_message = "The initial default pool must contain one regional total node."
+    condition     = google_container_node_pool.role["linux-default-od"].autoscaling[0].total_min_node_count == 1 && alltrue([for pool in google_container_node_pool.role : toset(pool.node_locations) == toset(var.zones) && pool.initial_node_count == 0])
+    error_message = "Regional pools retain total bounds while the autoscaler can place nodes across every configured zone."
+  }
+  assert {
+    condition = alltrue([for pool in google_container_node_pool.role :
+      pool.autoscaling[0].location_policy == (pool.node_config[0].spot ? "ANY" : "BALANCED")
+    ])
+    error_message = "Stable pools balance zones while Spot pools search all admitted zones."
   }
   assert {
     condition = alltrue([for pool in google_container_node_pool.role :
@@ -55,6 +61,12 @@ run "policy_enforcement_is_explicit" {
   command = plan
   module {
     source = "../../terraform/modules/cluster"
+  }
+  assert {
+    condition = alltrue([for pool in google_container_node_pool.role :
+      pool.node_config[0].image_type != "WINDOWS_LTSC_CONTAINERD" || try(pool.node_config[0].windows_node_config[0].osversion == "OS_VERSION_LTSC2022", false)
+    ])
+    error_message = "Every admitted Windows node must explicitly match the LTSC2022 container kernel contract across supported GKE minors."
   }
   assert {
     condition     = google_container_cluster.outsystems[0].datapath_provider == "ADVANCED_DATAPATH"

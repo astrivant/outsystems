@@ -10,6 +10,9 @@
 - [Windows runner readiness](#windows-runner-readiness)
 - [Source acceptance and coverage](#source-acceptance-and-coverage)
 - [Remote rollout preparation](#remote-rollout-preparation)
+- [Optional queued backing services](#optional-queued-backing-services)
+- [Protected plan review and apply](#protected-plan-review-and-apply)
+- [Existing signer enrollment](#existing-signer-enrollment)
 <!-- toc:end -->
 
 The maintained branch adds the workload-owned GKE module, independent role pools,
@@ -47,9 +50,12 @@ write-admission and collector delivery lives under
 [`templates/queued`](../helm/outsystems/templates/queued).
 
 Remaining delivery work includes signing-key lifecycle enrollment, independently
-verified image attestations, and protected plan/apply entrypoints. Kafka and
-Dragonfly backing services require their reviewed installation, credentials and
-network admission before queued traffic begins. These items gate the paid rollout.
+verified image attestations and complete signed-release assembly/acceptance.
+Protected plan/apply source entrypoints now live in `lab-deploy.yml` and
+`scripts/deployment.py`. Kafka and Dragonfly backing services have optional
+operator-managed chart profiles, with exact CRD/schema provenance. Their reviewed
+installation, credentials and network admission precede queued traffic. These
+activation steps gate the paid rollout.
 
 The optional readable SQL replica also requires a configured replication topology,
 its own persistent storage and lag/readiness verification. Merely adding a reader
@@ -71,7 +77,7 @@ release channel. CI freezes one public metadata observation and upstream schema
 revision before its chart matrix starts. Third-party schemas stay cache-only;
 the source repository retains policy and retrieval code.
 
-Each coordinate runs strict chart properties, all 42 CRD definitions and the
+Each coordinate runs strict chart properties, all 53 CRD definitions and the
 negative resource-schema cases. Native cluster admission, regional rollout and
 mixed-OS behavior remain live deployment acceptance steps.
 
@@ -93,6 +99,12 @@ The failed [Windows job](https://github.com/astrivant/outsystems/actions/runs/49
 reported a missing Docker named pipe before the image build began.
 
 ## Source acceptance and coverage
+
+The source gate checks `.github/review-evidence/work.json`, `work.md` and
+`work.mmd` against their reviewed `work.sha256.json` receipt through
+`python -m scripts.work_graph`. After reviewing changed graph inputs and exports,
+refresh that receipt explicitly with `python -m scripts.work_graph --write`.
+This binds the reviewed bytes; graph review owns their meaning.
 
 The source gate measures executable lines in `pkg/outsystems` and the standalone
 client through the source contract suite. Raw JSON/XML and a source-bound badge
@@ -128,7 +140,10 @@ consumes exact requirements without dependency resolution or installation. Run i
 
 The remote rollout uses the regional GKE roots in
 `terraform/projects/outsystems/cluster` and `terraform/projects/outsystems/platform`.
-Windows LTSC 2022 nodes run IIS. Ubuntu nodes run SQL, the queued services and
+Windows LTSC 2022 nodes run IIS. Terraform explicitly selects
+`OS_VERSION_LTSC2022`, and Windows pods require the matching 2022 node label.
+[The GKE image contract](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/creating-a-cluster-windows)
+otherwise defaults earlier supported minors to LTSC2019. Ubuntu nodes run SQL, the queued services and
 controllers. The Mac remains a source-validation workstation.
 
 The foundation publishing route must name `.github/workflows/release.yml` and
@@ -148,3 +163,132 @@ The next deployment review needs the enabled cluster's exact Terraform plan,
 node floors and ceilings, Windows licensing, disk and backup storage, load
 balancer and NAT charges. Registry publication also requires the managed signing
 lifecycle. The existing publication hold keeps those prerequisites visible.
+
+## Optional queued backing services
+
+[`values-backing.yaml`](../helm/outsystems/references/values-backing.yaml) renders a
+three-member persistent Kafka quorum and a two-pod Dragonfly primary/replica pair.
+Install the pinned Strimzi 1.3.1 and Dragonfly operator v1.9.0 controllers first,
+using `controllers.kafka` and `controllers.cache` in the platform root. Both
+controllers use two replicas with leader election. The application phase consumes
+their native CRDs and keeps child CRD installers disabled.
+
+Kafka quorum pods require distinct on-demand hosts and spread across selected
+zones. Regional pools expose all configured zones, start at zero and let their
+total autoscaler bounds select capacity. On-demand pools use `BALANCED`; Spot pools
+use `ANY`. This follows [GKE's location-policy contract](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/cluster-autoscaler#location_policy).
+The immutable Kafka/cache image references, cache credential Secret and Kubernetes
+API egress CIDR are explicit rollout inputs. The reference profile uses reserved
+synthetic values for rendering.
+
+Kafka TLS client keys are generated by the Strimzi User Operator and referenced
+in the same application namespace. API and collector users have separate exact
+topic/group ACLs. Pod environment references carry the three PEM fields already
+supported by the Python runtime. Cache authentication uses an existing same-namespace
+Secret. Network policies admit queued clients, replication and the selected cache
+operator, with DNS and Kubernetes API destinations explicitly scoped.
+
+Use [Strimzi's supported releases](https://strimzi.io/downloads/) and the
+[Dragonfly operator contract](https://www.dragonflydb.io/docs/getting-started/kubernetes-operator)
+for controller upgrade planning. Both operator sources carry Apache-2.0 licenses;
+Dragonfly server distribution follows its separate upstream license. Cache
+replication is asynchronous and serves disposable read data. Kafka retains durable
+orders; SQL remains the canonical inventory and order store. Cluster failover,
+quorum disruption and cache rebuild are live acceptance scenarios.
+
+## Protected plan review and apply
+
+The manual `lab-deploy.yml` workflow selects `plan` or `apply`, `cluster` or
+`platform`, and the corresponding phase. It verifies the signed semver tag, runs
+source acceptance and enters the reviewer-protected `lab-deploy` environment.
+A named local action mints the separate deployer identity. Publishing credentials
+remain scoped to the registry route.
+
+Cloud's existing configurator supplies `GKE_LAB_CONFIGURATION`. The additional
+protected `OUTSYSTEMS_DEPLOYMENT_VARIABLES` Secret contains two JSON objects,
+`cluster` and `platform`, holding reviewed zones, versions, node bounds, cluster
+name, immutable images and runtime Secret references. Foundation project/network,
+state ownership and recovery identities come from the delivered configuration;
+workload variables leave those fields to their owner.
+
+After the foundation and cost window are approved, dispatch a plan from this
+checkout. `RELEASE_TAG` selects the reviewed signed tag:
+
+```bash
+gh workflow run lab-deploy.yml --repo astrivant/outsystems --ref "$RELEASE_TAG" \
+  -f action=plan -f target=cluster -f phase=cluster
+```
+
+The receipt exposes only source and plan SHA-256. Binary plans stay in the private
+state bucket under the source/target/phase/digest coordinate, using create-only
+writes and generation-pinned reads. Temporary variable files, backend metadata and
+native diagnostics stay in an owner-only runtime directory and are removed when
+the command exits. Public workflow logs and artifacts contain zero plan contents.
+Storage uses the bucket's provider encryption. Credentials, provider memory and
+runner runtime files retain their ordinary execution lifetime.
+
+An authorized operator can fetch and inspect the exact plan locally using the same
+protected environment inputs and current Google authentication:
+
+```bash
+DISABLE_GCS_PYTHON_CLIENT_OTEL_BUCKET_METADATA=true \
+poetry run python -m scripts.deployment fetch --target cluster --phase cluster \
+  --source "$SOURCE_COMMIT" --plan-sha256 "$PLAN_SHA256" --output reviewed.tfplan
+terraform show reviewed.tfplan
+```
+
+Retain this file privately while reviewing resource changes, licensing, node/disk
+floors and ceilings, networking charges and deletion behavior. Then explicitly
+submit the independently reviewed digest:
+
+```bash
+gh workflow run lab-deploy.yml --repo astrivant/outsystems --ref "$RELEASE_TAG" \
+  -f action=apply -f target=cluster -f phase=cluster -f plan-sha256="$PLAN_SHA256"
+```
+
+Platform phases proceed as `crds`, `controllers`, then `workloads`, each with its
+own reviewed plan. The controller release owns the configured IIS and SQL
+namespaces before namespace-scoped operator Roles are installed. Namespace objects
+carry Helm retention annotations; deleting a release preserves their resources and
+data. `namespaces.create=false` reuses an existing external namespace owner.
+`namespaces.includeGenerator=true` admits the selected load namespace before
+manual load Jobs; an enabled load profile also requests that namespace through the
+same controller owner. The application release always leaves namespace creation
+with the controller release. Optional observability releases reuse this owner. Apply consumes the saved binary plan; Terraform rejects changed
+state. CRD/controller release ordering is explicit; broker/cache resource readiness
+and native admission receive bounded rollout checks before traffic is admitted.
+Cloud owns the two keyless recovery identities. Its narrow resource-level policy
+delegation lets this state attach namespace-specific Workload Identity while
+keeping project IAM administration with the foundation.
+
+## Existing signer enrollment
+
+The maintained helper verifies an existing protected signer and its independently
+trusted SPKI SHA-256, checks the selected GitHub environment's human reviewer and
+sole `v*` tag rule, and refuses a different existing signing identity. It creates
+zero keys. Source capability and credential delivery have separate boundaries.
+
+Prerequisites: `gh`, Cosign, a configured protected environment, and the
+existing key's retained recovery record in the approved secret manager. Supply
+`COSIGN_PRIVATE_KEY`, `COSIGN_PASSWORD` and `COSIGN_PUBLIC_KEY_SHA256` through that
+manager. `RELEASE_SIGNING_ENV_FILE` names a local reference-only 1Password environment
+file, outside Git. From this checkout:
+
+```bash
+op run --env-file "$RELEASE_SIGNING_ENV_FILE" -- \
+  poetry run python -m scripts.release.enroll --repo astrivant/outsystems
+```
+
+The command verifies only. After explicit credential-delivery approval, add
+`--apply` to project the same signer to the selected environment. `--key-dir`
+accepts an existing owner-only temporary parent directory for local execution.
+Child key files are mode 0600 and are removed on exit. The original recovery record
+remains the durable source. The trusted pin is delivered before either secret so
+an interrupted delivery can resume with that same signer.
+
+`COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD` persist encrypted in GitHub when delivered;
+reviewed release workflow code can consume them. Enrollment leaves registry
+publication held. Durable managed-generation admission, finalized artifact signing,
+draft-release assembly and independently downloaded output verification require
+the subsequent reviewed release implementation and explicit activation. A valid
+signer preflight establishes its checked key relationship and destination policy.

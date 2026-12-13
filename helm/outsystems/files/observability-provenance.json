@@ -3,12 +3,12 @@
     "files/dashboards/node-groups.json": "bf2020f0834648c5e7ee5cd46b04118bfad5a2c82d6a21a98ffd4be58ada296d",
     "files/dashboards/scaling.json": "0df98c1598fea711720c13ff93bd1ba87a2c841c45112fda3d01553315da8799",
     "files/dashboards/traffic-map.json": "61fd1fbbec0b23c7f172cdeda81545e4bb4bf575befd2eed293593d94a45ac36",
-    "files/recording-rules.yaml": "acffebb25db972d65a2a941f7e7d3dd0b149af619e9328717806e6fb7a9bf797",
-    "files/service-inventory.json": "021468fb6450e08649f1589cb3d4b559bf0e48497562e5a52a4f7263d196fe7a"
+    "files/recording-rules.yaml": "efc393026f389bb836f6b92b244bf02e9fffc337184b6e42617a0b1ed6564a21",
+    "files/service-inventory.json": "3e0ed4d6b8cc46984d162bf5bf41286f24195ae6a44470a1333721cd86f469ec"
   },
   "sources": {
     ".config/observability-palette.json": "8ef68c23a36433b74927a5893142f12ab27ae4c9a68ffb4441cc225eb3534b66",
-    ".config/observability.json": "70f05348d879a2fd6fb9e6ecdd1063f7c12a959064cc229dfdcca598dafbb98d",
+    ".config/observability.json": "969b732934a7e37bd5011eb4f49f78d0c9533702241d520cfcb35cc6ed0483cb",
     "helm/outsystems/files/load/mixed-1000.json": "15da33f2565c0b384f23eb7ed5cd0f13609e402ba1e2afa18cf4f4db78e015d9",
     "helm/outsystems/files/load/orders-smoke.json": "39b3f4f63209289505d2ed1a3614110c5a9383b206481a351e4e8c2be0746365",
     "helm/outsystems/files/load/outer-autoscaling.json": "b71ffba562e821d2ba9ab19f385bce6388d29481761ed55a78f577e578d8b8da",

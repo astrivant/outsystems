@@ -34,7 +34,7 @@ class Settings:
         cache_ttl (int): Catalog freshness interval in seconds.
         bind_address (str): API or collector metrics listener interface.
         port (int): HTTP listener port.
-        threads (int): Bounded HTTP worker count.
+        threads (int): Business-request ceiling; the HTTP runtime adds one operational worker.
         trust_sql_certificate (bool): Explicit fixture certificate trust switch.
         stack (str): Logical telemetry deployment scope.
     """

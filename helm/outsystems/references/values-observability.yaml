@@ -1,3 +1,14 @@
+## @section Namespace ownership
+## @param namespaces.create [boolean] Reuse namespaces retained by the controller release
+namespaces:
+  create: false
+
+## @section Observability
+## @param monitoring.enabled [boolean] Render IIS ServiceMonitors after Prometheus operator CRDs are available
+## @param monitoring.dashboards.enabled [boolean] Provision source-generated scaling, pool-capacity and measured traffic-map dashboards
+## @param monitoring.rules.enabled [boolean] Install topology and cross-OS resource recording rules
+## @param kube-prometheus-stack [object] Observability settings for kube-prometheus-stack.
+
 # Apply to the existing monitoring release; exporters observe every eligible role pool.
 monitoring:
   enabled: true

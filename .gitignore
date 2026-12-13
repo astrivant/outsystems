@@ -28,3 +28,9 @@ helm/*/charts/
 
 # Keep the schema tool native fallback outside project source.
 /schemas/
+
+# Local environment files and macOS filesystem metadata.
+.env
+.env.*
+.DS_Store
+._*

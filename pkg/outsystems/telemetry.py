@@ -10,11 +10,27 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from flask import g, has_request_context
+from attrs import define, field
+from flask import has_request_context, request
 from prometheus_client import CollectorRegistry, Histogram
 
 LOGGER = logging.getLogger(__name__)
 SERVICES = {"api", "collector", "sql-write", "kafka", "dragonfly"}
+TIMING_KEY = "outsystems.timing"
+
+
+@define
+class RequestTiming:
+    """
+    Keep timing ownership inside one WSGI request instead of its shared application context.
+
+    Attributes:
+        started (float): Monotonic instant when this request entered the application.
+        dependencies (dict[str, float]): Bounded logical-peer durations for this request.
+    """
+
+    started: float
+    dependencies: dict[str, float] = field(factory=dict)
 
 
 class EdgeMetrics:
@@ -88,9 +104,9 @@ class EdgeMetrics:
             )
         )
         if has_request_context():
-            timings: dict[str, float] = g.get("dependency_timings", {})
-            timings[target] = timings.get(target, 0) + seconds
-            g.dependency_timings = timings
+            timing = request.environ.get(TIMING_KEY)
+            if isinstance(timing, RequestTiming):
+                timing.dependencies[target] = timing.dependencies.get(target, 0) + seconds
 
     @contextmanager
     def scope(self, target: str, operation: str) -> Iterator[None]:

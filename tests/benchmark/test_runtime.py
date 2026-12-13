@@ -5,15 +5,18 @@ Exercise actual SDK traffic through an owned local HTTP server and the measureme
 from __future__ import annotations
 
 import asyncio
+import json
+from http import HTTPStatus
+from pathlib import Path
 from threading import Event, Thread
 from uuid import UUID
 
 import httpx
 import pytest
 from outsystems.benchmark.metrics import Measurements
-from outsystems.benchmark.models import Profile, Stage
+from outsystems.benchmark.models import Profile, RunReport, Stage, codec
 from outsystems.benchmark.query import CapacityReader
-from outsystems.benchmark.runtime import run
+from outsystems.benchmark.runtime import run, write_report
 from outsystems.cache import DragonflyCache
 from outsystems.models import AdjustmentReceipt, Order, StockAdjustment
 from outsystems.service import ApiBuilder, Status
@@ -23,12 +26,13 @@ from tests.runtime.support import MemoryCache, MemoryPublisher, MemoryStore
 
 
 @pytest.mark.parametrize("style", ["async", "threads"])
-def test_real_http_measurements_cover_read_and_durable_write_paths(style: str) -> None:
+def test_real_http_measurements_cover_read_and_durable_write_paths(style: str, tmp_path: Path) -> None:
     """
     Validate telemetry plumbing with real sockets while keeping fixture SQL/broker behavior explicit.
 
     Args:
         style (str): Public client implementation under test.
+        tmp_path (Path): Owned aggregate-report destination.
 
     Returns:
         None: All fixture work completes and real timing/header evidence reaches the report.
@@ -71,7 +75,9 @@ def test_real_http_measurements_cover_read_and_durable_write_paths(style: str) -
     reader.close()
     reader.client = httpx.Client(
         transport=httpx.MockTransport(
-            lambda _: httpx.Response(200, json={"status": "success", "data": {"resultType": "vector", "result": [{"value": [1, "1"]}]}})
+            lambda _: httpx.Response(
+                HTTPStatus.OK, json={"status": "success", "data": {"resultType": "vector", "result": [{"value": [1, "1"]}]}}
+            )
         )
     )
     try:
@@ -87,15 +93,19 @@ def test_real_http_measurements_cover_read_and_durable_write_paths(style: str) -
                 42,
             )
         )
-        stages = report["stages"]
-        assert isinstance(stages, list) and isinstance(stages[0], dict)
-        result = stages[0]
-        assert result["valid_scaling"] is True and result["slo_pass"] is True
-        counts = result["counts"]
-        assert isinstance(counts, dict) and counts["read"] + counts["complete"] == 16
+        result = report.stages[0]
+        assert result.valid_scaling is True and result.slo_pass is True
+        assert result.counts["read"] + result.counts["complete"] == 16
         assert store.receipts
         assert all(isinstance(key, UUID) for key in store.receipts)
         assert metrics.controllers == {"static"}
+        destination = tmp_path / "reports" / "trial.json"
+        write_report(destination, report)
+        wire = json.loads(destination.read_text())
+        assert wire["version"] == 1
+        assert isinstance(wire["stages"], list)
+        assert wire["stages"][0]["counts"]["read"] + wire["stages"][0]["counts"]["complete"] == 16
+        assert codec.structure(wire, RunReport) == report
     finally:
         reader.close()
         server.shutdown()

@@ -10,10 +10,9 @@ import logging
 import subprocess
 from pathlib import Path
 
-from hypothesis_helm.schemas.kubernetes.conformity import git
-from hypothesis_helm.schemas.kubernetes.conformity import prepare as upstream_prepare
-
+from scripts import env
 from scripts.schemas.exceptions import SchemaError
+from scripts.schemas.git import git, isolated_environment, upstream_prepare
 from scripts.schemas.native import prepare as prepare_native
 from scripts.schemas.records import Manifest, Snapshot
 
@@ -62,7 +61,9 @@ def prepare(root: Path, manifest: Manifest, version: str) -> Snapshot:
         if hashlib.sha1(blob, usedforsecurity=False).hexdigest() != identity:
             raise SchemaError("Cached schema bytes differ from their upstream Git object")
     # Preserve upstream licensing in the ignored source cache, alongside the pinned checkout.
-    license_bytes = subprocess.check_output(["git", "-C", str(repository), "show", manifest.schema_revision + ":LICENSE"], timeout=60)
+    license_bytes = subprocess.check_output(
+        ["git", "-C", str(repository), "show", manifest.schema_revision + ":LICENSE"], timeout=60, env=isolated_environment(env)
+    )
     license_path = cache / ("LICENSE-" + manifest.schema_revision)
     license_path.write_bytes(license_bytes)
     LOGGER.info("Sparse schema source verified: version=%s revision=%s files=%s", version, manifest.schema_revision, len(expected))

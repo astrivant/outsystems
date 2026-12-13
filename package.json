@@ -28,6 +28,7 @@
     "globals": "17.15.0",
     "jsdom": "31.3.0",
     "katex": "0.19.1",
+    "markdownlint": "0.42.2",
     "mermaid": "12.4.1",
     "remark-gfm": "4.0.1",
     "remark-math": "6.0.0",

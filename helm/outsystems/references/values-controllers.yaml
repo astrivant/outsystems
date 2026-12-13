@@ -1,3 +1,10 @@
+## @section Core controllers
+## @param workloads.enabled [boolean] Render workload resources after controllers and CRDs are ready
+## @param keda [object] Core controllers settings for keda.
+## @param external-secrets [object] Core controllers settings for external-secrets.
+## @param sealed-secrets [object] Core controllers settings for sealed-secrets.
+## @param kube-prometheus-stack [object] Core controllers settings for kube-prometheus-stack.
+
 # Controller phase after the separately owned CRDs are Established.
 workloads:
   enabled: false

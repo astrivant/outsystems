@@ -59,6 +59,7 @@ Reuse an `AsyncClient` within one event loop and close it through its async cont
 ```python
 from outsystems_client import AsyncClient
 
+
 async def order_item(item_id: str) -> None:
     async with AsyncClient.from_env() as client:
         result = await client.wait(await client.order(item_id))

@@ -50,6 +50,14 @@ $$
 D_k=0.75D_{k-1}-0.25\frac{L_k-L_{k-1}}{L^*\Delta t_k}.
 $$
 
+Here $k$ indexes completed sample windows, $c_k$ is the active-slot target, and
+$\Delta t_k$ is elapsed sample time in seconds. Both latency values use the same
+unit. $I_k$ accumulates normalized error over elapsed seconds within its configured
+bound, and $D_k$ filters the negative normalized latency slope. The proportional,
+integral and derivative gains $K_p$, $K_i$ and $K_d$ convert those terms into a slot
+change. Fractional changes accumulate before the controller selects an integer
+step.
+
 The controller clamps the integral, clears outward pressure at bounds, holds a
 normalized deadband, accumulates fractional steps and limits each integer change
 to `maximumStep`. Idle or unsaturated windows hold the target and clear accumulated

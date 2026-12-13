@@ -8,17 +8,37 @@ import hashlib
 import io
 import json
 import tarfile
+from collections.abc import Callable
+from http import HTTPStatus
 from pathlib import Path
 from threading import Event
 from unittest.mock import MagicMock, patch
+from urllib.parse import urlsplit
 
 import pytest
 from attrs import evolve
+from google.auth.credentials import AnonymousCredentials
+from outsystems import env
 from outsystems.backups.models import Manifest, codec
-from outsystems.backups.storage import GcsStore
+from outsystems.backups.storage import METADATA_DISABLE_ENV, GcsStore
 from outsystems.exceptions import BackupError
+from requests import PreparedRequest, Response, Session
 
 from tests.backups.support import SqlFixture
+
+
+@pytest.fixture(autouse=True)
+def bounded_metadata(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Select the production SDK telemetry boundary for isolated storage fixtures.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): Test-scoped environment restoration owner.
+
+    Returns:
+        None: The official SDK disables independent bucket metadata work.
+    """
+    monkeypatch.setenv(METADATA_DISABLE_ENV, "true")
 
 
 def payload(tmp_path: Path) -> tuple[Path, Manifest]:
@@ -142,3 +162,78 @@ def test_object_reference_stays_inside_chain() -> None:
             with pytest.raises(BackupError):
                 store.blob(key)
         client.return_value.bucket.return_value.blob.assert_not_called()
+
+
+@pytest.mark.parametrize("value", [None, "", "false", "0"])
+def test_background_metadata_guard_precedes_adc_and_tracks_environment_changes(monkeypatch: pytest.MonkeyPatch, value: str | None) -> None:
+    """
+    Reject telemetry workers before credential discovery or an SDK object operation.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): Process-input mutation owner.
+        value (str | None): Unsupported metadata-disable selection.
+
+    Returns:
+        None: Invalid initial and refreshed inputs fail before SDK access.
+    """
+    with patch("outsystems.backups.storage.storage.Client") as client:
+        store = GcsStore("synthetic-archives", "database")
+        client.reset_mock()
+        if value is None:
+            monkeypatch.delenv(METADATA_DISABLE_ENV)
+        else:
+            monkeypatch.setenv(METADATA_DISABLE_ENV, value)
+        with pytest.raises(BackupError, match=METADATA_DISABLE_ENV):
+            GcsStore("synthetic-archives", "database")
+        client.assert_not_called()
+        with pytest.raises(BackupError, match=METADATA_DISABLE_ENV):
+            store.blob("database/state.json")
+        client.return_value.bucket.return_value.blob.assert_not_called()
+        assert env.get(METADATA_DISABLE_ENV) == value
+
+
+def test_real_gcs_sdk_performs_only_the_bounded_object_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Exercise the pinned SDK request path through its real request preparation and transport.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): Test-owned credential and HTTP interception.
+
+    Returns:
+        None: A missing cursor starts one object request and zero bucket metadata requests.
+    """
+    requests: list[str] = []
+
+    def send(session: Session, request: PreparedRequest, **kwargs: object) -> Response:
+        """
+        Return a synthetic missing-object response without accessing the network.
+
+        Args:
+            session (Session): Real SDK-owned HTTP session.
+            request (PreparedRequest): Actual Google SDK request.
+            **kwargs (object): Requests transport options forwarded by the SDK.
+
+        Returns:
+            Response: Valid JSON error with a payload-free synthetic object identity.
+        """
+        del session, kwargs
+        assert request.url is not None
+        requests.append(request.url)
+        response = Response()
+        response.status_code = HTTPStatus.NOT_FOUND
+        response._content = b'{"error":{"code":404,"message":"missing"}}'
+        response.headers["Content-Type"] = "application/json"
+        response.request = request
+        return response
+
+    anonymous: Callable[[], AnonymousCredentials] = AnonymousCredentials
+    monkeypatch.setattr("google.auth.default", lambda **_: (anonymous(), "synthetic-project"))
+    monkeypatch.setattr(Session, "send", send)
+    store = GcsStore("synthetic-archives", "database")
+    try:
+        state, generation = store.state()
+        assert generation == 0 and state.version == 1
+    finally:
+        store.client.close()
+    assert len(requests) == 1
+    assert urlsplit(requests[0]).path == "/storage/v1/b/synthetic-archives/o/database%2Fstate.json"

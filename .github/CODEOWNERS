@@ -1,2 +1,20 @@
 # Maintained application, infrastructure and operational interfaces.
 * @emmeowzing
+
+/.github/ @emmeowzing
+
+/docs/ @emmeowzing
+
+/helm/ @emmeowzing
+
+/pkg/ @emmeowzing
+
+/scripts/ @emmeowzing
+
+/services/ @emmeowzing
+
+/terraform/ @emmeowzing
+
+/tests/ @emmeowzing
+
+/README.md @emmeowzing

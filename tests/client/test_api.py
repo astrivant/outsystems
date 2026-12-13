@@ -5,6 +5,7 @@ Run the client against the actual Flask routes and strict broker envelopes.
 from __future__ import annotations
 
 import json
+from http import HTTPStatus
 from uuid import uuid4
 
 import httpx
@@ -56,7 +57,7 @@ def test_adjustment_api_rejects_invalid_input(delta: object) -> None:
     app = ApiBuilder(MemoryStore(), publisher, DragonflyCache(MemoryCache(), 2), Status()).build()
     with app.test_client() as client:
         result = client.post("/demo/write/inventory-adjustments", json={"requestId": str(uuid4()), "itemId": "field", "delta": delta})
-        assert result.status_code == 400
+        assert result.status_code == HTTPStatus.BAD_REQUEST
     assert publisher.orders == []
 
 

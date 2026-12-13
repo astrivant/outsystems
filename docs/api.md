@@ -4,6 +4,7 @@
 **Table of contents**
 
 - [API and Python client](#api-and-python-client)
+  - [Versioned HTTP contract](#versioned-http-contract)
 <!-- toc:end -->
 
 The Python queued API and IIS direct API share work envelopes and durable receipt
@@ -40,3 +41,28 @@ The Gateway sends catalog and receipt GETs to the read tier and write POSTs to t
 write tier. Health, status and metrics remain on their operational listeners.
 The research API's transport and application access controls belong to its deployment
 boundary; an end-user rollout supplies the relevant ingress authorization policy.
+
+
+## Versioned HTTP contract
+
+Python API and collector instances expose `GET /openapi.json` alongside their
+operational endpoints. The API document includes business and operational routes;
+the collector document contains its operational capabilities. The public Gateway
+keeps its business-route allowlist, while operational access follows the private
+service boundary.
+
+[`pkg/outsystems/openapi.py`](../pkg/outsystems/openapi.py) derives closed record
+schemas from the owned attrs models and composes explicit route/status semantics.
+The packaged resources are [`openapi-api.json`](../pkg/outsystems/openapi-api.json)
+and [`openapi-collector.json`](../pkg/outsystems/openapi-collector.json). Regenerate
+both after model or route changes, then run the real parity checks:
+
+```bash
+poetry run python -m outsystems.openapi --role api
+poetry run python -m outsystems.openapi --role collector
+poetry run pytest tests/runtime/test_openapi.py -q
+```
+
+The tests validate the documents with the pinned OpenAPI validator, compare actual
+Flask routes and exercise request/response shapes. Schema grammar, route parity
+and runtime fixture results remain distinct evidence.

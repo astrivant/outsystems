@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import UTC, datetime
+from http import HTTPStatus
 from uuid import UUID, uuid4
 
 import httpx
@@ -65,7 +66,7 @@ def test_retries_preserve_identity_payload_and_tier() -> None:
         seen.append(request.content)
         if len(seen) == 1:
             raise httpx.ReadTimeout("Synthetic transient failure")
-        return httpx.Response(503 if len(seen) == 2 else 200, json=response(work))
+        return httpx.Response(HTTPStatus.SERVICE_UNAVAILABLE if len(seen) == 2 else HTTPStatus.OK, json=response(work))
 
     with Client(evolve(CONFIG, write_url="https://write.example.test/prefix"), transport=httpx.MockTransport(handler)) as client:
         assert client.submit(work) == Outcome(work, "complete", 5)
@@ -84,13 +85,16 @@ def test_failed_post_keeps_original_work(body: bytes) -> None:
         None: A bounded protocol failure retains the original work.
     """
     work = WorkRequest("airwave")
-    with Client(CONFIG, transport=httpx.MockTransport(lambda _: httpx.Response(200, content=body))) as client:
+    with Client(CONFIG, transport=httpx.MockTransport(lambda _: httpx.Response(HTTPStatus.OK, content=body))) as client:
         with pytest.raises(ProtocolError) as error:
             client.submit(work)
         assert error.value.work == work
 
 
-@pytest.mark.parametrize("status,headers", [(429, {"Retry-After": "120"}), (307, {"Location": "https://other.example.test"})])
+@pytest.mark.parametrize(
+    "status,headers",
+    [(HTTPStatus.TOO_MANY_REQUESTS, {"Retry-After": "120"}), (HTTPStatus.TEMPORARY_REDIRECT, {"Location": "https://other.example.test"})],
+)
 def test_retry_after_and_redirects_bound_delivery(status: int, headers: dict[str, str]) -> None:
     """
     Stop at a server retry boundary beyond the configured budget and reject redirects.
@@ -144,11 +148,11 @@ def test_queued_poll_and_business_rejection() -> None:
         """
         nonlocal reads
         if request.method == "POST":
-            return httpx.Response(202, json={**work.wire(), "state": "queued"})
+            return httpx.Response(HTTPStatus.ACCEPTED, json={**work.wire(), "state": "queued"})
         reads += 1
         if reads == 1:
-            return httpx.Response(202, json={"requestId": str(work.request_id), "state": "queued"})
-        return httpx.Response(409, json=response(work, "rejected"))
+            return httpx.Response(HTTPStatus.ACCEPTED, json={"requestId": str(work.request_id), "state": "queued"})
+        return httpx.Response(HTTPStatus.CONFLICT, json=response(work, "rejected"))
 
     with Client(CONFIG, transport=httpx.MockTransport(handler)) as client:
         assert client.wait(client.submit(work), interval=0.001) == Outcome(work, "rejected", 5)
@@ -164,12 +168,16 @@ def test_receipt_mismatch_generic_conflict_and_deadline() -> None:
     """
     work = WorkRequest("airwave")
     with pytest.raises(ProtocolError):
-        parse_outcome(response(WorkRequest("field")), 200, work)
-    with Client(CONFIG, transport=httpx.MockTransport(lambda _: httpx.Response(409, json={"error": "invalid-work"}))) as client:
+        parse_outcome(response(WorkRequest("field")), HTTPStatus.OK, work)
+    with Client(
+        CONFIG, transport=httpx.MockTransport(lambda _: httpx.Response(HTTPStatus.CONFLICT, json={"error": "invalid-work"}))
+    ) as client:
         with pytest.raises(ClientError) as error:
             client.submit(work)
-        assert error.value.work == work and error.value.status_code == 409
-    with Client(CONFIG, transport=httpx.MockTransport(lambda _: httpx.Response(202, json=response(work, "queued")))) as client:
+        assert error.value.work == work and error.value.status_code == HTTPStatus.CONFLICT
+    with Client(
+        CONFIG, transport=httpx.MockTransport(lambda _: httpx.Response(HTTPStatus.ACCEPTED, json=response(work, "queued")))
+    ) as client:
         with pytest.raises(CompletionTimeout) as timeout:
             client.wait(Outcome(work, "queued"), timeout=0.0001, interval=1)
         assert timeout.value.work == work
@@ -201,7 +209,9 @@ def test_catalog_metadata_duplicates_and_size() -> None:
     for data in ([{"id": "field", "stock": 1}] * 2, [{"id": 1, "stock": 1}]):
         with pytest.raises(ProtocolError):
             parse_catalog(data)
-    with Client(evolve(CONFIG, response_bytes=8), transport=httpx.MockTransport(lambda _: httpx.Response(200, content=b"x" * 9))) as client:
+    with Client(
+        evolve(CONFIG, response_bytes=8), transport=httpx.MockTransport(lambda _: httpx.Response(HTTPStatus.OK, content=b"x" * 9))
+    ) as client:
         with pytest.raises(ProtocolError):
             client.catalog()
 
@@ -239,7 +249,7 @@ def test_adjustment_receipt_round_trip(delta: int) -> None:
         None: Every signed correction returns the same original work.
     """
     work = WorkRequest("field", delta=delta)
-    assert parse_outcome(response(work), 200, work).work == work
+    assert parse_outcome(response(work), HTTPStatus.OK, work).work == work
 
 
 def test_retry_date_and_transport_exhaustion() -> None:
@@ -296,8 +306,8 @@ def test_thread_traffic_accounting_and_fresh_replay() -> None:
             httpx.Response: Valid catalog or broker acknowledgement.
         """
         if request.method == "GET":
-            return httpx.Response(200, json=[{"id": "field", "stock": 5}])
-        return httpx.Response(202, json={**json.loads(request.content), "state": "queued"})
+            return httpx.Response(HTTPStatus.OK, json=[{"id": "field", "stock": 5}])
+        return httpx.Response(HTTPStatus.ACCEPTED, json={**json.loads(request.content), "state": "queued"})
 
     with Client(CONFIG, transport=httpx.MockTransport(handler)) as client:
         report = run(client, cases, concurrency=3, completion=False)
@@ -340,7 +350,7 @@ def test_async_pool_bounded_traffic_and_cancellation() -> None:
             peak = max(peak, active)
             try:
                 await asyncio.sleep(0)
-                return httpx.Response(200, json={**json.loads(request.content), "state": "complete", "stock": 5})
+                return httpx.Response(HTTPStatus.OK, json={**json.loads(request.content), "state": "complete", "stock": 5})
             finally:
                 active -= 1
 
@@ -365,7 +375,7 @@ def test_async_pool_bounded_traffic_and_cancellation() -> None:
             del request
             entered.set()
             await asyncio.Event().wait()
-            return httpx.Response(200)
+            return httpx.Response(HTTPStatus.OK)
 
         async with AsyncClient(CONFIG, transport=httpx.MockTransport(blocked)) as client:
             task = asyncio.create_task(run_async(client, [Case(WorkRequest("field"))]))
@@ -414,11 +424,11 @@ def test_async_retry_and_queued_completion() -> None:
                 submitted.append(request.content)
                 if len(submitted) == 1:
                     raise httpx.ReadTimeout("Synthetic uncertain delivery")
-                return httpx.Response(202, json={**work.wire(), "state": "queued"})
+                return httpx.Response(HTTPStatus.ACCEPTED, json={**work.wire(), "state": "queued"})
             reads += 1
             if reads == 1:
-                return httpx.Response(202, json={"requestId": str(work.request_id), "state": "queued"})
-            return httpx.Response(200, json=response(work))
+                return httpx.Response(HTTPStatus.ACCEPTED, json={"requestId": str(work.request_id), "state": "queued"})
+            return httpx.Response(HTTPStatus.OK, json=response(work))
 
         async with AsyncClient(CONFIG, transport=httpx.MockTransport(handler)) as client:
             result = await client.wait(await client.submit(work), interval=0.001)
@@ -451,7 +461,7 @@ def test_failed_receipt_poll_retains_work_in_both_clients() -> None:
             httpx.ReadTimeout: The receipt cannot be observed yet.
         """
         if request.method == "POST":
-            return httpx.Response(202, json={**work.wire(), "state": "queued"})
+            return httpx.Response(HTTPStatus.ACCEPTED, json={**work.wire(), "state": "queued"})
         raise httpx.ReadTimeout("Synthetic unavailable receipt", request=request)
 
     config = evolve(CONFIG, attempts=1)
@@ -471,10 +481,10 @@ def test_failed_receipt_poll_retains_work_in_both_clients() -> None:
             with pytest.raises(TransportError) as error:
                 await client.wait(await client.submit(work), interval=0.001)
             assert error.value.work == work
-        async with AsyncClient(config, transport=httpx.MockTransport(lambda _: httpx.Response(503))) as client:
+        async with AsyncClient(config, transport=httpx.MockTransport(lambda _: httpx.Response(HTTPStatus.SERVICE_UNAVAILABLE))) as client:
             with pytest.raises(ClientError) as unavailable:
                 await client.receipt(work)
-            assert unavailable.value.work == work and unavailable.value.status_code == 503
+            assert unavailable.value.work == work and unavailable.value.status_code == HTTPStatus.SERVICE_UNAVAILABLE
 
     asyncio.run(scenario())
 
@@ -489,8 +499,8 @@ def test_receipt_uuid_identity_accepts_sql_uppercase_and_rejects_other_work() ->
     work = WorkRequest("field", request_id=UUID("abcdefab-cdef-4abc-9def-abcdefabcdef"))
     original = response(work)
     original["requestId"] = str(work.request_id).upper()
-    assert parse_outcome(original, 200, work).work == work
+    assert parse_outcome(original, HTTPStatus.OK, work).work == work
     for identity in ("invalid", None, 42, "00000000-0000-4000-8000-000000000001"):
         invalid = {**original, "requestId": identity}
         with pytest.raises(ProtocolError):
-            parse_outcome(invalid, 200, work)
+            parse_outcome(invalid, HTTPStatus.OK, work)

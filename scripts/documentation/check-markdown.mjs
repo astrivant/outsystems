@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -9,6 +9,7 @@ import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
+import { lint } from 'markdownlint/promise';
 
 // Mermaid's sanitizer needs a DOM even for parsing. Disable resource loading and
 // script execution by using jsdom's defaults; validation does not launch a browser.
@@ -17,6 +18,7 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 const { default: mermaid } = await import('mermaid');
 const markdown = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
+const structurePolicy = JSON.parse(readFileSync(new URL('../../.config/markdownlint.json', import.meta.url), 'utf8'));
 
 /** Return whether raw prose contains an unescaped delimiter. */
 function unescapedDollar(raw) {
@@ -41,8 +43,22 @@ export async function checkMarkdown(source, filename = '<input>') {
   const diagnostics = [];
   const report = (node, message) => diagnostics.push(`${filename}:${node.position.start.line}:${node.position.start.column}: ${message}`);
 
+  // Maintained structural rules complement math/diagram grammar while preserving generator-owned table layout.
+  const structure = await lint({ strings: { [filename]: source }, config: structurePolicy });
+  for (const error of structure[filename] ?? []) {
+    const column = error.errorRange?.[0] ?? 1;
+    diagnostics.push(`${filename}:${error.lineNumber}:${column}: Markdown ${error.ruleNames[0]}: ${error.errorDescription}`);
+  }
+
   async function visit(node, parent = null) {
     const raw = node.position ? source.slice(node.position.start.offset, node.position.end.offset) : '';
+    // A blank line can detach body rows from a valid header; GFM then accepts them as ordinary prose.
+    if (node.type === 'paragraph' && raw.split(/\r?\n/u).some((line) => {
+      const text = line.trim();
+      const pipes = text.match(/(?<!\\)\|/gu) ?? [];
+      return text.startsWith('|') && text.endsWith('|') && pipes.length >= 3;
+    })) report(node, 'Table row outside a GFM table; join it to the header or quote it as literal code');
+
     if (node.type === 'code' && ['mermaid', 'math'].includes(node.lang)) {
       const marker = raw.match(/^(`{3,}|~{3,})/u)?.[1];
       if (!marker || !closedFence(raw, marker)) report(node, `Unclosed ${node.lang} fence`);

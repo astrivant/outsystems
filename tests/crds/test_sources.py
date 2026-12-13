@@ -94,3 +94,56 @@ def test_source_lock_rejects_independent_drift(tmp_path: Path, problem: str) -> 
     path.write_text(json.dumps(value))
     with pytest.raises(CompilationError):
         source_lock(root)
+
+
+@pytest.mark.parametrize("transport", ["https://charts.example.invalid", "oci://ghcr.io/example/charts"])
+def test_source_lock_accepts_reviewed_transports(tmp_path: Path, transport: str) -> None:
+    """
+    Preserve source identity across HTTPS and allowlisted public OCI transports.
+
+    Args:
+        tmp_path (Path): Isolated source-lock fixture.
+        transport (str): Credential-free repository URL.
+
+    Returns:
+        None: Matching dependency and source identities pass without network access.
+    """
+    root = declared(tmp_path)
+    config = root / ".config/crd-sources.lock.json"
+    chart = root / "helm/outsystems/Chart.lock"
+    chart.write_text(chart.read_text().replace("https://charts.example.invalid", transport))
+    data = json.loads(config.read_text())
+    data["sources"][0]["repository"] = transport
+    data["chart_lock_sha256"] = digest(chart.read_bytes())
+    config.write_text(json.dumps(data))
+    assert source_lock(root)[0].sources[0].repository == transport
+
+
+@pytest.mark.parametrize(
+    "repository",
+    [
+        "http://charts.example.invalid",
+        "file:///tmp/chart",
+        "oci://registry.example.invalid/charts",
+        "oci://ghcr.io",
+        "oci://user:password@ghcr.io/example/charts",
+        "oci://ghcr.io:443/example/charts",
+        "oci://ghcr.io/example/../charts",
+        "oci://ghcr.io/example/charts?token=example",
+        "https://charts.example.invalid/#credential",
+    ],
+)
+def test_repository_transports_reject_credentials_and_unreviewed_routes(repository: str) -> None:
+    """
+    Reject ambiguous routes before restoring archives or retrieving source metadata.
+
+    Args:
+        repository (str): Independent malformed transport fixture.
+
+    Returns:
+        None: Every unsupported or credential-bearing repository is rejected.
+    """
+    from scripts.crds.repositories import repository_transport
+
+    with pytest.raises(CompilationError):
+        repository_transport(repository)

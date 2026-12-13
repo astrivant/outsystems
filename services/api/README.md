@@ -33,7 +33,7 @@ command. `--debug` enables bounded diagnostic logging on stderr.
 | `KAFKA_SSL_CA_PEM`, `KAFKA_SSL_CERT_PEM`, `KAFKA_SSL_KEY_PEM` | Role-scoped mutual TLS identity |
 | `CACHE_HOST`, `CACHE_PORT`, `CACHE_PASSWORD` | Existing Dragonfly cache connection |
 | `KAFKA_TOPIC`, `KAFKA_DEAD_LETTER_TOPIC`, `KAFKA_GROUP_ID` | Stable topic and group configuration |
-| `OUTSYSTEMS_BIND_ADDRESS`, `PORT`, `OUTSYSTEMS_HTTP_THREADS` | Listener interface, port and bounded worker count |
+| `OUTSYSTEMS_BIND_ADDRESS`, `PORT`, `OUTSYSTEMS_HTTP_THREADS` | Listener interface, port and business-worker ceiling (1-16) |
 | `OUTSYSTEMS_STACK` | Bounded logical telemetry label |
 
 `Settings.read` in [`configuration.py`](../../pkg/outsystems/configuration.py)
@@ -89,3 +89,12 @@ The 90-second default termination budget covers listener drain, producer flush
 and bounded SQL work. Verify consumer-group leave timing against the deployed
 broker before reducing it. The current release pipeline holds private uploads
 until signing lifecycle enrollment is complete; see [delivery](../../docs/delivery.md).
+
+The runtime adds one operational Waitress worker to `OUTSYSTEMS_HTTP_THREADS`.
+Business requests acquire a bounded request-lifetime permit and receive HTTP 503
+when every business slot is occupied. The reserved execution capacity keeps
+`/status` and `/metrics` responsive during occupied business work. Both endpoints
+read process-local snapshots, including `inflight` and `queued` counts.
+
+The versioned contract is available at `/openapi.json`. API instances include
+business and operational routes; collector instances serve the operational contract.

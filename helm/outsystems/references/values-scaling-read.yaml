@@ -1,3 +1,25 @@
+## @section Fixed-capacity read studies
+## @param workloads.enabled [boolean] Render workload resources after controllers and CRDs are ready
+## @param monitoring.enabled [boolean] Render IIS ServiceMonitors after Prometheus operator CRDs are available
+## @param iis.surge [integer] Maximum rollout surge per tier
+## @param iis.connectionPool [integer] Total SQL connection budget shared across the pod worker processes
+## @param iis.resources.requests.cpu [string] Fixed-capacity read studies settings for iis.resources.requests.cpu.
+## @param iis.resources.requests.memory [string] Fixed-capacity read studies settings for iis.resources.requests.memory.
+## @param iis.resources.limits.cpu [string] Fixed-capacity read studies settings for iis.resources.limits.cpu.
+## @param iis.resources.limits.memory [string] Fixed-capacity read studies settings for iis.resources.limits.memory.
+## @param iis.read.replicas [integer] Initial read replicas
+## @param iis.read.maxReplicas [integer] Read-only HPA ceiling
+## @param iis.write.replicas [integer] Initial write replicas
+## @param iis.write.maxReplicas [integer] Write-only HPA ceiling
+## @param iis.runtime.admission.mode [string] pid adjusts application request slots; static holds the configured initial slots
+## @param iisAutoscaling.mode [string] hpa uses native resource scaling; keda renders mutually exclusive ScaledObjects
+## @param load.enabled [boolean] Create one explicitly selected, bounded benchmark Job and retained report storage
+## @param load.profile [string] Profile basename from files/load
+## @param load.studyId [string] Comparison family shared across capacity points and distinct across configurations
+## @param load.controller [string] Expected static or pid server mode; observed headers verify the label
+## @param load.target [string] Logical gateway, iis or api endpoint alias for measured edge attribution
+## @param load.capacity [integer] Declared capacity coordinate verified through the configured Prometheus query
+
 # Apply to the existing workload release with its protected image and runtime values.
 # Set read.replicas, read.maxReplicas and load.capacity to the same measured point.
 # Supply load.image and load.configurationSecret explicitly.

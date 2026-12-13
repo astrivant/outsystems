@@ -29,9 +29,21 @@ variable "configuration" {
     dumper_service_account  = optional(string, "sql-backup")
     restore_service_account = optional(string, "sql-restore")
     identity_prefix         = optional(string, "outsystems")
+    existing_identities = optional(object({
+      dumper  = string
+      restore = string
+    }))
   })
   default   = {}
   sensitive = true
+  validation {
+    condition = var.configuration.existing_identities == null ? true : (
+      endswith(var.configuration.existing_identities.dumper, "@${var.project_id}.iam.gserviceaccount.com")
+      && endswith(var.configuration.existing_identities.restore, "@${var.project_id}.iam.gserviceaccount.com")
+      && var.configuration.existing_identities.dumper != var.configuration.existing_identities.restore
+    )
+    error_message = "Existing recovery identities require two distinct service accounts in the selected workload project."
+  }
   validation {
     condition = (
       can(regex("^[A-Za-z0-9][A-Za-z0-9/_-]{0,180}$", var.configuration.prefix))

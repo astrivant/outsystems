@@ -8,6 +8,7 @@ COPY pyproject.toml poetry.lock ./
 COPY pkg/outsystems-client/pyproject.toml pkg/outsystems-client/pyproject.toml
 RUN --mount=type=cache,target=/root/.cache/pypoetry /opt/poetry/bin/poetry install --only main --no-root
 COPY pkg/outsystems/ ./pkg/outsystems/
+COPY LICENSE NOTICE ./
 RUN /opt/poetry/bin/poetry build --format wheel \
     && /opt/runtime/bin/pip install --no-deps dist/*.whl \
     && /opt/runtime/bin/pip check \
@@ -25,11 +26,14 @@ RUN python -m pip uninstall --yes pip \
 
 COPY --from=build /opt/runtime /opt/runtime
 ENV PATH="/opt/runtime/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp
-RUN python -c "import mssql_python; from google.cloud import storage"
 USER 10001:10001
+RUN python -c "import mssql_python; from google.cloud import storage"
 WORKDIR /tmp
 ENTRYPOINT ["/usr/bin/tini", "--", "outsystems"]
 CMD ["database", "dump"]
 
+# Development resolves maintained source while preserving the production dependency environment.
 FROM production AS development
-CMD ["database", "--help"]
+WORKDIR /workspace
+COPY --chown=10001:10001 pkg/ /workspace/pkg/
+ENV PYTHONPATH=/workspace/pkg:/workspace/pkg/outsystems-client

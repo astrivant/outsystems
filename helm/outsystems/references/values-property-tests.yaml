@@ -1,3 +1,7 @@
+## @section Owned workload properties
+## @param workloads.enabled [boolean] Render workload resources after controllers and CRDs are ready
+## @param iis.image [string] Immutable private Windows image reference including @sha256
+
 # Synthetic render-only reference; the registry domain belongs to the reserved .invalid namespace.
 workloads:
   enabled: true

@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from prometheus_client import start_http_server
 
 from outsystems.benchmark.metrics import Measurements
-from outsystems.benchmark.models import read_profile, scaled
+from outsystems.benchmark.models import RunReport, read_profile, scaled
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -142,12 +142,12 @@ def dispatch(args: argparse.Namespace, source: Mapping[str, str]) -> None:
                 LOGGER.error("Benchmark exporter lacks Prometheus scrape evidence; check PodMonitor selection and network access")
                 raise RuntimeError("Exporter observation failed before traffic admission")
 
-        async def bounded() -> dict[str, object]:
+        async def bounded() -> RunReport:
             """
             Apply a wall-clock study limit while preserving owned transport drain.
 
             Returns:
-                dict[str, object]: Complete receipt before the study limit.
+                RunReport: Complete receipt before the study limit.
             """
             async with asyncio.timeout(args.deadline_seconds):
                 return await run(profile, args.capacity, metrics, source, stop, reader, args.client, args.seed)
@@ -156,8 +156,7 @@ def dispatch(args: argparse.Namespace, source: Mapping[str, str]) -> None:
         write_report(args.report, report)
         LOGGER.info("Load receipt written: profile=%s capacity=%s", profile.name, args.capacity)
         stop.wait(args.hold_seconds)
-        stages = report["stages"]
-        if not isinstance(stages, list) or any(not isinstance(s, dict) or not s["slo_pass"] or not s["valid_scaling"] for s in stages):
+        if any(not stage.slo_pass or not stage.valid_scaling for stage in report.stages):
             raise RuntimeError("The load profile failed acceptance; the complete receipt is retained")
     finally:
         if server is not None:

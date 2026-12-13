@@ -19,7 +19,7 @@ from outsystems_client import AsyncClient, Client, Configuration
 
 from outsystems.benchmark.execution import execute, perform, perform_async, quantile, work_identity
 from outsystems.benchmark.metrics import Measurements
-from outsystems.benchmark.models import Profile, scaled
+from outsystems.benchmark.models import Profile, RunReport, StageReport, codec, scaled
 from outsystems.benchmark.query import CapacityReader
 
 LOGGER = logging.getLogger(__name__)
@@ -57,7 +57,7 @@ async def run(
     reader: CapacityReader | None,
     style: str,
     seed: int,
-) -> dict[str, object]:
+) -> RunReport:
     """
     Execute finite stages while sampling the declared capacity throughout each phase.
 
@@ -72,7 +72,7 @@ async def run(
         seed (int): Reproducible workload-shape seed.
 
     Returns:
-        dict[str, object]: Aggregate payload-free run receipt; capacity drift invalidates scaling evidence.
+        RunReport: Aggregate payload-free run receipt; capacity drift invalidates scaling evidence.
 
     Raises:
         ValueError: Work budgets, write permission, transport mode or inventory are invalid.
@@ -87,7 +87,7 @@ async def run(
         raise ValueError("Write profiles require explicit isolated-fixture permission")
     configuration = evolve(Configuration.read(source), attempts=1, connections=max(s.concurrency for s in phases))
     identity = uuid4()
-    summaries: list[dict[str, object]] = []
+    summaries: list[StageReport] = []
     # Both pools are closed after every active operation has drained, including thread futures.
     with (
         Client(configuration, observe=metrics.observe) as synchronous,
@@ -169,18 +169,18 @@ async def run(
                 for outcome, count in counts.items():
                     metrics.units.labels(**labels, outcome=outcome).set(count)
                 summaries.append(
-                    {
-                        "stage": stage.name,
-                        "started_at_unix": started_at,
-                        "ended_at_unix": time(),
-                        "scheduled": stage.requests,
-                        "seconds": seconds,
-                        "p95_seconds": p95,
-                        "counts": counts,
-                        "sampled_capacity": observed,
-                        "valid_scaling": valid,
-                        "slo_pass": accepted,
-                    }
+                    StageReport(
+                        stage=stage.name,
+                        started_at_unix=started_at,
+                        ended_at_unix=time(),
+                        scheduled=stage.requests,
+                        seconds=seconds,
+                        p95_seconds=p95,
+                        counts=counts,
+                        sampled_capacity=tuple(observed),
+                        valid_scaling=valid,
+                        slo_pass=accepted,
+                    )
                 )
                 LOGGER.info(
                     "Load stage completed: stage=%s failed=%s shed=%s scaling_valid=%s slo_pass=%s",
@@ -190,34 +190,34 @@ async def run(
                     valid,
                     accepted,
                 )
-    return {
-        "version": 1,
-        "run_id": str(identity),
-        "profile_sha": profile.digest(),
-        "profile": profile.name,
-        "kind": profile.kind,
-        "capacity": capacity,
-        "comparison": dict(metrics.labels),
-        "client": style,
-        "seed": seed,
-        "stages": summaries,
-    }
+    return RunReport(
+        version=1,
+        run_id=str(identity),
+        profile_sha=profile.digest(),
+        profile=profile.name,
+        kind=profile.kind,
+        capacity=capacity,
+        comparison=dict(metrics.labels),
+        client=style,
+        seed=seed,
+        stages=tuple(summaries),
+    )
 
 
-def write_report(path: Path, report: dict[str, object]) -> None:
+def write_report(path: Path, report: RunReport) -> None:
     """
     Atomically replace the explicitly selected aggregate report without serializing private endpoints.
 
     Args:
         path (Path): Owned report destination, usually a mounted PVC.
-        report (dict[str, object]): Payload-free completed run receipt.
+        report (RunReport): Payload-free completed run receipt.
 
     Returns:
         None: The complete report is present at its requested destination.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(report, indent=2) + "\n")
+    temporary.write_text(json.dumps(codec.unstructure(report), indent=2) + "\n")
     temporary.replace(path)
 
 

@@ -1,8 +1,27 @@
 locals {
-  controllers_enabled = var.enabled && contains(["controllers", "workloads"], var.phase)
-  workloads_enabled   = var.enabled && var.phase == "workloads"
-  bundle              = try(jsondecode(file("${var.crd_bundle_path}/bundle.json")), {})
-  crd_charts          = var.enabled ? try({ for part in local.bundle.charts : part.name => part }, {}) : {}
+  controllers_enabled  = var.enabled && contains(["controllers", "workloads"], var.phase)
+  workloads_enabled    = var.enabled && var.phase == "workloads"
+  chart_defaults       = yamldecode(file("${var.chart_path}/values.yaml"))
+  controller_documents = concat([yamldecode(file(var.controller_profile))], [for value in var.controller_values : yamldecode(value)])
+  workload_documents   = [for value in var.workload_values : yamldecode(value)]
+  namespace_values = merge(concat(
+    [local.chart_defaults.namespaces],
+    [for document in local.controller_documents : try(document.namespaces, {})],
+    [for document in local.workload_documents : try(document.namespaces, {})],
+  )...)
+  namespace_network = merge(concat(
+    [local.chart_defaults.network],
+    [for document in local.controller_documents : try(document.network, {})],
+    [for document in local.workload_documents : try(document.network, {})],
+  )...)
+  namespace_load = merge(concat(
+    [local.chart_defaults.load],
+    [for document in local.controller_documents : try(document.load, {})],
+    [for document in local.workload_documents : try(document.load, {})],
+  )...)
+  include_generator_namespace = local.namespace_values.includeGenerator || local.namespace_load.enabled
+  bundle                      = try(jsondecode(file("${var.crd_bundle_path}/bundle.json")), {})
+  crd_charts                  = var.enabled ? try({ for part in local.bundle.charts : part.name => part }, {}) : {}
 }
 
 # One module owns the inventory; each definition has a bounded independent Helm release.
@@ -86,6 +105,11 @@ resource "helm_release" "controllers" {
     secrets   = { enabled = false }
     sql       = { enabled = false }
     gateway   = { enabled = false }
+    backing   = { enabled = false }
+    # Namespaces precede watched-namespace Roles and retain one Helm owner through every phase.
+    namespaces = merge(local.namespace_values, { includeGenerator = local.include_generator_namespace })
+    network    = { generatorNamespace = local.namespace_network.generatorNamespace }
+    load       = { enabled = false }
     keda = {
       enabled = var.controllers.keda
       crds    = { install = false }
@@ -94,8 +118,10 @@ resource "helm_release" "controllers" {
       enabled     = var.controllers.external_secrets
       installCRDs = false
     }
-    sealed-secrets        = { enabled = var.controllers.sealed_secrets }
-    kube-prometheus-stack = { enabled = false, crds = { enabled = false } }
+    strimzi-kafka-operator = { enabled = var.controllers.kafka, watchNamespaces = [local.namespace_values.iis] }
+    dragonfly-operator     = { enabled = var.controllers.cache, crds = { install = false }, watchNamespaces = local.namespace_values.iis }
+    sealed-secrets         = { enabled = var.controllers.sealed_secrets }
+    kube-prometheus-stack  = { enabled = false, crds = { enabled = false } }
   })])
   depends_on = [terraform_data.bundle, helm_release.crds]
 }
@@ -113,11 +139,16 @@ resource "helm_release" "workloads" {
   timeout          = 1200
   max_history      = 3
   values = concat(var.workload_values, [yamlencode({
-    workloads             = { enabled = true }
-    keda                  = { enabled = false, crds = { install = false } }
-    external-secrets      = { enabled = false, installCRDs = false }
-    sealed-secrets        = { enabled = false }
-    kube-prometheus-stack = { enabled = false, crds = { enabled = false } }
+    network                = { generatorNamespace = local.namespace_network.generatorNamespace }
+    namespaces             = merge(local.namespace_values, { create = false, includeGenerator = local.include_generator_namespace })
+    backing                = { controllerNamespace = var.namespace }
+    workloads              = { enabled = true }
+    keda                   = { enabled = false, crds = { install = false } }
+    external-secrets       = { enabled = false, installCRDs = false }
+    strimzi-kafka-operator = { enabled = false }
+    dragonfly-operator     = { enabled = false, crds = { install = false } }
+    sealed-secrets         = { enabled = false }
+    kube-prometheus-stack  = { enabled = false, crds = { enabled = false } }
   })])
   lifecycle {
     precondition {

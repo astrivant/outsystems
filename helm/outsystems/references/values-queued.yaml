@@ -1,3 +1,21 @@
+## @section Queued API and collectors
+## @param workloads.enabled [boolean] Render workload resources after controllers and CRDs are ready
+## @param iis.image [string] Immutable private Windows image reference including @sha256
+## @param sql.connectionBudget [integer] Reviewed database connection ceiling
+## @param gateway.enabled [boolean] Render GKE-managed Gateway API routing
+## @param gateway.hostname [string] Delegated public hostname supplied through protected configuration
+## @param gateway.certificateMap [string] Existing Certificate Manager map name
+## @param gateway.addressName [string] Existing global static address name
+## @param gateway.securityPolicy [string] Existing Cloud Armor security policy name
+## @param monitoring.enabled [boolean] Render IIS ServiceMonitors after Prometheus operator CRDs are available
+## @param queued.enabled [boolean] Enable Linux Kafka admission, cached reads and collectors alongside the IIS static frontend
+## @param queued.image [string] Immutable services/api image including @sha256, shared by API and collector commands
+## @param queued.routeTraffic [boolean] Route the public business API allowlist through the queued services
+## @param queued.read.secret [string] Existing namespaced Secret containing complete Settings inputs for the read API
+## @param queued.write.secret [string] Existing namespaced Secret containing complete Settings inputs for Kafka write admission
+## @param queued.collector.secret [string] Existing namespaced Secret containing complete Settings inputs for durable consumers
+## @param queued.dependencyEgress [array] Explicit NetworkPolicy egress entries for configured SQL, Kafka and Dragonfly targets
+
 # Synthetic render fixture. Supply deployment images, secrets and peer identities separately.
 workloads:
   enabled: true

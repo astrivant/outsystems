@@ -20,6 +20,7 @@ from scripts.crds.compiler import compile_sources, digest, encoded, mapping
 from scripts.crds.exceptions import CompilationError
 from scripts.crds.parsing import documents
 from scripts.crds.records import Artifacts, RenderedSource, SourceLock
+from scripts.crds.repositories import repository_transport, restore
 from scripts.downloads import pinned_bytes
 from scripts.tools import load
 
@@ -79,21 +80,23 @@ def source_lock(root: Path) -> tuple[SourceLock, str]:
     if not actual or actual != expected or len({source.name for source in lock.sources}) != len(lock.sources):
         raise CompilationError("CRD sources must cover each exact chart dependency once")
     for source in lock.sources:
+        repository_transport(source.repository)
         if (
             not re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,99}", source.name)
             or not re.fullmatch(r"[A-Za-z0-9.+-]{1,100}", source.version)
+            or (source.archive_name and not re.fullmatch(r"[A-Za-z0-9.+-]{1,180}\.tgz", source.archive_name))
             or not re.fullmatch(r"[a-f0-9]{64}", source.archive_sha256)
             or not re.fullmatch(r"[a-f0-9]{64}", source.license_sha256)
-            or urlsplit(source.repository).scheme != "https"
             or urlsplit(source.license_url).scheme != "https"
             or urlsplit(source.license_url).hostname != "raw.githubusercontent.com"
             or any(
-                urlsplit(url).username or urlsplit(url).password or urlsplit(url).query for url in (source.repository, source.license_url)
+                urlsplit(url).username or urlsplit(url).password or urlsplit(url).query or urlsplit(url).fragment
+                for url in (source.repository, source.license_url)
             )
             or any(not re.fullmatch(r"[A-Za-z0-9_.-]+", key) or type(value) is not bool for key, value in source.overrides.items())
         ):
             raise CompilationError("CRD source metadata leaves the reviewed public source domain")
-        archive = root / "helm/outsystems/charts" / f"{source.name}-{source.version}.tgz"
+        archive = root / "helm/outsystems/charts" / (source.archive_name or f"{source.name}-{source.version}.tgz")
         if digest(archive.read_bytes()) != source.archive_sha256:
             raise CompilationError("Restore exact locked chart archives before compiling CRDs")
     return lock, digest(content)
@@ -170,7 +173,7 @@ def build(
         license_bytes = cached.read_bytes()
         if digest(license_bytes) != source.license_sha256:
             raise CompilationError("Cached public license differs from its reviewed digest")
-        archive = root / "helm/outsystems/charts" / f"{source.name}-{source.version}.tgz"
+        archive = root / "helm/outsystems/charts" / (source.archive_name or f"{source.name}-{source.version}.tgz")
         LOGGER.info("Rendering public CRD source: chart=%s version=%s kubernetes=%s", source.name, source.version, kubernetes_version)
         raw = render(archive, namespace, release, source.overrides, kubernetes_version)
         rendered.append(RenderedSource(source, documents(raw), license_bytes))
@@ -249,6 +252,9 @@ def main() -> None:
     parser.add_argument("--namespace", default="platform-system")
     parser.add_argument("--controller-release", default="controllers")
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument(
+        "--restore-dependencies", action="store_true", help="Restore locked public HTTPS and OCI archives before compilation"
+    )
     parser.add_argument("--kubernetes-version", help="Exact upstream patch for renderer capabilities")
     native = parser.add_mutually_exclusive_group()
     native.add_argument("--write-chart", action="store_true", help="Write pinned native CRDs into helm/outsystems")
@@ -256,6 +262,8 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO, format="%(levelname)s %(message)s")
     try:
+        if args.restore_dependencies:
+            restore(ROOT)
         result = build(
             ROOT,
             args.namespace,

@@ -1,3 +1,11 @@
+## @section Database archive configuration
+## @param sql.enabled [boolean] Install the persistent single-writer SQL service
+## @param sql.acceptEula [boolean] Explicit operator acceptance of Microsoft's SQL Server EULA
+## @param sql.image [string] Immutable Linux x86-64 SQL Server image including @sha256
+## @param backups.image [string] Immutable private backup worker image including @sha256
+## @param backups.storage.bucket [string] Dedicated Terraform-created private archive bucket
+## @param backups.serviceAccount.gcpEmail [string] Keyless Google service-account identity from Terraform
+
 # Synthetic recovery profile for render and schema validation.
 sql:
   enabled: true

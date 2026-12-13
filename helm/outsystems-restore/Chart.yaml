@@ -4,3 +4,22 @@ description: Explicit operator-controlled restoration of verified OutSystems SQL
 type: application
 version: 0.1.0
 appVersion: 0.1.0
+home: https://astrivant.github.io/outsystems/
+icon: https://raw.githubusercontent.com/astrivant/outsystems/e02d7591552ccd794af06949576c76b0955eaaf7/docs/assets/outsystems-icon.svg
+sources:
+  - https://github.com/astrivant/outsystems
+keywords:
+  - outsystems
+  - sql-server
+  - backup
+  - restore
+maintainers:
+  - name: Astrivant
+    url: https://github.com/astrivant
+annotations:
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/links: |
+    - name: Source
+      url: https://github.com/astrivant/outsystems
+    - name: License
+      url: https://github.com/astrivant/outsystems/blob/main/LICENSE

@@ -10,12 +10,11 @@ import sys
 import time
 from pathlib import Path
 
-import yaml
-
+from scripts.crds.repositories import restore
 from scripts.processes import run_tool
 from scripts.schemas.discovery import read, resolve
 from scripts.security import prepare as audit_requirements
-from scripts.tools import kubeconform, load
+from scripts.tools import kubeconform, lint_terraform, load, terraform_directories
 
 LOGGER = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,10 +35,11 @@ def check(stage: str, kubernetes_version: str | None = None, coverage: bool = Fa
         None: Every selected tool returned success.
 
     Raises:
-        ValueError: A dependency repository uses an unsupported transport.
+        ValueError: The selected Kubernetes version leaves the frozen compatibility matrix.
     """
     LOGGER.info("Validation started: stage=%s", stage)
     if stage == "source":
+        run_tool([sys.executable, "-m", "scripts.work_graph"], 30)
         coverage_options: list[str] = []
         if coverage:
             (ROOT / ".cache/coverage").mkdir(parents=True, exist_ok=True)
@@ -79,11 +79,16 @@ def check(stage: str, kubernetes_version: str | None = None, coverage: bool = Fa
                 "-m",
                 "pytest",
                 "tests/test_processes.py",
+                "tests/test_deployment.py",
+                "tests/test_release_enrollment.py",
                 "tests/test_workflows.py",
+                "tests/test_work_graph.py",
                 "tests/test_coverage.py",
                 "tests/test_security.py",
+                "tests/test_tools.py",
                 "tests/crds",
                 "tests/schemas",
+                "tests/documentation",
                 "tests/runtime",
                 "tests/backups",
                 "tests/client",
@@ -100,26 +105,7 @@ def check(stage: str, kubernetes_version: str | None = None, coverage: bool = Fa
         run_tool(["npm", "run", "lint"], 60)
         run_tool(["npm", "test"], 60)
     elif stage == "helm":
-        # Bootstrap only chart-declared upstream indexes in a repository-owned cache.
-        cache = ROOT / ".cache/helm"
-        cache.mkdir(parents=True, exist_ok=True)
-        repository_flags = ["--repository-config", str(cache / "chart-repositories.yaml"), "--repository-cache", str(cache / "indexes")]
-        chart = yaml.safe_load((ROOT / "helm/outsystems/Chart.yaml").read_text())
-        # This generated file contains only source-declared public repositories and no credentials.
-        (cache / "chart-repositories.yaml").write_text(
-            yaml.safe_dump(
-                {
-                    "apiVersion": "v1",
-                    "repositories": [{"name": item["name"], "url": item["repository"]} for item in chart["dependencies"]],
-                }
-            )
-        )
-        for item in chart["dependencies"]:
-            repository = item["repository"]
-            if not isinstance(repository, str) or not repository.startswith("https://"):
-                raise ValueError("Chart dependencies require HTTPS repository URLs")
-            run_tool(["helm", "repo", "add", item["name"], repository, "--force-update", *repository_flags], 90)
-        run_tool(["helm", "dependency", "build", "helm/outsystems", *repository_flags], 180)
+        restore(ROOT)
         run_tool(["helm", "lint", "helm/outsystems", "--strict"], 60)
         run_tool(
             ["helm", "lint", "helm/outsystems-restore", "--strict", "-f", "helm/outsystems-restore/references/values-property-tests.yaml"],
@@ -152,14 +138,9 @@ def check(stage: str, kubernetes_version: str | None = None, coverage: bool = Fa
     elif stage == "terraform":
         run_tool([sys.executable, "scripts/refresh-roots.py", "--check"], 30)
         run_tool(["terraform", "fmt", "-check", "-recursive", "terraform", "tests/terraform"], 60)
-        for directory in [
-            "terraform/modules/cluster",
-            "terraform/modules/platform",
-            "terraform/modules/backups",
-            "terraform/projects/outsystems/cluster",
-            "terraform/projects/outsystems/platform",
-            "tests/terraform",
-        ]:
+        lint_terraform(ROOT, load(ROOT))
+        for path in terraform_directories(ROOT):
+            directory = str(path.relative_to(ROOT))
             run_tool(["terraform", "-chdir=" + directory, "init", "-backend=false", "-lockfile=readonly", "-input=false"], 180)
             run_tool(["terraform", "-chdir=" + directory, "validate"], 60)
         run_tool(["terraform", "-chdir=tests/terraform", "test", "-no-color"], 180)

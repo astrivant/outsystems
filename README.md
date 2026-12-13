@@ -21,6 +21,7 @@ Independent node groups make each tier's capacity and bottlenecks visible.
   - [General requirements and acceptance](#general-requirements-and-acceptance)
 - [OutSystems architecture](#outsystems-architecture)
 - [Python API client](#python-api-client)
+- [Inputs and configuration](#inputs-and-configuration)
 - [Operations](#operations)
 - [Validation](#validation)
   - [Trivy security scanning](#trivy-security-scanning)
@@ -30,8 +31,8 @@ Independent node groups make each tier's capacity and bottlenecks visible.
 
 ## Quick start
 
-Use Node 24.22.3 and the committed npm lockfile. The pinned Helm documentation
-generator supports the Node 24 release line:
+Use the Node release line declared in [`package.json`](package.json) and the
+committed npm lockfile. From the repository root:
 
 ```bash
 npm ci
@@ -222,6 +223,30 @@ Set `OUTSYSTEMS_BASE_URL` to your deployment, then use `Client.from_env()` or
 `AsyncClient.from_env()` to read inventory, place orders and correct stock. The
 [client guide](pkg/outsystems-client/README.md) covers durable completion, retry
 identities, split read/write endpoints and the thread/async load-test adapters.
+Python services also expose `/openapi.json` on their operational boundary. The
+[HTTP contract guide](docs/api.md#versioned-http-contract) links packaged schemas,
+regeneration commands and route/request/response parity tests.
+
+## Inputs and configuration
+
+The browser preview starts with the committed synthetic runtime configuration.
+Remote services receive validated settings through Helm values and protected
+Secrets. Environment inputs are read once by the owning runtime configuration.
+
+| Input group | Purpose and scope | Source and requiredness |
+| --- | --- | --- |
+| Frontend `runtime.json` | Select simulated inventory or same-origin IIS APIs | Browser preview includes its fixture; IIS generates live configuration |
+| `SQL_SERVER`, `SQL_PASSWORD` | Connect the selected runtime role to SQL | Required for database work; role-specific Secret references |
+| `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SSL_*` | Admit queued work and consume durable events | Required by queued services; TLS settings and protected material |
+| `CACHE_*` | Select the read cache and short expiry | Queued read service; defaults and validation are in the configuration guide |
+| `IIS_*`, `SQL_POD_CONNECTION_LIMIT` | Bound listeners, worker processes and PID admission | Helm values, downward API and explicit standalone overrides |
+| `OUTSYSTEMS_BACKUP_*` | Select archive storage, limits and restore workspace | Recovery Jobs and their least-privilege runtime identity |
+| `OUTSYSTEMS_BASE_URL`, `OUTSYSTEMS_LOAD_*` | Select client targets and admit synthetic writes | Explicit client/load configuration; write profiles require opt-in |
+| `GKE_LAB_CONFIGURATION` | Supply deployment and registry bindings | Protected CI environment after foundation delivery |
+
+The [configuration guide](docs/configuration.md) defines defaults, precedence,
+validation and custody. [Categorical Helm references](helm/outsystems/references/README.md)
+provide small configuration slices with generated parameter tables.
 
 ## Operations
 
@@ -244,16 +269,35 @@ of the delivery acceptance described in the linked guide.
 
 ## Validation
 
-Infrastructure tooling uses Python 3.14 or 3.15 (the study runtime is 3.15.3),
-Poetry 2.5.1, Terraform 1.16.6 and Helm 4.3.1. Install the locked development group
-with `poetry sync`, then run `poetry run pre-commit run --all-files` from this
-checkout. The chart documentation generator uses Node 24.22.3; frontend CI also
-exercises Node 26.13.1. `Brewfile` lists the native contributor tools.
+Infrastructure tooling supports Python 3.14 and 3.15. [`pyproject.toml`](pyproject.toml)
+and [`poetry.lock`](poetry.lock) own Python dependencies; [`package.json`](package.json)
+and its lockfile own Node tooling. Native version pins live in
+[`.config/native-tools.json`](.config/native-tools.json), the Terraform roots and
+CI setup. [`Brewfile`](Brewfile) lists macOS contributor tools. Install the locked
+development group and repository-local Terraform from this checkout. On macOS,
+Homebrew supplies the native prerequisites; Python 3.14 or 3.15 is required.
+
+```bash
+brew bundle install --file=Brewfile
+npm ci
+poetry sync
+poetry run python -m scripts.tools --install-terraform
+export PATH="$PWD/.cache/tools/bin:$PATH"
+CHECKPOINT_DISABLE=1 terraform version
+poetry run pre-commit install --hook-type pre-commit --hook-type pre-push
+poetry run pre-commit run --all-files
+```
+
+The maintained installer verifies its downloaded release and the selected CLI
+version. Its binaries, recent-version metadata and configuration home stay inside
+`.cache/tools/`. See [native setup](docs/configuration.md#contributor-tooling) for
+the input pins and Linux prerequisites.
 
 The check CLI streams child output and writes bounded INFO diagnostics to stderr.
 Use `poetry run python -m scripts.check helm --debug` for an individual stage;
-`source`, `terraform` and `docs` select the other boundaries. Checks operate on
-synthetic inputs and mock providers.
+`source`, `terraform` and `docs` select the other boundaries. The Terraform gate
+runs pinned TFLint language rules, locked-provider validation and synthetic mock
+plans. Source checks use fixture inputs and preserve remote deployment admission.
 
 
 ```bash
@@ -306,6 +350,8 @@ trivy fs --config .config/trivy.yaml --scanners vuln \
 ```
 
 ## Repository layout
+
+Agent onboarding starts at [`SKILL.md`](SKILL.md). Builds, checks and deployment commands require this source checkout.
 
 | Path | Ownership |
 | --- | --- |

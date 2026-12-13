@@ -133,10 +133,12 @@ the existing definition releases; `--skip-crds` preserves their ownership.
 
 Node-group and service inventories come from Terraform's pool declarations and
 [`.config/observability.json`](../.config/observability.json). Planned capacity has its
-own coverage tables. The current chart owns IIS and the SQL primary; the read replica is
-an external target. API, collector, Kafka and Dragonfly chart delivery remains a separate
-acceptance item. Their implemented Python metrics become visible when those runtimes
-are deployed and scraped. Controller and monitoring capacity views show their cost
+own coverage tables. The chart owns IIS, the SQL primary and optional queued read,
+write-admission and collector Deployments with private metric Services. Read replicas
+remain externally configured SQL targets. Kafka and Dragonfly use the backing-service
+contract described in the [delivery guide](delivery.md). The queued-service metrics
+become visible after deployment and scraping; measured GKE scaling and recovery
+results follow the separate remote acceptance run. Controller and monitoring capacity views show their cost
 alongside business load. This separates direct service scaling experiments from the
 resource cost of the platform supporting them.
 

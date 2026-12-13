@@ -56,6 +56,8 @@ variable "controllers" {
     keda             = optional(bool, true)
     external_secrets = optional(bool, true)
     sealed_secrets   = optional(bool, true)
+    kafka            = optional(bool, false)
+    cache            = optional(bool, false)
   })
   default = {}
 }

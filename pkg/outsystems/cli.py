@@ -46,7 +46,7 @@ def serve(role: Literal["api", "consumer"], settings: Settings) -> None:
     from outsystems.kafka import KafkaPublisher
     from outsystems.service import ApiBuilder, Status
 
-    status = Status()
+    status = Status(business_limit=settings.threads)
     status.traffic.service = "api" if role == "api" else "collector"
     status.traffic.stack = settings.stack
     store = SqlStore(settings)
@@ -85,15 +85,31 @@ def serve(role: Literal["api", "consumer"], settings: Settings) -> None:
 
     # Register each resource immediately so later initialization failures unwind their predecessors.
     with ExitStack() as ownership:
+        # Install handlers before resources; LIFO cleanup restores them after every owned drain.
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            previous = signal.signal(signum, stop)
+            ownership.callback(signal.signal, signum, previous)
         cache = DragonflyCache.create(settings, status.traffic)
         ownership.callback(cache.close)
         publisher = KafkaPublisher(settings)
         ownership.callback(publisher.close)
         dispatcher = ThreadedTaskDispatcher()
+
+        def pending_requests() -> int:
+            """
+            Snapshot the pinned dispatcher's owned queue under its existing lock.
+
+            Returns:
+                int: Pending HTTP tasks excluding tasks already acquired by workers.
+            """
+            with dispatcher.lock:
+                return len(dispatcher.queue)
+
+        status.queue_depth = pending_requests
         ownership.callback(dispatcher.shutdown, timeout=10)
         ownership.callback(wasyncore.close_all, map=socket_map)
         try:
-            dispatcher.set_thread_count(settings.threads)
+            dispatcher.set_thread_count(status.http_threads)
             # Supplying our pinned Waitress dispatcher also covers failure during listener binding.
             server = create_server(
                 ApiBuilder(store, publisher, cache, status).build(role == "api"),
@@ -101,19 +117,18 @@ def serve(role: Literal["api", "consumer"], settings: Settings) -> None:
                 _dispatcher=dispatcher,
                 host=settings.bind_address,
                 port=settings.port,
-                threads=settings.threads,
+                threads=status.http_threads,
                 channel_timeout=15,
                 max_request_body_size=8192,
             )
             ownership.callback(server.close)
-            for signum in (signal.SIGTERM, signal.SIGINT):
-                previous = signal.signal(signum, stop)
-                ownership.callback(signal.signal, signum, previous)
             worker = Thread(target=collect, name="outsystems-collector") if role == "consumer" else None
             if worker is not None:
                 worker.start()
                 ownership.callback(worker.join)
-            LOGGER.info("HTTP listener started: role=%s port=%s threads=%s", role, settings.port, settings.threads)
+            LOGGER.info(
+                "HTTP listener started: role=%s port=%s business_threads=%s operational_threads=1", role, settings.port, settings.threads
+            )
             # One bounded SDK poll returns signal and collector failures to the I/O owner.
             while not status.stop.is_set():
                 wasyncore.loop(timeout=1, count=1, map=socket_map)

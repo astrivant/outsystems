@@ -7,7 +7,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: queued-{{ $role }}
-  namespace: {{ $.Values.namespaces.iis }}
+  namespace: {{ $.Values.namespaces.iis | quote }}
 spec:
   replicas: {{ $tier.replicas }}
   revisionHistoryLimit: 2
@@ -18,13 +18,13 @@ spec:
       maxUnavailable: 0
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role }}
+      app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role | quote }}
       app.kubernetes.io/component: {{ $role }}
   template:
     metadata:
       labels:
         app.kubernetes.io/part-of: queued
-        app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role }}
+        app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role | quote }}
         app.kubernetes.io/component: {{ $role }}
     spec:
       automountServiceAccountToken: false
@@ -43,10 +43,10 @@ spec:
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
             matchLabels:
-              app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role }}
+              app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role | quote }}
               app.kubernetes.io/component: {{ $role }}
       containers:
-        - name: {{ $role }}
+        - name: {{ $role | quote }}
           image: {{ $.Values.queued.image | quote }}
           args:
             - {{ ternary "consumer" "api" (eq $role "collector") }}
@@ -60,6 +60,39 @@ spec:
               value: {{ $.Values.queued.port | quote }}
             - name: OUTSYSTEMS_HTTP_THREADS
               value: {{ $tier.threads | quote }}
+            {{- if and $.Values.backing.enabled $.Values.backing.kafka.enabled }}
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: {{ printf "%s-kafka-bootstrap.%s.svc.cluster.local:9093" $.Values.backing.kafka.name $.Values.namespaces.iis | quote }}
+            - name: KAFKA_SECURITY_PROTOCOL
+              value: SSL
+            - name: KAFKA_TOPIC
+              value: {{ $.Values.backing.kafka.topic | quote }}
+            - name: KAFKA_DEAD_LETTER_TOPIC
+              value: {{ $.Values.backing.kafka.deadLetterTopic | quote }}
+            - name: KAFKA_GROUP_ID
+              value: {{ $.Values.backing.kafka.consumerGroup | quote }}
+            - name: KAFKA_SSL_CA_PEM
+              valueFrom:
+                secretKeyRef:
+                  name: {{ printf "%s-cluster-ca-cert" $.Values.backing.kafka.name | quote }}
+                  key: ca.crt
+            {{- range $field, $key := dict "KAFKA_SSL_CERT_PEM" "user.crt" "KAFKA_SSL_KEY_PEM" "user.key" }}
+            - name: {{ $field | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ printf "%s-%s" $.Values.backing.kafka.name (ternary "collector" "api" (eq $role "collector")) | quote }}
+                  key: {{ $key | quote }}
+            {{- end }}
+            {{- end }}
+            {{- if and $.Values.backing.enabled $.Values.backing.cache.enabled }}
+            - name: CACHE_HOST
+              value: {{ printf "%s.%s.svc.cluster.local" $.Values.backing.cache.name $.Values.namespaces.iis | quote }}
+            - name: CACHE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.backing.cache.passwordSecret | quote }}
+                  key: {{ $.Values.backing.cache.passwordKey | quote }}
+            {{- end }}
           ports:
             - name: http
               containerPort: {{ $.Values.queued.port }}

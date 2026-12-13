@@ -127,13 +127,13 @@ groups:
     labels:
       service: kafka
       workload_class: sql-services
-      delivery: external dependency; chart delivery pending
+      delivery: optional operator-managed backing chart workload
   - record: outsystems:expected_service:info
     expr: vector(1)
     labels:
       service: dragonfly
       workload_class: sql-services
-      delivery: external dependency; chart delivery pending
+      delivery: optional operator-managed backing chart workload
   - record: outsystems:expected_service:info
     expr: vector(1)
     labels:

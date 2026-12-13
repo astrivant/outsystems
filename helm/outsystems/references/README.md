@@ -8,6 +8,7 @@
 - [Adaptive IIS pools and replica scaling](#adaptive-iis-pools-and-replica-scaling)
 - [Observability and fixed-capacity studies](#observability-and-fixed-capacity-studies)
 - [Queued API and collectors](#queued-api-and-collectors)
+- [Configuration slices](#configuration-slices)
 <!-- toc:end -->
 
 These profiles select a supported phase while the parent chart keeps each
@@ -86,3 +87,19 @@ write-admission and collector scaling, private metrics, dependency egress and th
 combined SQL budget. Its endpoints, image digests and Secret names are synthetic.
 The [runtime guide](../../../services/api/README.md) defines the protected input
 contract and the existing Kafka/Dragonfly prerequisites.
+
+## Configuration slices
+
+Each category links the stable values file and its generated parameter reference.
+
+| Category | Canonical values | Parameter guide |
+| --- | --- | --- |
+| Core controllers | [`values-controllers.yaml`](values-controllers.yaml) | [Settings and prerequisites](controllers/README.md) |
+| Owned workload properties | [`values-property-tests.yaml`](values-property-tests.yaml) | [Settings and prerequisites](property-tests/README.md) |
+| Adaptive IIS pools and replica scaling | [`values-pid-keda.yaml`](values-pid-keda.yaml) | [Settings and prerequisites](pid-keda/README.md) |
+| Observability | [`values-observability.yaml`](values-observability.yaml) | [Settings and prerequisites](observability/README.md) |
+| Windows disk and network observations | [`values-windows-io.yaml`](values-windows-io.yaml) | [Settings and prerequisites](windows-io/README.md) |
+| Fixed-capacity read studies | [`values-scaling-read.yaml`](values-scaling-read.yaml) | [Settings and prerequisites](scaling-read/README.md) |
+| Database archive configuration | [`values-backups.yaml`](values-backups.yaml) | [Settings and prerequisites](backups/README.md) |
+| Queued API and collectors | [`values-queued.yaml`](values-queued.yaml) | [Settings and prerequisites](queued/README.md) |
+| Queued backing services | [`values-backing.yaml`](values-backing.yaml) | [Settings and prerequisites](backing/README.md) |

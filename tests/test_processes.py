@@ -48,3 +48,22 @@ def test_timeout_stops_a_ready_worker_in_another_session(monkeypatch: pytest.Mon
     with pytest.raises(subprocess.TimeoutExpired):
         run_tool([sys.executable, str(Path(__file__).parent / "fixtures/process_parent.py")], timeout=0.01)
     assert all(not child.is_running() or child.status() == psutil.STATUS_ZOMBIE for child in descendants)
+
+
+def test_private_tool_output_uses_the_owned_sink(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """
+    Keep private native output away from public stdout and stderr while preserving tool status.
+
+    Args:
+        tmp_path (Path): Isolated runtime diagnostic directory.
+        capfd (pytest.CaptureFixture[str]): Real inherited file-descriptor capture.
+
+    Returns:
+        None: Both native output streams appear only in the owner-provided file.
+    """
+    path = tmp_path / "native.log"
+    with path.open("wb") as output:
+        run_tool([sys.executable, "-c", "import sys; print('private-output'); print('private-error', file=sys.stderr)"], 10, output=output)
+    captured = capfd.readouterr()
+    assert "private-" not in captured.out + captured.err
+    assert set(path.read_text().splitlines()) == {"private-output", "private-error"}

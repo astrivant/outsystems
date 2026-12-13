@@ -4,6 +4,8 @@ Keep failed or ambiguous Prometheus evidence distinct from observed capacity.
 
 from __future__ import annotations
 
+from http import HTTPStatus
+
 import httpx
 import pytest
 from outsystems.benchmark.query import CapacityReader
@@ -28,7 +30,7 @@ def test_capacity_requires_one_finite_observed_value(samples: list[dict[str, obj
     reader.close()
     reader.client = httpx.Client(
         transport=httpx.MockTransport(
-            lambda _: httpx.Response(200, json={"status": "success", "data": {"resultType": "vector", "result": samples}})
+            lambda _: httpx.Response(HTTPStatus.OK, json={"status": "success", "data": {"resultType": "vector", "result": samples}})
         )
     )
     try:

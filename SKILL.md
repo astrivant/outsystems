@@ -6,9 +6,9 @@
 - [OutSystems implementation](#outsystems-implementation)
 <!-- toc:end -->
 
-Relay Supply contains a browser-local storefront and independently enabled Windows/IIS and SQL Server services. Keep the static preview usable with its existing three cards and mock order.
+OutSystems uses Relay Supply as its synthetic storefront. The source checkout owns the browser preview, Windows/IIS and SQL services, queued Python runtimes, chart validation and measured load entrypoints. Preserve the three-card preview as an independent first run.
 
-Start with `docs/delivery.md` and `terraform/README.md`. The workload roots use `terraform/projects/outsystems/{cluster,platform}`. The external foundation supplies project, network, state and short-lived identity bindings. Each root uses its own GCS state prefix.
+Read this entrypoint from the same source revision as the checkout; development and deployment workflows require that checkout. Start with `docs/configuration.md`, `docs/delivery.md` and `terraform/README.md`. The workload roots use `terraform/projects/outsystems/{cluster,platform}`. The external foundation supplies project, network, state and short-lived identity bindings. Each root uses its own GCS state prefix.
 
 Service images belong under `services/<name>/Dockerfile` with repository-root build contexts. All test cases and synthetic fixtures live under `tests/`, including the Playwright configuration and the backend-free Terraform test root. Use `services/README.md` and `tests/README.md` for native execution commands.
 

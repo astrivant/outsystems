@@ -257,3 +257,61 @@ def test_release_scans_production_bytes_before_registry_authentication() -> None
     for coordinate in job["strategy"]["matrix"]["include"]:
         dockerfile = (ROOT / coordinate["dockerfile"]).read_text()
         assert re.search(r"^FROM .+ AS production$", dockerfile, re.MULTILINE)
+
+
+def test_pages_admits_the_current_main_source_before_deployment() -> None:
+    """
+    Fence superseded main builds immediately before the shared Pages publication step.
+
+    Returns:
+        None: The deployment consumes an exact-source admission result inside its serialized job.
+    """
+    workflow = yaml.safe_load((ROOT / ".github/workflows/frontend.yml").read_text())
+    steps = workflow["jobs"]["pages"]["steps"]
+    guard = next(step for step in steps if step.get("id") == "source")
+    deployment = next(step for step in steps if step.get("id") == "deployment")
+    assert guard["env"]["SOURCE_SHA"] == "${{ github.sha }}"
+    assert "repos/$GITHUB_REPOSITORY/commits/main" in guard["run"]
+    assert '"$current" == "$SOURCE_SHA"' in guard["run"]
+    assert deployment["if"] == "steps.source.outputs.current == 'true'"
+    assert steps.index(guard) + 1 == steps.index(deployment)
+
+
+def test_deployment_is_manual_tag_scoped_and_uses_the_separate_deployer() -> None:
+    """
+    Preserve cost approval, source validation, protected execution and immutable-plan admission.
+
+    Returns:
+        None: Branch events and publisher credentials stay outside cluster deployment.
+    """
+    workflow = yaml.safe_load((ROOT / ".github/workflows/lab-deploy.yml").read_text())
+    assert set(workflow.get("on", workflow.get(True))) == {"workflow_dispatch"}
+    job = workflow["jobs"]["execute"]
+    assert job["environment"] == "lab-deploy"
+    assert set(job["needs"]) == {"admission", "verify"}
+    action_step = next(step for step in job["steps"] if step.get("uses") == "./.github/actions/deployment")
+    action = yaml.safe_load((ROOT / ".github/actions/deployment/action.yml").read_text())
+    authentication = next(step for step in action["runs"]["steps"] if step.get("uses", "").startswith("google-github-actions/auth@"))
+    assert authentication["with"]["service_account"] == "${{ fromJSON(env.GKE_LAB_CONFIGURATION).deployer }}"
+    assert authentication["with"]["create_credentials_file"] is True
+    assert action_step["env"]["GKE_LAB_CONFIGURATION"] == "${{ secrets.GKE_LAB_CONFIGURATION }}"
+    assert action_step["with"]["plan-sha256"] == "${{ inputs.plan-sha256 }}"
+    assert job["env"]["DISABLE_GCS_PYTHON_CLIENT_OTEL_BUCKET_METADATA"] == "true"
+    assert all("upload-artifact" not in step.get("uses", "") for step in job["steps"])
+
+
+def test_development_images_verify_source_without_starting_services() -> None:
+    """
+    Keep source-backed image acceptance independent of broker and SQL credentials.
+
+    Returns:
+        None: All three image roles use bounded CLI and actual import-origin probes.
+    """
+    workflow = yaml.safe_load((ROOT / ".github/workflows/stage-infrastructure.yml").read_text())
+    job = workflow["jobs"]["backup-image"]
+    assert job["strategy"]["matrix"]["role"] == ["backup", "load", "api"]
+    command = next(step["run"] for step in job["steps"] if "--target development" in step.get("run", ""))
+    assert '"outsystems-$IMAGE_ROLE:development" --help' in command
+    assert "-- python /run/check-import.py --expected-root /workspace/pkg" in command
+    assert '"outsystems-$IMAGE_ROLE:development"\n' not in command
+    assert "--network none" in command

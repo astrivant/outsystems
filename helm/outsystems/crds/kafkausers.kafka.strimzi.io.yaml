@@ -1,0 +1,219 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: kafkausers.kafka.strimzi.io
+  labels:
+    app: strimzi
+    strimzi.io/crd-install: 'true'
+    component: kafkausers.kafka.strimzi.io-crd
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  group: kafka.strimzi.io
+  names:
+    kind: KafkaUser
+    listKind: KafkaUserList
+    singular: kafkauser
+    plural: kafkausers
+    shortNames:
+    - ku
+    categories:
+    - strimzi
+  scope: Namespaced
+  conversion:
+    strategy: None
+  versions:
+  - name: v1
+    served: true
+    storage: true
+    subresources:
+      status: {}
+    additionalPrinterColumns:
+    - name: Cluster
+      description: The name of the Kafka cluster this user belongs to
+      jsonPath: .metadata.labels.strimzi\.io/cluster
+      type: string
+    - name: Authentication
+      description: How the user is authenticated
+      jsonPath: .spec.authentication.type
+      type: string
+    - name: Authorization
+      description: How the user is authorised
+      jsonPath: .spec.authorization.type
+      type: string
+    - name: Ready
+      description: The state of the custom resource
+      jsonPath: .status.conditions[?(@.type=="Ready")].status
+      type: string
+    schema:
+      openAPIV3Schema:
+        type: object
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            type: object
+            properties:
+              authentication:
+                type: object
+                properties:
+                  password:
+                    type: object
+                    properties:
+                      valueFrom:
+                        type: object
+                        properties:
+                          secretKeyRef:
+                            type: object
+                            properties:
+                              key:
+                                type: string
+                              name:
+                                type: string
+                              optional:
+                                type: boolean
+                    required:
+                    - valueFrom
+                  renewalDays:
+                    type: integer
+                    minimum: 1
+                  type:
+                    type: string
+                    enum:
+                    - tls
+                    - tls-external
+                    - scram-sha-512
+                  validityDays:
+                    type: integer
+                    minimum: 1
+                required:
+                - type
+                x-kubernetes-validations:
+                - rule: self.type == 'tls' || (!has(self.validityDays) && !has(self.renewalDays))
+                  message: '''validityDays'' and ''renewalDays'' can be configured only with ''type: tls'''
+                - rule: self.type != 'tls' || (has(self.renewalDays) == has(self.validityDays))
+                  message: Both 'validityDays' and 'renewalDays' must be set together, or both must be unset.
+                - rule: self.type != 'tls' || !has(self.renewalDays) || !has(self.validityDays) || self.renewalDays < self.validityDays
+                  message: '''renewalDays'' must be less than ''validityDays''.'
+              authorization:
+                type: object
+                properties:
+                  acls:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          enum:
+                          - allow
+                          - deny
+                        resource:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            patternType:
+                              type: string
+                              enum:
+                              - literal
+                              - prefix
+                            type:
+                              type: string
+                              enum:
+                              - topic
+                              - group
+                              - cluster
+                              - transactionalId
+                          required:
+                          - type
+                        host:
+                          type: string
+                        operations:
+                          type: array
+                          items:
+                            type: string
+                            enum:
+                            - Read
+                            - Write
+                            - Create
+                            - Delete
+                            - Alter
+                            - Describe
+                            - ClusterAction
+                            - AlterConfigs
+                            - DescribeConfigs
+                            - IdempotentWrite
+                            - All
+                      required:
+                      - resource
+                      - operations
+                  type:
+                    type: string
+                    enum:
+                    - simple
+                required:
+                - acls
+                - type
+              quotas:
+                type: object
+                properties:
+                  producerByteRate:
+                    type: integer
+                    minimum: 0
+                  consumerByteRate:
+                    type: integer
+                    minimum: 0
+                  requestPercentage:
+                    type: integer
+                    minimum: 0
+                  controllerMutationRate:
+                    type: number
+                    minimum: 0
+              template:
+                type: object
+                properties:
+                  secret:
+                    type: object
+                    properties:
+                      metadata:
+                        type: object
+                        properties:
+                          labels:
+                            additionalProperties:
+                              type: string
+                            type: object
+                          annotations:
+                            additionalProperties:
+                              type: string
+                            type: object
+          status:
+            type: object
+            properties:
+              conditions:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                    status:
+                      type: string
+                    lastTransitionTime:
+                      type: string
+                    reason:
+                      type: string
+                    message:
+                      type: string
+              observedGeneration:
+                type: integer
+              username:
+                type: string
+              secret:
+                type: string
+        required:
+        - spec

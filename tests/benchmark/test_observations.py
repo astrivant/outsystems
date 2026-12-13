@@ -5,6 +5,7 @@ Verify public-client observations, body limits and server evidence across both t
 from __future__ import annotations
 
 import asyncio
+from http import HTTPStatus
 
 import httpx
 import pytest
@@ -42,7 +43,7 @@ def test_all_http_attempts_retain_timing_and_controller_evidence(style: str) -> 
         """
         calls.append(request.method)
         return httpx.Response(
-            429 if len(calls) == 1 else 200,
+            HTTPStatus.TOO_MANY_REQUESTS if len(calls) == 1 else HTTPStatus.OK,
             json=[] if len(calls) == 1 else [{"id": "item", "stock": 1}],
             headers={
                 "Retry-After": "0",
@@ -69,7 +70,7 @@ def test_all_http_attempts_retain_timing_and_controller_evidence(style: str) -> 
                 assert (await client.catalog())[0].stock == 1
 
         asyncio.run(call())
-    assert [s.status for s in samples] == [429, 200]
+    assert [s.status for s in samples] == [HTTPStatus.TOO_MANY_REQUESTS, HTTPStatus.OK]
     assert all(s.controller == "pid" and s.seconds >= 0 for s in samples)
     profile = Profile("test", "What did the bounded fixture observe?", "strong", ("retry",), (Stage("measure", 1, 1, 0, 1.0),))
     metrics = Measurements(profile, 1, "pid", 1, "fixture", "gateway")
@@ -92,9 +93,9 @@ def test_observations_preserve_body_admission_bounds() -> None:
     samples: list[HttpSample] = []
     with Client(
         Configuration("https://example.invalid", response_bytes=8),
-        transport=httpx.MockTransport(lambda _: httpx.Response(200, content=b"x" * 20)),
+        transport=httpx.MockTransport(lambda _: httpx.Response(HTTPStatus.OK, content=b"x" * 20)),
         observe=samples.append,
     ) as client:
         with pytest.raises(ProtocolError):
             client.catalog()
-    assert len(samples) == 1 and samples[0].status == 200
+    assert len(samples) == 1 and samples[0].status == HTTPStatus.OK
