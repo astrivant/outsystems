@@ -21,3 +21,9 @@ class ConflictingWork(ValueError):
     """
     A request identity already belongs to a different item.
     """
+
+
+class BackupError(RuntimeError):
+    """
+    Report a bounded recovery-chain failure while retaining unpublished files.
+    """

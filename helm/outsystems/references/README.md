@@ -38,3 +38,7 @@ The native application/SQL secrets are synchronized in their own later phase.
 for render-only capacity tests. Its example domain stays inside test inputs.
 The actual paid rollout uses verified private image digests from its admitted
 release and encrypted runtime configuration.
+
+`values-backups.yaml` is a synthetic SQL/recovery profile for chart validation.
+Replace its reserved registry and account examples through protected deployment
+values. See [database recovery](../../../docs/database-recovery.md).

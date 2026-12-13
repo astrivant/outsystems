@@ -683,6 +683,272 @@
         "generatorNamespace": "demo-load",
         "generatorVip": ""
       }
+    },
+    "backups": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable the scheduled exporter whenever the managed SQL instance is enabled",
+          "default": true
+        },
+        "suspend": {
+          "type": "boolean",
+          "description": "Suspend scheduling while preserving staging and identity resources for maintenance",
+          "default": false
+        },
+        "schedule": {
+          "type": "string",
+          "description": "Kubernetes cron schedule; defaults to every six hours",
+          "default": "0 */6 * * *"
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "IANA timezone used to interpret the schedule",
+          "default": "Etc/UTC"
+        },
+        "image": {
+          "type": "string",
+          "description": "Immutable private backup worker image including @sha256",
+          "default": "",
+          "pattern": "^$|^.+@sha256:[a-f0-9]{64}$"
+        },
+        "startingDeadlineSeconds": {
+          "type": "integer",
+          "description": "Maximum delayed scheduling window",
+          "default": 1800,
+          "minimum": 1,
+          "maximum": 21600
+        },
+        "activeDeadlineSeconds": {
+          "type": "integer",
+          "description": "Maximum duration of one export Job",
+          "default": 14400,
+          "minimum": 60,
+          "maximum": 86400
+        },
+        "sqlTimeoutSeconds": {
+          "type": "integer",
+          "description": "Native SQL statement deadline",
+          "default": 3600,
+          "minimum": 1,
+          "maximum": 14400
+        },
+        "maxBytes": {
+          "type": "integer",
+          "description": "Maximum admitted native file or complete restore-chain size",
+          "default": 34359738368,
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "storage": {
+          "type": "object",
+          "properties": {
+            "bucket": {
+              "type": "string",
+              "description": "Dedicated Terraform-created private archive bucket",
+              "default": ""
+            },
+            "prefix": {
+              "type": "string",
+              "description": "Isolated recovery-chain prefix; choose a fresh prefix after restoring the source",
+              "default": "database",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9/_-]{0,180}$"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "bucket": "",
+            "prefix": "database"
+          }
+        },
+        "serviceAccount": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Kubernetes dumper identity bound by Terraform",
+              "default": "sql-backup"
+            },
+            "gcpEmail": {
+              "type": "string",
+              "description": "Keyless Google service-account identity from Terraform",
+              "default": ""
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "name": "sql-backup",
+            "gcpEmail": ""
+          }
+        },
+        "staging": {
+          "type": "object",
+          "properties": {
+            "claimName": {
+              "type": "string",
+              "description": "Retained shared native backup staging claim",
+              "default": "sql-backup-staging"
+            },
+            "storageClass": {
+              "type": "string",
+              "description": "Empty selects the SQL storage class",
+              "default": ""
+            },
+            "size": {
+              "type": "string",
+              "description": "Persistent native staging capacity",
+              "default": "40Gi"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "claimName": "sql-backup-staging",
+            "storageClass": "",
+            "size": "40Gi"
+          }
+        },
+        "database": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Source database in FULL recovery mode",
+              "default": "outsystems"
+            },
+            "server": {
+              "type": "string",
+              "description": "Empty selects the managed SQL service; override for an equivalent mounted target",
+              "default": ""
+            },
+            "username": {
+              "type": "string",
+              "description": "SQL administrator used for native backup verification",
+              "default": "sa"
+            },
+            "credentialsSecret": {
+              "type": "string",
+              "description": "Empty selects sql.credentialsSecret",
+              "default": ""
+            },
+            "passwordKey": {
+              "type": "string",
+              "description": "Existing Secret key containing the SQL credential",
+              "default": "sa-password"
+            },
+            "trustServerCertificate": {
+              "type": "boolean",
+              "description": "Explicit development trust override for the SQL server certificate",
+              "default": false
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "name": "outsystems",
+            "server": "",
+            "username": "sa",
+            "credentialsSecret": "",
+            "passwordKey": "sa-password",
+            "trustServerCertificate": false
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "250m"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "256Mi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "250m",
+                "memory": "256Mi"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "1"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "1Gi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "1",
+                "memory": "1Gi"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "Bounded archive worker CPU and memory resources",
+          "default": {
+            "requests": {
+              "cpu": "250m",
+              "memory": "256Mi"
+            },
+            "limits": {
+              "cpu": "1",
+              "memory": "1Gi"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": true,
+        "suspend": false,
+        "schedule": "0 */6 * * *",
+        "timeZone": "Etc/UTC",
+        "image": "",
+        "startingDeadlineSeconds": 1800,
+        "activeDeadlineSeconds": 14400,
+        "sqlTimeoutSeconds": 3600,
+        "maxBytes": 34359738368,
+        "storage": {
+          "bucket": "",
+          "prefix": "database"
+        },
+        "serviceAccount": {
+          "name": "sql-backup",
+          "gcpEmail": ""
+        },
+        "staging": {
+          "claimName": "sql-backup-staging",
+          "storageClass": "",
+          "size": "40Gi"
+        },
+        "database": {
+          "name": "outsystems",
+          "server": "",
+          "username": "sa",
+          "credentialsSecret": "",
+          "passwordKey": "sa-password",
+          "trustServerCertificate": false
+        },
+        "resources": {
+          "requests": {
+            "cpu": "250m",
+            "memory": "256Mi"
+          },
+          "limits": {
+            "cpu": "1",
+            "memory": "1Gi"
+          }
+        }
+      }
     }
   },
   "additionalProperties": false,
@@ -803,6 +1069,48 @@
       "monitoringNamespace": "observability",
       "generatorNamespace": "demo-load",
       "generatorVip": ""
+    },
+    "backups": {
+      "enabled": true,
+      "suspend": false,
+      "schedule": "0 */6 * * *",
+      "timeZone": "Etc/UTC",
+      "image": "",
+      "startingDeadlineSeconds": 1800,
+      "activeDeadlineSeconds": 14400,
+      "sqlTimeoutSeconds": 3600,
+      "maxBytes": 34359738368,
+      "storage": {
+        "bucket": "",
+        "prefix": "database"
+      },
+      "serviceAccount": {
+        "name": "sql-backup",
+        "gcpEmail": ""
+      },
+      "staging": {
+        "claimName": "sql-backup-staging",
+        "storageClass": "",
+        "size": "40Gi"
+      },
+      "database": {
+        "name": "outsystems",
+        "server": "",
+        "username": "sa",
+        "credentialsSecret": "",
+        "passwordKey": "sa-password",
+        "trustServerCertificate": false
+      },
+      "resources": {
+        "requests": {
+          "cpu": "250m",
+          "memory": "256Mi"
+        },
+        "limits": {
+          "cpu": "1",
+          "memory": "1Gi"
+        }
+      }
     }
   }
 }

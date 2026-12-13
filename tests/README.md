@@ -22,6 +22,7 @@ fixtures live together here.
 | `services/iis/` | Actual Windows image and IIS handler smoke test | Native Windows CI or `Test-Service.ps1` on Windows |
 | `crds/` | Compiler determinism and source/output admission | `poetry run python -m scripts.check source` |
 | `helm/` | Chart properties and actual native resource schemas | `poetry run python -m scripts.check helm` |
+| `backups/` | Archive integrity, interruption recovery and opt-in real SQL restore | [Recovery validation](../docs/database-recovery.md#verification-and-deployment) |
 | `terraform/` | Mocked cluster/platform plans against the maintained modules | `poetry run python -m scripts.check terraform` |
 | `fixtures/`, `test_processes.py`, `test_workflows.py` | Process cleanup and CI event boundaries | The source check entrypoint |
 
@@ -62,7 +63,7 @@ from the platform root by `scripts/refresh-roots.py`. Each suite declares mock
 providers and retains its existing assertions.
 
 The maintained check initializes and validates the modules, deployment roots and
-test root before running all seventeen mocked plans. To execute only the cluster
+test root before running the cluster, platform and archive mocked plans. To execute only the cluster
 suite after that setup:
 
 ```bash

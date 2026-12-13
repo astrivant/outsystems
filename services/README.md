@@ -15,11 +15,12 @@ shared frontend output and the selected service's files.
 | --- | --- | --- | --- |
 | [IIS](iis/README.md) | `iis/Dockerfile` | Storefront plus separately configured read/write APIs | Windows Docker, LTSC 2022 |
 | [nginx](nginx/README.md) | `nginx/Dockerfile` | Lightweight static storefront with simulated inventory | Linux Docker, including a Mac's Linux engine |
+| [Recovery](backup/README.md) | `backup/Dockerfile` | Full/log archive publication and confirmed restore | Linux Docker |
 | SQL Server | [Helm workload](../helm/outsystems/templates/sql.yaml) | Persistent single writer and scoped application logins | The approved GKE deployment |
 
 ## Build inputs and ownership
 
-Run `npm ci` and `npm run build` before either Docker build. The root
+Run `npm ci` and `npm run build` before the IIS or nginx Docker builds. The root
 `.dockerignore` admits `dist/` and the required service inputs. Browser reports,
 test scripts, provider caches, credentials and Terraform state stay outside the
 image context.

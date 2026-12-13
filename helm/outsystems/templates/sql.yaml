@@ -61,6 +61,14 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/opt/mssql
+      {{- if .Values.backups.enabled }}
+            - name: backup-staging
+              mountPath: /var/opt/mssql/backup
+      volumes:
+        - name: backup-staging
+          persistentVolumeClaim:
+            claimName: {{ .Values.backups.staging.claimName }}
+      {{- end }}
   volumeClaimTemplates:
     - metadata:
         name: data

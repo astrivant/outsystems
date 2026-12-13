@@ -6,6 +6,7 @@
 - [Configure](#configure)
 - [Credentials and public routing](#credentials-and-public-routing)
 - [Traffic isolation](#traffic-isolation)
+- [Database archives](#database-archives)
 - [Validate](#validate)
 - [Parameters](#parameters)
   - [Application lifecycle](#application-lifecycle)
@@ -16,6 +17,7 @@
   - [Public HTTPS boundary](#public-https-boundary)
   - [Controller release switches](#controller-release-switches)
   - [Namespace traffic boundaries](#namespace-traffic-boundaries)
+  - [Scheduled database recovery archives](#scheduled-database-recovery-archives)
 <!-- toc:end -->
 
 The chart separates Windows IIS read/write Deployments and HPAs from one persistent
@@ -60,6 +62,14 @@ to the Kubernetes control plane stays separate from workload traffic.
 The cluster enables GKE Dataplane V2. Confirm Windows policy enforcement, DNS,
 Service DNAT and rejected direct Pod/SQL requests during live acceptance. Supply
 node-local DNS CIDRs explicitly when that optional cluster feature is enabled.
+
+## Database archives
+
+`backups.enabled` defaults to true for the managed SQL writer, with a configurable
+six-hour UTC CronJob. Supply its immutable image and Terraform-created bucket and
+Workload Identity references. The shared staging PVC preserves native backup
+files across upload retries. The separate [restore chart](../outsystems-restore/README.md)
+requires an explicitly confirmed, quiesced target. See [recovery operations](../../docs/database-recovery.md).
 
 ## Validate
 
@@ -172,4 +182,32 @@ acceptance work described in [the delivery guide](../../docs/delivery.md).
 | `network.monitoringNamespace` | Namespace permitted to scrape private application metrics                        | `""`   |
 | `network.generatorNamespace`  | Isolated manually controlled traffic-generator namespace                         | `""`   |
 | `network.generatorVip`        | Approved public HTTPS VIP as a /32 CIDR; empty admits zero generator HTTP egress | `""`   |
+
+### Scheduled database recovery archives
+
+| Name                                      | Description                                                                        | Value         |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- | ------------- |
+| `backups.enabled`                         | Enable the scheduled exporter whenever the managed SQL instance is enabled         | `true`        |
+| `backups.suspend`                         | Suspend scheduling while preserving staging and identity resources for maintenance | `false`       |
+| `backups.schedule`                        | Kubernetes cron schedule; defaults to every six hours                              | `""`          |
+| `backups.timeZone`                        | IANA timezone used to interpret the schedule                                       | `""`          |
+| `backups.image`                           | Immutable private backup worker image including @sha256                            | `""`          |
+| `backups.startingDeadlineSeconds`         | Maximum delayed scheduling window                                                  | `1800`        |
+| `backups.activeDeadlineSeconds`           | Maximum duration of one export Job                                                 | `14400`       |
+| `backups.sqlTimeoutSeconds`               | Native SQL statement deadline                                                      | `3600`        |
+| `backups.maxBytes`                        | Maximum admitted native file or complete restore-chain size                        | `34359738368` |
+| `backups.storage.bucket`                  | Dedicated Terraform-created private archive bucket                                 | `""`          |
+| `backups.storage.prefix`                  | Isolated recovery-chain prefix; choose a fresh prefix after restoring the source   | `""`          |
+| `backups.serviceAccount.name`             | Kubernetes dumper identity bound by Terraform                                      | `""`          |
+| `backups.serviceAccount.gcpEmail`         | Keyless Google service-account identity from Terraform                             | `""`          |
+| `backups.staging.claimName`               | Retained shared native backup staging claim                                        | `""`          |
+| `backups.staging.storageClass`            | Empty selects the SQL storage class                                                | `""`          |
+| `backups.staging.size`                    | Persistent native staging capacity                                                 | `""`          |
+| `backups.database.name`                   | Source database in FULL recovery mode                                              | `""`          |
+| `backups.database.server`                 | Empty selects the managed SQL service; override for an equivalent mounted target   | `""`          |
+| `backups.database.username`               | SQL administrator used for native backup verification                              | `""`          |
+| `backups.database.credentialsSecret`      | Empty selects sql.credentialsSecret                                                | `""`          |
+| `backups.database.passwordKey`            | Existing Secret key containing the SQL credential                                  | `""`          |
+| `backups.database.trustServerCertificate` | Explicit development trust override for the SQL server certificate                 | `false`       |
+| `backups.resources`                       | Bounded archive worker CPU and memory resources                                    | `{}`          |
 

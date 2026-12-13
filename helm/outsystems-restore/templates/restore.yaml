@@ -1,0 +1,105 @@
+{{- if or (not .Values.restore.replaceExisting) (not .Values.restore.writesQuiesced) (ne .Values.restore.confirmDatabase .Values.database.name) }}
+{{- fail "Restore requires exact database confirmation, replaceExisting=true and writesQuiesced=true" }}
+{{- end }}
+{{- $_ := required "restore.manifest requires an immutable selected checkpoint" .Values.restore.manifest }}
+{{- $_ := required "image requires an immutable worker image" .Values.image }}
+{{- $_ := required "storage.bucket requires the private archive bucket" .Values.storage.bucket }}
+{{- $_ := required "serviceAccount.gcpEmail requires the Terraform restore identity" .Values.serviceAccount.gcpEmail }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: {{ .Release.Namespace }}
+  name: {{ .Values.serviceAccount.name }}
+  annotations:
+    iam.gke.io/gcp-service-account: {{ .Values.serviceAccount.gcpEmail | quote }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  namespace: {{ .Release.Namespace }}
+  name: {{ .Release.Name }}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: {{ .Values.restore.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sql-restore
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      restartPolicy: Never
+      terminationGracePeriodSeconds: 120
+      nodeSelector:
+        {{- toYaml .Values.placement.nodeSelector | nindent 8 }}
+      tolerations:
+        {{- toYaml .Values.placement.tolerations | nindent 8 }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  {{- toYaml .Values.placement.sqlPodSelector | nindent 18 }}
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: restore
+          image: {{ .Values.image | quote }}
+          imagePullPolicy: IfNotPresent
+          args:
+            - database
+            - restore
+            - --manifest
+            - {{ .Values.restore.manifest | quote }}
+            - --confirm-database
+            - {{ .Values.restore.confirmDatabase | quote }}
+            - --replace-existing
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: OUTSYSTEMS_BACKUP_BUCKET
+              value: {{ .Values.storage.bucket | quote }}
+            - name: OUTSYSTEMS_BACKUP_PREFIX
+              value: {{ .Values.storage.prefix | quote }}
+            - name: OUTSYSTEMS_BACKUP_SPOOL
+              value: /var/opt/mssql/backup
+            - name: OUTSYSTEMS_BACKUP_TIMEOUT_SECONDS
+              value: {{ .Values.limits.sqlTimeoutSeconds | quote }}
+            - name: OUTSYSTEMS_BACKUP_MAX_BYTES
+              value: {{ .Values.limits.maxBytes | quote }}
+            - name: SQL_SERVER
+              value: {{ .Values.database.server | quote }}
+            - name: SQL_DATABASE
+              value: {{ .Values.database.name | quote }}
+            - name: SQL_USER
+              value: {{ .Values.database.username | quote }}
+            - name: SQL_TRUST_SERVER_CERTIFICATE
+              value: {{ .Values.database.trustServerCertificate | quote }}
+            - name: SQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.credentialsSecret }}
+                  key: {{ .Values.database.passwordKey }}
+          resources:
+            {{- toYaml .Values.resources | nindent 16 }}
+          volumeMounts:
+            - name: staging
+              mountPath: /var/opt/mssql/backup
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: staging
+          persistentVolumeClaim:
+            claimName: {{ .Values.staging.claimName }}
+        - name: temporary
+          emptyDir:
+            sizeLimit: 256Mi

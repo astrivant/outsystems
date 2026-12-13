@@ -56,7 +56,7 @@ def test_schema_matrix_preserves_parallel_checks_and_exact_artifact_handoff() ->
 
     pipeline = yaml.safe_load((ROOT / ".github/workflows/stage-infrastructure.yml").read_text())
     jobs = pipeline["jobs"]
-    assert set(jobs) == {"verify", "versions", "charts"}
+    assert set(jobs) == {"verify", "versions", "charts", "recovery", "backup-image"}
     assert "needs" not in jobs["verify"]
     assert jobs["verify"]["strategy"]["matrix"]["stage"] == ["source", "terraform", "docs"]
     assert jobs["charts"]["needs"] == "versions"
@@ -106,3 +106,22 @@ def test_native_smoke_has_a_finite_deadline() -> None:
     workflow = yaml.safe_load((ROOT / ".github/workflows/stage-frontend.yml").read_text())
     smoke = next(step for step in workflow["jobs"]["iis"]["steps"] if step.get("name") == "Exercise the Windows service")
     assert 1 <= smoke["timeout-minutes"] <= 7
+
+
+def test_recovery_jobs_are_independent_and_native() -> None:
+    """
+    Require native SQL and image acceptance alongside source and schema checks.
+
+    Returns:
+        None: Recovery starts from the immutable source with finite standard-runner budgets.
+    """
+    workflow = yaml.safe_load((ROOT / ".github/workflows/stage-infrastructure.yml").read_text())
+    for name in ("recovery", "backup-image"):
+        job = workflow["jobs"][name]
+        assert "needs" not in job and job["runs-on"] == "ubuntu-24.04"
+        assert 1 <= job["timeout-minutes"] <= 15
+    recovery = workflow["jobs"]["recovery"]["steps"][-1]
+    assert "test_native.py --native-sql" in recovery["run"]
+    release = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
+    roles = release["jobs"]["publish"]["strategy"]["matrix"]["include"]
+    assert any(role["role"] == "backup" and role["dockerfile"] == "services/backup/Dockerfile" for role in roles)

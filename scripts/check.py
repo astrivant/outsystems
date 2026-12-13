@@ -53,6 +53,7 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
                 "tests/crds",
                 "tests/schemas",
                 "tests/runtime",
+                "tests/backups",
                 "-q",
             ],
             60,
@@ -83,6 +84,10 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
             run_tool(["helm", "repo", "add", item["name"], repository, "--force-update", *repository_flags], 90)
         run_tool(["helm", "dependency", "build", "helm/outsystems", *repository_flags], 180)
         run_tool(["helm", "lint", "helm/outsystems", "--strict"], 60)
+        run_tool(
+            ["helm", "lint", "helm/outsystems-restore", "--strict", "-f", "helm/outsystems-restore/references/values-property-tests.yaml"],
+            60,
+        )
         kubeconform(ROOT, load(ROOT))
         manifest = read(ROOT, int(time.time())) if kubernetes_version else resolve(ROOT, int(time.time()))
         versions = [kubernetes_version] if kubernetes_version else [target.kubernetes for target in manifest.targets]
@@ -111,6 +116,7 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
         for directory in [
             "terraform/modules/cluster",
             "terraform/modules/platform",
+            "terraform/modules/backups",
             "terraform/projects/outsystems/cluster",
             "terraform/projects/outsystems/platform",
             "tests/terraform",

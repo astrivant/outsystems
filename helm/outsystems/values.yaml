@@ -165,3 +165,62 @@ network:
   monitoringNamespace: observability
   generatorNamespace: demo-load
   generatorVip: ""
+
+## @section Scheduled database recovery archives
+## @param backups.enabled [boolean] Enable the scheduled exporter whenever the managed SQL instance is enabled
+## @param backups.suspend [boolean] Suspend scheduling while preserving staging and identity resources for maintenance
+## @param backups.schedule [string] Kubernetes cron schedule; defaults to every six hours
+## @param backups.timeZone [string] IANA timezone used to interpret the schedule
+## @param backups.image [string] Immutable private backup worker image including @sha256
+## @param backups.startingDeadlineSeconds [integer] Maximum delayed scheduling window
+## @param backups.activeDeadlineSeconds [integer] Maximum duration of one export Job
+## @param backups.sqlTimeoutSeconds [integer] Native SQL statement deadline
+## @param backups.maxBytes [integer] Maximum admitted native file or complete restore-chain size
+## @param backups.storage.bucket [string] Dedicated Terraform-created private archive bucket
+## @param backups.storage.prefix [string] Isolated recovery-chain prefix; choose a fresh prefix after restoring the source
+## @param backups.serviceAccount.name [string] Kubernetes dumper identity bound by Terraform
+## @param backups.serviceAccount.gcpEmail [string] Keyless Google service-account identity from Terraform
+## @param backups.staging.claimName [string] Retained shared native backup staging claim
+## @param backups.staging.storageClass [string] Empty selects the SQL storage class
+## @param backups.staging.size [string] Persistent native staging capacity
+## @param backups.database.name [string] Source database in FULL recovery mode
+## @param backups.database.server [string] Empty selects the managed SQL service; override for an equivalent mounted target
+## @param backups.database.username [string] SQL administrator used for native backup verification
+## @param backups.database.credentialsSecret [string] Empty selects sql.credentialsSecret
+## @param backups.database.passwordKey [string] Existing Secret key containing the SQL credential
+## @param backups.database.trustServerCertificate [boolean] Explicit development trust override for the SQL server certificate
+## @param backups.resources [object] Bounded archive worker CPU and memory resources
+backups:
+  enabled: true
+  suspend: false
+  schedule: "0 */6 * * *"
+  timeZone: Etc/UTC
+  image: ""
+  startingDeadlineSeconds: 1800
+  activeDeadlineSeconds: 14400
+  sqlTimeoutSeconds: 3600
+  maxBytes: 34359738368
+  storage:
+    bucket: ""
+    prefix: database
+  serviceAccount:
+    name: sql-backup
+    gcpEmail: ""
+  staging:
+    claimName: sql-backup-staging
+    storageClass: ""
+    size: 40Gi
+  database:
+    name: outsystems
+    server: ""
+    username: sa
+    credentialsSecret: ""
+    passwordKey: sa-password
+    trustServerCertificate: false
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi

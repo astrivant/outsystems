@@ -122,13 +122,25 @@ def main() -> None:
         None: The selected lifecycle completed; failures preserve a nonzero exit.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("role", choices=("api", "consumer", "bootstrap"))
+    commands = parser.add_subparsers(dest="role", required=True)
+    for role in ("api", "consumer", "bootstrap"):
+        leaf = commands.add_parser(role)
+        leaf.add_argument("--debug", action="store_true", default=argparse.SUPPRESS)
+    from outsystems.backups.cli import configure
+
+    configure(commands.add_parser("database", help="Incremental database archives and explicit restores"))
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO, format="%(levelname)s %(message)s")
     # The runtime owns bounded diagnostics; vendor payload logging stays outside this surface.
-    logging.getLogger("mssql_python").disabled = True
+    for name in ("mssql_python", "google", "urllib3"):
+        logging.getLogger(name).setLevel(logging.CRITICAL)
     try:
+        if args.role == "database":
+            from outsystems.backups.cli import run
+
+            run(args, env)
+            return
         settings = Settings.read(env, args.role)
         if args.role == "bootstrap":
             from outsystems.database import SqlStore

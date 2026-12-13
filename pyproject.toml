@@ -17,6 +17,7 @@ confluent-kafka = "2.16.2"
 mssql-python = "1.19.0"
 redis = "8.2.0"
 prometheus-client = "0.26.0"
+google-cloud-storage = "3.18.1"
 
 [tool.poetry.group.dev.dependencies]
 types-waitress = "3.0.1.20261202"
@@ -58,6 +59,7 @@ add-select = ["D213"]
 add-ignore = ["D200", "D202", "D212"]
 
 [tool.pydoclint]
+allow-init-docstring = true
 style = "google"
 arg-type-hints-in-docstring = true
 arg-type-hints-in-signature = true

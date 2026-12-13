@@ -1,0 +1,382 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Chart Values",
+  "type": "object",
+  "properties": {
+    "restore": {
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "type": "string",
+          "description": "Explicit immutable final manifest object in the backup bucket",
+          "default": ""
+        },
+        "confirmDatabase": {
+          "type": "string",
+          "description": "Exact target database confirmation",
+          "default": ""
+        },
+        "replaceExisting": {
+          "type": "boolean",
+          "description": "Explicit approval to replace the live target",
+          "default": false
+        },
+        "writesQuiesced": {
+          "type": "boolean",
+          "description": "Operator confirmation that application writers and the backup CronJob are suspended",
+          "default": false
+        },
+        "activeDeadlineSeconds": {
+          "type": "integer",
+          "description": "Maximum Job duration",
+          "default": 14400,
+          "minimum": 60,
+          "maximum": 86400
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "manifest": "",
+        "confirmDatabase": "",
+        "replaceExisting": false,
+        "writesQuiesced": false,
+        "activeDeadlineSeconds": 14400
+      }
+    },
+    "image": {
+      "type": "string",
+      "description": "Immutable private worker image including @sha256",
+      "default": "",
+      "pattern": "^$|^.+@sha256:[a-f0-9]{64}$"
+    },
+    "serviceAccount": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Kubernetes reader identity bound by Terraform",
+          "default": "sql-restore"
+        },
+        "gcpEmail": {
+          "type": "string",
+          "description": "Read-only Google service-account identity from Terraform",
+          "default": ""
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "name": "sql-restore",
+        "gcpEmail": ""
+      }
+    },
+    "storage": {
+      "type": "object",
+      "properties": {
+        "bucket": {
+          "type": "string",
+          "description": "Private archive bucket",
+          "default": ""
+        },
+        "prefix": {
+          "type": "string",
+          "description": "Source recovery-chain prefix",
+          "default": "database"
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "bucket": "",
+        "prefix": "database"
+      }
+    },
+    "staging": {
+      "type": "object",
+      "properties": {
+        "claimName": {
+          "type": "string",
+          "description": "Existing native staging claim mounted by the SQL server",
+          "default": "sql-backup-staging"
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "claimName": "sql-backup-staging"
+      }
+    },
+    "database": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Target database",
+          "default": "outsystems"
+        },
+        "server": {
+          "type": "string",
+          "description": "Target SQL endpoint including its port",
+          "default": "sql-writer.sql-data.svc.cluster.local,1433"
+        },
+        "username": {
+          "type": "string",
+          "description": "SQL restore administrator",
+          "default": "sa"
+        },
+        "credentialsSecret": {
+          "type": "string",
+          "description": "Existing SQL administrator Secret in this release namespace",
+          "default": "sql-runtime"
+        },
+        "passwordKey": {
+          "type": "string",
+          "description": "SQL credential key",
+          "default": "sa-password"
+        },
+        "trustServerCertificate": {
+          "type": "boolean",
+          "description": "Explicit development trust override",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "name": "outsystems",
+        "server": "sql-writer.sql-data.svc.cluster.local,1433",
+        "username": "sa",
+        "credentialsSecret": "sql-runtime",
+        "passwordKey": "sa-password",
+        "trustServerCertificate": false
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "maxBytes": {
+          "type": "integer",
+          "description": "Maximum total native restore-chain bytes",
+          "default": 34359738368,
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "sqlTimeoutSeconds": {
+          "type": "integer",
+          "description": "Native SQL statement deadline",
+          "default": 3600,
+          "minimum": 1,
+          "maximum": 14400
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "maxBytes": 34359738368,
+        "sqlTimeoutSeconds": 3600
+      }
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "requests": {
+          "type": "object",
+          "properties": {
+            "cpu": {
+              "type": "string",
+              "default": "250m"
+            },
+            "memory": {
+              "type": "string",
+              "default": "256Mi"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "cpu": "250m",
+            "memory": "256Mi"
+          }
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "cpu": {
+              "type": "string",
+              "default": "1"
+            },
+            "memory": {
+              "type": "string",
+              "default": "1Gi"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "cpu": "1",
+            "memory": "1Gi"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Bounded restore worker resources",
+      "default": {
+        "requests": {
+          "cpu": "250m",
+          "memory": "256Mi"
+        },
+        "limits": {
+          "cpu": "1",
+          "memory": "1Gi"
+        }
+      }
+    },
+    "placement": {
+      "type": "object",
+      "properties": {
+        "nodeSelector": {
+          "type": "object",
+          "properties": {
+            "kubernetes.io/os": {
+              "type": "string",
+              "default": "linux"
+            },
+            "kubernetes.io/arch": {
+              "type": "string",
+              "default": "amd64"
+            },
+            "outsystems.astrivant.com/class": {
+              "type": "string",
+              "default": "sql-write"
+            }
+          },
+          "additionalProperties": false,
+          "description": "SQL node-group eligibility for the retained staging volume",
+          "default": {
+            "kubernetes.io/os": "linux",
+            "kubernetes.io/arch": "amd64",
+            "outsystems.astrivant.com/class": "sql-write"
+          }
+        },
+        "tolerations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "operator": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "effect": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "SQL node-group scheduling tolerations",
+          "default": [
+            {
+              "key": "outsystems.astrivant.com/class",
+              "operator": "Equal",
+              "value": "sql-write",
+              "effect": "NoSchedule"
+            }
+          ]
+        },
+        "sqlPodSelector": {
+          "type": "object",
+          "properties": {
+            "app.kubernetes.io/name": {
+              "type": "string",
+              "default": "sql-writer"
+            }
+          },
+          "additionalProperties": false,
+          "description": "SQL pod labels used for required same-node staging affinity",
+          "default": {
+            "app.kubernetes.io/name": "sql-writer"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "nodeSelector": {
+          "kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "outsystems.astrivant.com/class": "sql-write"
+        },
+        "tolerations": [
+          {
+            "key": "outsystems.astrivant.com/class",
+            "operator": "Equal",
+            "value": "sql-write",
+            "effect": "NoSchedule"
+          }
+        ],
+        "sqlPodSelector": {
+          "app.kubernetes.io/name": "sql-writer"
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "default": {
+    "restore": {
+      "manifest": "",
+      "confirmDatabase": "",
+      "replaceExisting": false,
+      "writesQuiesced": false,
+      "activeDeadlineSeconds": 14400
+    },
+    "image": "",
+    "serviceAccount": {
+      "name": "sql-restore",
+      "gcpEmail": ""
+    },
+    "storage": {
+      "bucket": "",
+      "prefix": "database"
+    },
+    "staging": {
+      "claimName": "sql-backup-staging"
+    },
+    "database": {
+      "name": "outsystems",
+      "server": "sql-writer.sql-data.svc.cluster.local,1433",
+      "username": "sa",
+      "credentialsSecret": "sql-runtime",
+      "passwordKey": "sa-password",
+      "trustServerCertificate": false
+    },
+    "limits": {
+      "maxBytes": 34359738368,
+      "sqlTimeoutSeconds": 3600
+    },
+    "resources": {
+      "requests": {
+        "cpu": "250m",
+        "memory": "256Mi"
+      },
+      "limits": {
+        "cpu": "1",
+        "memory": "1Gi"
+      }
+    },
+    "placement": {
+      "nodeSelector": {
+        "kubernetes.io/os": "linux",
+        "kubernetes.io/arch": "amd64",
+        "outsystems.astrivant.com/class": "sql-write"
+      },
+      "tolerations": [
+        {
+          "key": "outsystems.astrivant.com/class",
+          "operator": "Equal",
+          "value": "sql-write",
+          "effect": "NoSchedule"
+        }
+      ],
+      "sqlPodSelector": {
+        "app.kubernetes.io/name": "sql-writer"
+      }
+    }
+  }
+}

@@ -60,6 +60,10 @@ jobs:
             role: nginx
             dockerfile: services/nginx/Dockerfile
             platform: linux-amd64
+          - runner: ubuntu-24.04
+            role: backup
+            dockerfile: services/backup/Dockerfile
+            platform: linux-amd64
     # Public standard runners: Windows 4 vCPU / 16 GiB; Linux 4 vCPU / 16 GiB.
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30

@@ -23,3 +23,6 @@
 !poetry.lock
 !LICENSE
 !README.md
+
+!services/backup/
+!services/backup/Dockerfile

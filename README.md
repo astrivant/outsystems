@@ -60,6 +60,7 @@ Operational endpoints stay outside the public Gateway route allowlist.
 - [Service images and native operating guides](services/README.md).
 - [Terraform ownership and rollout](terraform/README.md).
 - [Helm configuration](helm/outsystems/README.md).
+- [Six-hour database archives and manual restore](docs/database-recovery.md).
 - [Delivery and remaining acceptance](docs/delivery.md).
 
 The manual `release.yml` workflow accepts verified version tags and publishes
@@ -107,11 +108,11 @@ before changing the public application endpoint.
 | Path | Ownership |
 | --- | --- |
 | `pkg/frontend/`, `public/` | Frontend HTML, Vite configuration, behavior and static inputs |
-| `services/iis/`, `services/nginx/` | Service Dockerfiles, startup code and operating guides |
+| `services/iis/`, `services/nginx/`, `services/backup/` | Service Dockerfiles, startup code and operating guides |
 | `tests/` | Unit, browser, native container, chart, compiler and Terraform suites |
 | `scripts/` | Maintained validation, compilation and documentation tools |
 | `terraform/` | Workload modules and separately admitted deployment roots |
-| `helm/outsystems/` | Workload chart and configuration references |
+| `helm/outsystems/`, `helm/outsystems-restore/` | Workload chart, scheduled dumps and manual restore |
 | `.config/` | Reviewed tool and public source locks |
 
 The [test index](tests/README.md) documents each suite and its native platform.

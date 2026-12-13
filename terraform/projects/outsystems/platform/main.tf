@@ -36,5 +36,20 @@ module "platform" {
   controller_profile  = abspath("${path.root}/../../../../helm/outsystems/references/values-controllers.yaml")
   controllers         = var.controllers
   controller_values   = var.controller_values
-  workload_values     = var.workload_values
+  workload_values     = concat(var.workload_values, var.enabled && var.backups_enabled ? [yamlencode(module.backups.workload_values)] : [])
+}
+
+# Resolve the same leaf Helm uses after layered values, preserving the selected SQL namespace.
+locals {
+  sql_namespaces = [for document in var.workload_values : yamldecode(document).namespaces.sql if can(yamldecode(document).namespaces.sql)]
+  sql_namespace  = length(local.sql_namespaces) > 0 ? local.sql_namespaces[length(local.sql_namespaces) - 1] : "sql-data"
+}
+
+module "backups" {
+  source        = "../../../modules/backups"
+  enabled       = var.enabled && var.backups_enabled
+  project_id    = var.project_id
+  location      = var.region
+  namespace     = local.sql_namespace
+  configuration = var.backup_configuration
 }
