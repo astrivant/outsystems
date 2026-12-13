@@ -36,12 +36,14 @@ def merge_values(base: dict[str, object], overrides: dict[str, object]) -> dict[
     return result
 
 
-def test_dump_defaults_and_sql_staging(schema_snapshot: Snapshot) -> None:
+@pytest.mark.parametrize("network", [True, False])
+def test_dump_defaults_and_sql_staging(schema_snapshot: Snapshot, network: bool) -> None:
     """
     Verify the six-hour schedule, keyless identity and shared persistent spool.
 
     Args:
         schema_snapshot (Snapshot): Selected strict Kubernetes schema coordinate.
+        network (bool): Namespace policy admission switch.
 
     Returns:
         None: SQL and recovery workers share one claim with serialized job admission.
@@ -56,10 +58,14 @@ def test_dump_defaults_and_sql_staging(schema_snapshot: Snapshot) -> None:
             str(ROOT / "helm/outsystems/references/values-backups.yaml"),
             "--kube-version",
             schema_snapshot.version,
+            "--set",
+            "network.enabled=" + str(network).lower(),
         ],
         text=True,
     )
     resources = [item for item in yaml.safe_load_all(result) if item]
+    policies = {item["metadata"]["name"] for item in resources if item["kind"] == "NetworkPolicy"}
+    assert ({"sql-recovery-workers", "sql-recovery-ingress"} <= policies) is network
     cron = next(item for item in resources if item["kind"] == "CronJob")
     assert cron["spec"]["schedule"] == "0 */6 * * *"
     assert cron["spec"]["timeZone"] == "Etc/UTC"
