@@ -1,0 +1,66 @@
+name: Scan dependencies and production images
+description: Retain the complete vulnerability report and block fixable high or critical findings.
+inputs:
+  scan-type:
+    description: Trivy target type, fs or image.
+    required: true
+  scan-ref:
+    description: Filesystem root for source scans.
+    default: '.'
+  image-ref:
+    description: Exact local image built by the calling job.
+    default: ''
+  report-name:
+    description: Unique role or source identity within this workflow.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Prepare the ignored security report directory
+      shell: bash
+      run: |
+        echo 'INFO Preparing the vulnerability report directory' >&2
+        mkdir -p .cache/security
+    - name: Install the pinned scanner with the current upstream setup action
+      # v0.3.1, with a commit-pinned installer and checksum verification.
+      uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567
+      with:
+        version: v0.77.0
+    - name: Record all severities, including findings awaiting a fix
+      # v0.36.0; installation is owned by the setup step above.
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+      with:
+        skip-setup-trivy: 'true'
+        scan-type: ${{ inputs.scan-type }}
+        scan-ref: ${{ inputs.scan-ref }}
+        image-ref: ${{ inputs.image-ref }}
+        scanners: vuln
+        trivy-config: .config/trivy.yaml
+        severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+        ignore-unfixed: 'false'
+        exit-code: '0'
+        format: json
+        output: .cache/security/trivy.json
+        timeout: 10m
+    - name: Enforce the actionable high and critical vulnerability gate
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+      with:
+        skip-setup-trivy: 'true'
+        scan-type: ${{ inputs.scan-type }}
+        scan-ref: ${{ inputs.scan-ref }}
+        image-ref: ${{ inputs.image-ref }}
+        scanners: vuln
+        trivy-config: .config/trivy.yaml
+        severity: HIGH,CRITICAL
+        ignore-unfixed: 'true'
+        exit-code: '1'
+        format: table
+        timeout: 10m
+    - name: Retain the source-bound vulnerability report after either gate outcome
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: trivy-${{ inputs.report-name }}
+        path: .cache/security/trivy.json
+        if-no-files-found: error
+        retention-days: 7

@@ -68,6 +68,12 @@ jobs:
           path: dist
       - name: Build the Linux service
         run: docker build --file services/nginx/Dockerfile --tag relay-demo:nginx .
+      - name: Scan the built nginx image
+        uses: ./.github/actions/trivy
+        with:
+          scan-type: image
+          image-ref: relay-demo:nginx
+          report-name: nginx
       - name: Exercise the Linux service
         run: bash tests/services/nginx/test-service.sh --image relay-demo:nginx
 

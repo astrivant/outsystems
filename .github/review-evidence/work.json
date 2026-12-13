@@ -28,12 +28,24 @@
     {
       "id": "repair",
       "kind": "branch",
-      "label": "Windows GKE delivery, scoped registry configuration and packaged frontend assets",
+      "label": "Windows/IIS and SQL delivery, challenge answers and Trivy-gated production images",
       "parent": "outsystems",
       "origin_project": "outsystems",
       "host": "github",
       "url": "https://github.com/astrivant/outsystems/compare/main...feat/outsystems-windows-gke",
       "work": "active"
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "label": "Draft OutSystems implementation PR3",
+      "parent": "outsystems",
+      "origin_project": "outsystems",
+      "host": "github",
+      "url": "https://github.com/astrivant/outsystems/pull/3",
+      "number": 3,
+      "state": "open",
+      "work": "review"
     }
   ],
   "links": [

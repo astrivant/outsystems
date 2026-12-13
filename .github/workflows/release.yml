@@ -92,6 +92,23 @@ jobs:
         with:
           name: relay-supply-dist
           path: dist
+      - name: Build the reviewed production image before requesting registry credentials
+        shell: pwsh
+        env:
+          IMAGE_ROLE: ${{ matrix.role }}
+          IMAGE_DOCKERFILE: ${{ matrix.dockerfile }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Information "[INFO] Building production image: role=$env:IMAGE_ROLE" -InformationAction Continue
+          docker build --progress=plain --target production --file $env:IMAGE_DOCKERFILE --tag "outsystems-$($env:IMAGE_ROLE):release" .
+          if ($LASTEXITCODE -ne 0) { throw 'Production image build failed.' }
+      - name: Scan the exact Linux image selected for publication
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/trivy
+        with:
+          scan-type: image
+          image-ref: outsystems-${{ matrix.role }}:release
+          report-name: release-${{ matrix.role }}
       - name: Mask scoped private bindings
         shell: pwsh
         env:
@@ -126,9 +143,9 @@ jobs:
           $env:DOCKER_CONFIG = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
           $target = "$($configuration.registry.host)/$($configuration.registry.project)/$($configuration.registry.repository)/outsystems-$($env:IMAGE_ROLE):$($env:SOURCE_TAG)-$($env:IMAGE_PLATFORM)"
           try {
-              Write-Information "[INFO] Building native outsystems image: role=$env:IMAGE_ROLE platform=$env:IMAGE_PLATFORM" -InformationAction Continue
-              docker build --file $env:IMAGE_DOCKERFILE --tag $target .
-              if ($LASTEXITCODE -ne 0) { throw 'Native image build failed.' }
+              # Tag the already built and admitted image; publication preserves its inspected bytes.
+              docker tag "outsystems-$($env:IMAGE_ROLE):release" $target
+              if ($LASTEXITCODE -ne 0) { throw 'Production image tagging failed.' }
               $env:REGISTRY_TOKEN | docker login $configuration.registry.host --username oauth2accesstoken --password-stdin
               if ($LASTEXITCODE -ne 0) { throw 'Private registry authentication failed.' }
               docker push $target

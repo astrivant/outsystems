@@ -78,6 +78,18 @@ jobs:
             .cache/validation/dependency-requirements.txt
           if-no-files-found: error
           retention-days: 7
+  trivy:
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB; independent, credential-free source scanning.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/trivy
+        with:
+          scan-type: fs
+          report-name: source
   versions:
     # Public Linux x64 standard runner: 4 vCPU / 16 GiB; read-only public metadata.
     runs-on: ubuntu-24.04
@@ -254,6 +266,12 @@ jobs:
           fi
           docker build --progress=plain --file "services/$IMAGE_ROLE/Dockerfile" --target development --tag "outsystems-$IMAGE_ROLE:development" .
           docker run --rm --read-only --tmpfs /tmp "outsystems-$IMAGE_ROLE:development"
+      - name: Scan the built production image
+        uses: ./.github/actions/trivy
+        with:
+          scan-type: image
+          image-ref: outsystems-${{ matrix.role }}:verification
+          report-name: ${{ matrix.role }}
 
   client:
     # Public Linux x64 standard runner: 4 vCPU / 16 GiB; standalone wheels and credential-free SDK tests.

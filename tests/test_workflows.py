@@ -56,7 +56,7 @@ def test_schema_matrix_preserves_parallel_checks_and_exact_artifact_handoff() ->
 
     pipeline = yaml.safe_load((ROOT / ".github/workflows/stage-infrastructure.yml").read_text())
     jobs = pipeline["jobs"]
-    assert set(jobs) == {"verify", "versions", "charts", "recovery", "backup-image", "client"}
+    assert set(jobs) == {"verify", "versions", "charts", "recovery", "backup-image", "client", "trivy"}
     assert "needs" not in jobs["verify"]
     assert "needs" not in jobs["client"]
     assert jobs["client"]["strategy"]["fail-fast"] is False
@@ -168,3 +168,92 @@ def test_release_uses_the_foundation_delivery_contract() -> None:
         if "GKE_LAB_CONFIGURATION" in step.get("env", {}):
             assert step["env"]["GKE_LAB_CONFIGURATION"] == "${{ secrets.GKE_LAB_CONFIGURATION }}"
     assert "signing-admission" in publication["needs"]
+
+
+def test_trivy_retains_full_findings_and_enforces_an_actionable_failure_gate() -> None:
+    """
+    Preserve complete evidence while blocking fixable high and critical vulnerabilities.
+
+    Returns:
+        None: Immutable scanner setup, full reporting, a failing gate and retained evidence agree.
+    """
+    import re
+
+    action = yaml.safe_load((ROOT / ".github/actions/trivy/action.yml").read_text())
+    steps = action["runs"]["steps"]
+    install = next(step for step in steps if step.get("uses", "").startswith("aquasecurity/setup-trivy@"))
+    scans = [step for step in steps if step.get("uses", "").startswith("aquasecurity/trivy-action@")]
+    report, gate = scans
+    assert re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", install["with"]["version"])
+    assert report["with"]["skip-setup-trivy"] == gate["with"]["skip-setup-trivy"] == "true"
+    assert report["with"]["ignore-unfixed"] == "false"
+    assert report["with"]["exit-code"] == "0"
+    assert report["with"]["severity"] == "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
+    assert gate["with"]["severity"] == "HIGH,CRITICAL"
+    assert gate["with"]["ignore-unfixed"] == "true"
+    assert gate["with"]["exit-code"] == "1"
+    assert report["with"]["scanners"] == gate["with"]["scanners"] == "vuln"
+    assert report["with"]["trivy-config"] == gate["with"]["trivy-config"] == ".config/trivy.yaml"
+    for step in steps:
+        if "uses" in step:
+            assert re.fullmatch(r"[^@]+@[0-9a-f]{40}", step["uses"])
+    evidence = next(step for step in steps if step.get("uses", "").startswith("actions/upload-artifact@"))
+    assert evidence["if"] == "always()"
+    assert evidence["with"]["path"] == report["with"]["output"]
+    assert evidence["with"]["path"].startswith(".cache/")
+    assert evidence["with"]["if-no-files-found"] == "error"
+    assert evidence["with"]["retention-days"] == 7
+
+
+def test_trivy_source_and_linux_image_coverage_follow_the_actual_builds() -> None:
+    """
+    Require independent source scanning and coverage of every maintained Linux image.
+
+    Returns:
+        None: Source starts independently and the scanner uses each exact production build tag.
+    """
+    infrastructure = yaml.safe_load((ROOT / ".github/workflows/stage-infrastructure.yml").read_text())["jobs"]
+    source = infrastructure["trivy"]
+    assert "needs" not in source
+    assert "secrets" not in source and "environment" not in source
+    assert source["runs-on"] == "ubuntu-24.04"
+    scan = next(step for step in source["steps"] if step.get("uses") == "./.github/actions/trivy")
+    assert scan["with"] == {"scan-type": "fs", "report-name": "source"}
+
+    native = infrastructure["backup-image"]
+    scan = next(step for step in native["steps"] if step.get("uses") == "./.github/actions/trivy")
+    assert scan["with"]["image-ref"] == "outsystems-${{ matrix.role }}:verification"
+    assert any('--target production --tag "outsystems-$IMAGE_ROLE:verification"' in step.get("run", "") for step in native["steps"])
+    frontend = yaml.safe_load((ROOT / ".github/workflows/stage-frontend.yml").read_text())["jobs"]["nginx"]
+    scan = next(step for step in frontend["steps"] if step.get("uses") == "./.github/actions/trivy")
+    assert scan["with"]["image-ref"] == "relay-demo:nginx"
+    maintained = {
+        path.parent.name for path in (ROOT / "services").glob("*/Dockerfile") if "windowsservercore" not in path.read_text().lower()
+    }
+    assert maintained == {"nginx", *native["strategy"]["matrix"]["role"]}
+
+
+def test_release_scans_production_bytes_before_registry_authentication() -> None:
+    """
+    Keep the inspected image immutable between the vulnerability gate and publication.
+
+    Returns:
+        None: Build and scan precede authentication; publication tags the existing image.
+    """
+    import re
+
+    job = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())["jobs"]["publish"]
+    steps = job["steps"]
+    build = next(step for step in steps if "docker build" in step.get("run", ""))
+    scan = next(step for step in steps if step.get("uses") == "./.github/actions/trivy")
+    authenticate = next(step for step in steps if step.get("uses", "").startswith("google-github-actions/auth@"))
+    publish = next(step for step in steps if "docker push" in step.get("run", ""))
+    assert steps.index(build) < steps.index(scan) < steps.index(authenticate) < steps.index(publish)
+    assert "--target production" in build["run"]
+    assert scan["if"] == "runner.os == 'Linux'"
+    assert scan["with"]["image-ref"] == "outsystems-${{ matrix.role }}:release"
+    assert 'docker tag "outsystems-$($env:IMAGE_ROLE):release" $target' in publish["run"]
+    assert "docker build" not in publish["run"]
+    for coordinate in job["strategy"]["matrix"]["include"]:
+        dockerfile = (ROOT / coordinate["dockerfile"]).read_text()
+        assert re.search(r"^FROM .+ AS production$", dockerfile, re.MULTILINE)

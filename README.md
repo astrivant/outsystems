@@ -1,5 +1,7 @@
 # OutSystems
 
+<img src="https://raw.githubusercontent.com/astrivant/outsystems/e02d7591552ccd794af06949576c76b0955eaaf7/docs/assets/outsystems-icon.svg" alt="Airwave headphones, the OutSystems storefront project icon" width="180">
+
 [![Python runtime line coverage](https://astrivant.github.io/outsystems/badges/coverage.svg)](https://astrivant.github.io/outsystems/badges/coverage.json)
 
 OutSystems uses the fictional Relay Supply storefront to demonstrate read/write service placement with a small electronics
@@ -11,10 +13,17 @@ Independent node groups make each tier's capacity and bottlenecks visible.
 **Table of contents**
 
 - [Quick start](#quick-start)
+- [Challenge response](#challenge-response)
+  - [1. Introduction to the OutSystems Platform](#1-introduction-to-the-outsystems-platform)
+  - [2. Detailed recommended infrastructure](#2-detailed-recommended-infrastructure)
+  - [3. Blueprint diagram](#3-blueprint-diagram)
+  - [4. Recommended tuning](#4-recommended-tuning)
+  - [General requirements and acceptance](#general-requirements-and-acceptance)
 - [OutSystems architecture](#outsystems-architecture)
 - [Python API client](#python-api-client)
 - [Operations](#operations)
 - [Validation](#validation)
+  - [Trivy security scanning](#trivy-security-scanning)
 - [Repository layout](#repository-layout)
 - [License](#license)
 <!-- toc:end -->
@@ -33,6 +42,139 @@ npm run dev
 `npm run build` produces `dist/`. GitHub Pages and the Linux nginx image use
 `pkg/frontend/static/runtime.json` with simulated inventory. The Windows image selects live
 same-origin APIs through its own `runtime.json`. The UI displays the selected mode.
+
+## Challenge response
+
+The brief describes an electronics retailer serving **500,000 B2C visits/day** and
+**5,000 B2B visits/day**. It asks for high availability, disaster recovery,
+performance and sound operating practices, using Windows Server, IIS, SQL Server
+and OutSystems 11. This design selects **Google Cloud**. Relay Supply supplies the
+small, executable storefront used to test the application and infrastructure boundaries.
+
+| Channel | Daily visits | Average visits/second | Capacity implication |
+| --- | ---: | ---: | --- |
+| B2C shoppers | 500,000 | 5.79 | Catalog browsing, campaign peaks and inventory-consuming orders |
+| B2B retailers | 5,000 | 0.058 | Partner API calls, larger batches, durable retry identities and separate quotas |
+
+Visits and backend requests have different units. For daily visits $V$, measured
+backend calls per visit $r$, and peak-to-average factor $p$, size the offered rate as
+$\lambda_{\mathrm{peak}}=(V/86400)rp$. Measure those inputs and partner batch sizes
+before choosing machine shapes. The bundled `mixed-1000` profile is a **1,000
+logical units/s test workload**; receipt polling and retries add HTTP attempts.
+
+### 1. Introduction to the OutSystems Platform
+
+OutSystems 11 is a low-code application platform: Service Studio defines apps,
+Platform Server builds and deploys them, Service Center operates each environment,
+and LifeTime coordinates applications and releases across environments. The
+[installation guide](https://success.outsystems.com/documentation/11/setup_outsystems_infrastructure_and_platform/setting_up_outsystems/)
+places Platform Server in each application environment and LifeTime in its own
+management environment. Separate development, quality and production release paths
+preserve that ownership.
+
+For the licensed platform, use vendor-supported Windows/IIS hosts and SQL Server
+versions and editions. The [current system requirements](https://success.outsystems.com/documentation/11/setup_outsystems_infrastructure_and_platform/setting_up_outsystems/outsystems_11_system_requirements/)
+include Windows Server 2022, IIS 10 and SQL Server 2022; check the selected Platform
+Server release's database compatibility level. SQL Server Express in the hosted
+fixture serves disposable tests; a licensed deployment selects a supported edition.
+
+This repository implements handwritten IIS APIs and companion services to exercise
+the storefront, routing, SQL, scaling and recovery behavior. Licensed Platform
+Server installation, application publication and LifeTime integration form the
+separate vendor-platform rollout.
+
+### 2. Detailed recommended infrastructure
+
+For licensed O11, place Windows/IIS front ends on private GCP VMs behind HTTPS load
+balancing. Give B2C and B2B separate frontend groups and deployment zones, with at
+least two healthy serving instances per tier across availability zones. Keep
+management endpoints private. LifeTime owns its dedicated environment; each
+application environment has its deployment-controller role and recovery procedure.
+Vendor [environment and deployment-zone guidance](https://success.outsystems.com/documentation/11/setup_outsystems_infrastructure_and_platform/setting_up_outsystems/possible_setups_for_an_outsystems_infrastructure/)
+explains how modules, frontend farms and zone addresses fit together.
+
+Give partner integrations their own machine identity, request and batch quotas,
+and explicit retry contracts. The [API contract](docs/api.md) and
+[Python client](pkg/outsystems-client/README.md) exercise catalog reads, orders,
+stock corrections and durable UUID receipts; partner identity integration belongs
+to the production boundary.
+
+Use licensed Windows SQL Server VMs: one write primary and a quorum-managed
+synchronous secondary for zonal failover, plus an independently recoverable regional copy. Plan SQL edition,
+replication, failover authority and recovery drills together. Treat readable
+application replicas as a separately configured integration contract. Keep the
+platform's database routing aligned with its supported configuration.
+
+The executable GKE reference below studies the corresponding service boundaries:
+regional control plane, Windows/IIS workers, independently bounded SQL reader and
+writer pools, and optional Linux Kafka consumers and cached reads. Cloud owns the
+foundation; the Terraform roots here own the workload. Windows and database
+capacity use on-demand placement; elastic Linux companions can use the declared
+spot-capacity options while preserving their availability floor.
+
+### 3. Blueprint diagram
+
+This is the **recommended licensed O11 topology**. The following architecture
+section shows the **implemented GKE reference** and its deployment paths.
+
+```mermaid
+flowchart TB
+    shoppers[B2C shoppers] --> edge[HTTPS load balancing]
+    partners[B2B partner clients] --> edge
+    subgraph serving[Private Windows Server and IIS frontend farms]
+        retail[B2C deployment zone - frontend pair across zones]
+        trade[B2B deployment zone - frontend pair across zones]
+    end
+    edge --> retail
+    edge --> trade
+    retail --> primary[SQL Server write primary]
+    trade --> primary
+    primary <-->|Synchronous replication and managed failover| secondary[Cross-zone SQL secondary]
+    primary --> archives[Full and log archives - separate recovery storage]
+    archives --> recovery[Regional recovery environment]
+    lifetime[LifeTime - dedicated management environment] -. Release control .-> controller[Deployment Controller - per application environment]
+    controller -. Deploy .-> retail
+    controller -. Deploy .-> trade
+```
+
+The design's failure domains are the serving instance, availability zone and region.
+A frontend replacement uses health checks and drain; database promotion uses its
+replication and quorum contract; regional recovery uses verified data and application
+restoration before traffic cutover. These are distinct operating procedures.
+
+### 4. Recommended tuning
+
+| Boundary | Tuning and evidence |
+| --- | --- |
+| IIS execution | Size web-garden processes from effective CPU and memory. The inner PID adjusts admitted business-request slots; the CLR owns its thread pool. Compare `pid` and `static` under the same workload. |
+| SQL connections | Divide the pod connection budget among workers and retain headroom for backup and operations. Bound total connections at maximum replicas plus rollout surge. |
+| Horizontal scaling | Give each Deployment one outer controller, HPA or KEDA. Scale IIS reads, IIS writes and consumers from their own pressure signals; retain minimum ready capacity and stabilization windows. |
+| Database work | Inspect query plans, index use, lock waits, commit latency and storage IOPS. Preserve parameterized queries, atomic stock updates and UUID-based durable receipts. |
+| Cache and queue | Measure hit ratio, invalidation lag, queue lag and durable completion. Bound consumer concurrency by SQL capacity and apply backpressure before the writer saturates. |
+| Network and timeouts | Keep callers near their data, use pooled connections, explicit timeouts and bounded retries. Separate partner quotas and batch admission from shopper traffic. |
+| Measurement | Track completed units/s, HTTP attempts/s, p50/p95/p99, rejection, shedding, CPU, memory, disk and network. Run fixed-capacity strong/weak tests separately from elastic ramp, cycle and recovery tests. |
+
+[PID and connection controls](docs/adaptive-concurrency.md),
+[load profiles and Grafana views](docs/load-studies.md), and
+[chart reference configurations](helm/outsystems/references/README.md) provide the
+exact settings and commands. A capacity knee is where extra offered load yields
+little additional completed throughput while latency or rejected work increases.
+Use that measured point to set admission and scaling targets.
+
+### General requirements and acceptance
+
+| Requirement | How the design addresses it | Evidence and production acceptance |
+| --- | --- | --- |
+| High availability | Redundant serving tiers, regional control plane, separate service pools and readiness-driven routing. | Chart properties and placement checks cover declared bounds. SQL replication, quorum and failover require configured replicas and a witnessed drill; the executable SQL fixture owns one writer. |
+| Disaster recovery | A full baseline followed by SQL transaction-log increments, separate archive storage and explicit restore admission. | [Recovery tests and runbook](docs/database-recovery.md) verify checksums, LSN continuity and committed data. The default six-hour schedule gives backup cadence; select frequency from the required RPO and measure restore/cutover time for RTO. Choose archive placement and a recovery target that survive the intended regional failure. |
+| Performance | Separate read/write pools, bounded PID admission, optional cached reads and queued writes. | [Matched load studies](docs/load-studies.md) define throughput, latency, loss and observed resource-capacity coordinates. Tune from peak traffic and measured bottlenecks. |
+| Best practices | Private management paths, scoped SQL roles and Workload Identity, external credential references, pinned dependencies, health checks and bounded shutdown. | Source tests, real IIS/SQL acceptance, Terraform mock plans, Helm properties and Trivy gates run in CI. Production admission also checks vendor installation, live network paths, failover and workload SLOs. |
+
+Recovery point objective (RPO) describes acceptable data loss; recovery time
+objective (RTO) describes acceptable service restoration time. Record those business
+targets first. Backup age, job duration and upload delay determine recoverable lag;
+a successful six-hour schedule alone provides the cadence. A drill measures archive
+download, database restore, application validation and traffic cutover together.
 
 ## OutSystems architecture
 
@@ -94,8 +236,9 @@ identities, split read/write endpoints and the thread/async load-test adapters.
 
 The manual `release.yml` workflow accepts verified version tags and publishes
 platform-qualified Linux/nginx and Windows/IIS images to the existing private
-registry. Its protected environment receives `OUTSYSTEMS_CONFIGURATION` from Cloud's
-`projects configure-outsystems` command after the foundation has been deployed.
+registry. Its protected environment receives `GKE_LAB_CONFIGURATION` through
+Cloud's [configuration delivery procedure](docs/delivery.md#remote-rollout-preparation)
+after the foundation has been deployed.
 Release signing, remote permission tests and the paid deployment gate are part
 of the delivery acceptance described in the linked guide.
 
@@ -131,6 +274,35 @@ retry idempotency, outage recovery and cleanup. GKE acceptance separately checks
 mixed-OS networking, private image pulls, Gateway routing, storage and placement
 before changing the public application endpoint.
 
+### Trivy security scanning
+
+The independent source job scans locked dependencies. The nginx, API, backup and
+load image jobs scan their built Linux production images. Manual release jobs
+build with `--target production`, scan that local Linux image, then tag and push
+the same image after registry authentication. Windows/IIS keeps its native service
+acceptance and Windows servicing requirements.
+
+The [shared scanner action](.github/actions/trivy/action.yml) pins the scanner and
+upstream actions. It retains all severities and findings awaiting fixes for seven
+days, then fails CI for fixable HIGH or CRITICAL vulnerabilities. Scanner errors
+also fail the job. This complements the existing universal Python-lock and npm
+audits. The [scan configuration](.config/trivy.yaml) excludes generated build and
+tool directories; image scans cover their packaged runtime dependencies.
+
+On macOS with Homebrew, install and check native tools from the repository root.
+Match `trivy --version` to the scanner pin in the shared action when replaying a CI
+result, then run the source gate:
+
+```bash
+brew bundle install --file=Brewfile
+brew bundle check --file=Brewfile
+trivy --version
+mkdir -p .cache/security
+trivy fs --config .config/trivy.yaml --scanners vuln \
+  --format json --output .cache/security/source.json .
+trivy fs --config .config/trivy.yaml --scanners vuln \
+  --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 .
+```
 
 ## Repository layout
 
