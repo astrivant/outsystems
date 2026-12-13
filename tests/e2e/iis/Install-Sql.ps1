@@ -17,16 +17,23 @@ function Invoke-InstallSqlMain {
 
     $ErrorActionPreference = 'Stop'
     Import-Module (Join-Path $PSScriptRoot 'Fixture.psm1') -Force
+    Import-Module (Join-Path $PSScriptRoot 'SqlStorage.psm1') -Force
     $state = Get-FixtureState -Path $StatePath
     $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
     $pin = Get-Content -Raw -LiteralPath (Join-Path $root '.config/windows-e2e.json') | ConvertFrom-Json
     $serviceName = 'MSSQL$' + $state.instance
     if (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) { throw 'The fixture SQL instance already exists.' }
 
+    # Setup's instance templates and all database-file categories share the verified existing volume.
+    $storage = Get-FixtureSqlStorage -Instance $state.instance -Volumes @(Get-Volume)
+    if (Test-Path -LiteralPath $storage.Root) { throw 'The selected owned SQL fixture directory already exists.' }
+    $state | Add-Member -NotePropertyName sqlRoot -NotePropertyValue $storage.Root
+    $state | ConvertTo-Json | Set-Content -LiteralPath $StatePath -Encoding UTF8
+
     # The generated installer input contains local account configuration and zero passwords.
     $principal = [Security.Principal.WindowsIdentity]::GetCurrent().Name
     $configuration = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'sql/configuration.ini')
-    $configuration = $configuration.Replace('@INSTANCE@', $state.instance).Replace('@ADMIN@', $principal)
+    $configuration = $configuration.Replace('@INSTANCE@', $state.instance).Replace('@ADMIN@', $principal).Replace('@SQLROOT@', $storage.Root)
     $configurationPath = Join-Path (Split-Path -Parent $StatePath) 'sql-configuration.ini'
     try {
         Set-Content -LiteralPath $configurationPath -Value $configuration -Encoding UTF8

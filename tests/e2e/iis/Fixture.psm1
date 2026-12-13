@@ -17,6 +17,13 @@ function Get-FixtureState {
         $state.sqlPort -lt 1024 -or $state.sqlPort -gt 65535) {
         throw 'The SQL fixture journal has an invalid ownership contract.'
     }
+    if ($state.PSObject.Properties.Name -contains 'sqlRoot') {
+        $sqlRoot = [string]$state.sqlRoot
+        if ($sqlRoot -cnotmatch '^[A-Z]:\\OutSystemsE2E\\' -or
+            $sqlRoot -cne ($sqlRoot.Substring(0, 2) + '\OutSystemsE2E\' + $state.instance)) {
+            throw 'The SQL fixture storage root differs from its journal ownership contract.'
+        }
+    }
     return $state
 }
 

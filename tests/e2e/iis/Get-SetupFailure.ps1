@@ -29,9 +29,11 @@ function Invoke-GetSetupFailureMain {
                 ForEach-Object { $drive + ' ' + $_.Trim() })
         }
     }
+    $instanceRoot = 'C:\Program Files\Microsoft SQL Server'
+    if ($state.PSObject.Properties.Name -contains 'sqlRoot') { $instanceRoot = $state.sqlRoot }
     $paths = @(
         'C:\Program Files\Microsoft SQL Server\160\Setup Bootstrap\Log\Summary.txt',
-        ('C:\Program Files\Microsoft SQL Server\MSSQL16.' + $state.instance + '\MSSQL\Log\ERRORLOG')
+        ($instanceRoot + '\MSSQL16.' + $state.instance + '\MSSQL\Log\ERRORLOG')
     )
     foreach ($path in $paths) {
         if (Test-Path -LiteralPath $path) {

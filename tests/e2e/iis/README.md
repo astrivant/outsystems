@@ -34,6 +34,14 @@ docker build --isolation=process --file services/iis/Dockerfile --tag relay-demo
 
 The harness installs the pinned Chocolatey SQL Express package using
 `sql/configuration.ini`, then generates two independent application credentials.
+Before invoking the installer, the fixture selects an existing healthy fixed NTFS
+volume with at least 6 GiB free and 512-byte or 4096-byte sectors. It checks the
+larger physical atomicity/performance value reported by `fsutil`, then places
+instance templates, system databases, user data/logs and tempdb beneath one
+owner-bound root. An unavailable compatible volume stops setup before installation.
+The journal retains that root for filtered failure diagnostics. This follows
+[Microsoft's sector-size guidance](https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size).
+
 It executes the production `SqlBootstrap` PowerShell runner against the canonical
 SQL resources in `pkg/outsystems/sql/`.
 Its SQL instance name is unique per run. `sa` remains disabled; the local Windows
