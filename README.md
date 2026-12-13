@@ -244,7 +244,7 @@ of the delivery acceptance described in the linked guide.
 
 ## Validation
 
-Infrastructure tooling uses Python 3.14 or 3.15 (the study runtime is 3.15.2),
+Infrastructure tooling uses Python 3.14 or 3.15 (the study runtime is 3.15.3),
 Poetry 2.5.1, Terraform 1.16.6 and Helm 4.3.1. Install the locked development group
 with `poetry sync`, then run `poetry run pre-commit run --all-files` from this
 checkout. The chart documentation generator uses Node 24.22.3; frontend CI also
@@ -285,7 +285,8 @@ acceptance and Windows servicing requirements.
 The [shared scanner action](.github/actions/trivy/action.yml) pins the scanner and
 upstream actions. It retains all severities and findings awaiting fixes for seven
 days, then fails CI for fixable HIGH or CRITICAL vulnerabilities. Scanner errors
-also fail the job. This complements the existing universal Python-lock and npm
+also fail the job. Python production images retain application dependencies and
+exclude package installers and their bootstrap wheels. This complements the existing universal Python-lock and npm
 audits. The [scan configuration](.config/trivy.yaml) excludes generated build and
 tool directories; image scans cover their packaged runtime dependencies.
 

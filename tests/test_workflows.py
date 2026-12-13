@@ -60,7 +60,7 @@ def test_schema_matrix_preserves_parallel_checks_and_exact_artifact_handoff() ->
     assert "needs" not in jobs["verify"]
     assert "needs" not in jobs["client"]
     assert jobs["client"]["strategy"]["fail-fast"] is False
-    assert jobs["client"]["strategy"]["matrix"]["python"] == ["3.14.11", "3.15.2"]
+    assert jobs["client"]["strategy"]["matrix"]["python"] == ["3.14.11", "3.15.3"]
     assert jobs["verify"]["strategy"]["matrix"]["stage"] == ["source", "terraform", "docs", "security"]
     assert jobs["charts"]["needs"] == "versions"
     assert jobs["charts"]["strategy"]["fail-fast"] is False

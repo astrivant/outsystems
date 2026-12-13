@@ -1,4 +1,4 @@
-FROM python:3.15.2-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS build
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS build
 RUN python -m venv /opt/poetry \
     && /opt/poetry/bin/pip install --no-cache-dir poetry==2.5.1 \
     && python -m venv /opt/runtime
@@ -10,14 +10,19 @@ RUN --mount=type=cache,target=/root/.cache/pypoetry /opt/poetry/bin/poetry insta
 COPY pkg/outsystems/ ./pkg/outsystems/
 RUN /opt/poetry/bin/poetry build --format wheel \
     && /opt/runtime/bin/pip install --no-deps dist/*.whl \
-    && /opt/runtime/bin/pip check
+    && /opt/runtime/bin/pip check \
+    && /opt/runtime/bin/python -m pip uninstall --yes pip
 
-FROM python:3.15.2-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS production
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS production
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends tini=0.19.0-3+b8 libltdl7=2.5.4-4 libgssapi-krb5-2=1.21.3-5+deb13u2 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 recovery \
     && useradd --uid 10001 --gid recovery --create-home --shell /usr/sbin/nologin recovery
+# Runtime images retain application dependencies; installers stay in the build stage.
+RUN python -m pip uninstall --yes pip \
+    && rm -rf /usr/local/lib/python3.15/ensurepip
+
 COPY --from=build /opt/runtime /opt/runtime
 ENV PATH="/opt/runtime/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp
 RUN python -c "import mssql_python; from google.cloud import storage"
