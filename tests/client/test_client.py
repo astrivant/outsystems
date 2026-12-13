@@ -7,7 +7,7 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -477,3 +477,20 @@ def test_failed_receipt_poll_retains_work_in_both_clients() -> None:
             assert unavailable.value.work == work and unavailable.value.status_code == 503
 
     asyncio.run(scenario())
+
+
+def test_receipt_uuid_identity_accepts_sql_uppercase_and_rejects_other_work() -> None:
+    """
+    Preserve UUID identity across SQL's uppercase uniqueidentifier projection.
+
+    Returns:
+        None: Equivalent casing succeeds; malformed and different identities fail.
+    """
+    work = WorkRequest("field", request_id=UUID("abcdefab-cdef-4abc-9def-abcdefabcdef"))
+    original = response(work)
+    original["requestId"] = str(work.request_id).upper()
+    assert parse_outcome(original, 200, work).work == work
+    for identity in ("invalid", None, 42, "00000000-0000-4000-8000-000000000001"):
+        invalid = {**original, "requestId": identity}
+        with pytest.raises(ProtocolError):
+            parse_outcome(invalid, 200, work)

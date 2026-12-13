@@ -9,7 +9,7 @@ uses the same role and encrypted SqlClient settings as the deployed IIS handler.
 [CmdletBinding()]
 param()
 
-function Invoke-ContainerSqlProbeMain {
+function Test-ContainerSqlBoundary {
     <#
     .SYNOPSIS
     Require a bounded TCP connection and an authenticated SQL query from this container.
@@ -55,15 +55,7 @@ function Invoke-ContainerSqlProbeMain {
     }
     finally { $tcp.Close() }
 
-    $builder = [System.Data.SqlClient.SqlConnectionStringBuilder]::new()
-    $builder.DataSource = $source.SQL_SERVER
-    $builder.InitialCatalog = 'outsystems'
-    $builder.UserID = 'relay_' + $source.OUTSYSTEMS_ROLE
-    $builder.Password = $source.SQL_PASSWORD
-    $builder.Encrypt = $true
-    $builder.TrustServerCertificate = $true
-    $builder.ConnectTimeout = 5
-    $builder.Pooling = $false
+    $builder = ConvertTo-SqlProbeConfiguration -Source $source
     $connection = [System.Data.SqlClient.SqlConnection]::new($builder.ConnectionString)
     try {
         $connection.Open()
@@ -87,4 +79,26 @@ function Invoke-ContainerSqlProbeMain {
     }
 }
 
-Invoke-ContainerSqlProbeMain
+function Invoke-ContainerSqlProbeMain {
+    <#
+    .SYNOPSIS
+    Return an explicit process status for a failed dependency boundary.
+    .OUTPUTS
+    System.Int32. Zero after authenticated SQL acceptance; one after a bounded failure.
+    #>
+    [CmdletBinding()]
+    param()
+
+    $ErrorActionPreference = 'Stop'
+    try {
+        Import-Module (Join-Path $PSScriptRoot 'SqlProbe.psm1') -Force
+        Test-ContainerSqlBoundary
+        return 0
+    }
+    catch {
+        [Console]::Error.WriteLine('[ERROR] Container SQL acceptance failed: type=' + $_.Exception.GetBaseException().GetType().Name)
+        return 1
+    }
+}
+
+exit (Invoke-ContainerSqlProbeMain)

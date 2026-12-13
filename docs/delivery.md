@@ -56,8 +56,9 @@ its own persistent storage and lag/readiness verification. Merely adding a reade
 node supplies compute capacity; it leaves SQL replication as a separate operation.
 Windows SQL remains an explicitly licensed alternative profile.
 
-Native Windows CI runs compilation and two IIS smoke profiles. The twenty browser/IIS/SQL acceptance cases
-are held at the container-to-host TCP probe in the [owned SQL Express fixture](../tests/e2e/iis/README.md). Mixed-OS SQL
+Native Windows CI owns compilation, two IIS smoke profiles, direct SDK receipt
+acceptance and twenty serialized browser/IIS/SQL cases through the
+[owned SQL Express fixture](../tests/e2e/iis/README.md). Mixed-OS SQL
 networking and the deployed Gateway require the cluster test environment. Registry federation and repository permissions require
 the deployed Cloud foundation. Local source and mock tests establish their checked
 contracts, while these live acceptance steps establish runtime behavior.

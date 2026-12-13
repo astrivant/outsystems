@@ -406,9 +406,18 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                 row["accepted"],
                 CultureInfo.InvariantCulture
             );
+            // Normalize SQL's uniqueidentifier text before serializing the durable work identity.
             var result = new System.Collections.Generic.Dictionary<string, object>
             {
-                { "requestId", row["request_id"] },
+                {
+                    "requestId",
+                    Guid.Parse(
+                        Convert.ToString(
+                            row["request_id"],
+                            CultureInfo.InvariantCulture
+                        )
+                    ).ToString("D")
+                },
                 { "itemId", row["item_id"] },
                 { "state", accepted ? "complete" : "rejected" },
                 { "stock", row["stock"] }

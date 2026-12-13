@@ -196,7 +196,9 @@ def parse_outcome(value: object, status: int, work: WorkRequest) -> Outcome:
         # Older IIS deployments return only stock after their idempotent SQL transaction.
         legacy = status == 200 and set(value) == {"stock"}
         if not legacy:
-            if value.get("requestId") != str(work.request_id):
+            # UUID identity survives equivalent case and textual formatting across SQL and JSON transports.
+            observed_identity = value.get("requestId")
+            if not isinstance(observed_identity, str) or UUID(observed_identity) != work.request_id:
                 raise ProtocolError("The work receipt is invalid", status, work)
             # Pending receipt lookups carry the identity until the writer commits its payload.
             pending = status == 202 and value.get("state") == "queued"

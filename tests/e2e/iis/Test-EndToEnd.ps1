@@ -124,6 +124,8 @@ function Invoke-TestEndToEndMain {
             $url = 'http://' + $ip.Trim()
             [Environment]::SetEnvironmentVariable(('IIS_E2E_' + $role.ToUpperInvariant() + '_URL'), $url)
             # Prove TCP and authenticated SQL from the same container before attributing failure to IIS.
+            docker cp (Join-Path $PSScriptRoot 'SqlProbe.psm1') ($name + ':C:\SqlProbe.psm1')
+            if ($LASTEXITCODE -ne 0) { throw 'The owned SQL probe module could not be delivered.' }
             docker cp (Join-Path $PSScriptRoot 'Probe-Sql.ps1') ($name + ':C:\Probe-Sql.ps1')
             if ($LASTEXITCODE -ne 0) { throw 'The owned SQL probe could not be delivered.' }
             docker exec $name powershell -NoLogo -NoProfile -NonInteractive -File C:\Probe-Sql.ps1
