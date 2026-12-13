@@ -1,18 +1,5 @@
-{{- if or (not .Values.restore.replaceExisting) (not .Values.restore.writesQuiesced) (ne .Values.restore.confirmDatabase .Values.database.name) }}
-{{- fail "Restore requires exact database confirmation, replaceExisting=true and writesQuiesced=true" }}
-{{- end }}
-{{- $_ := required "restore.manifest requires an immutable selected checkpoint" .Values.restore.manifest }}
-{{- $_ := required "image requires an immutable worker image" .Values.image }}
-{{- $_ := required "storage.bucket requires the private archive bucket" .Values.storage.bucket }}
-{{- $_ := required "serviceAccount.gcpEmail requires the Terraform restore identity" .Values.serviceAccount.gcpEmail }}
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  namespace: {{ .Release.Namespace }}
-  name: {{ .Values.serviceAccount.name }}
-  annotations:
-    iam.gke.io/gcp-service-account: {{ .Values.serviceAccount.gcpEmail | quote }}
----
+{{- include "outsystems.restore.validate" . }}
+
 apiVersion: batch/v1
 kind: Job
 metadata:

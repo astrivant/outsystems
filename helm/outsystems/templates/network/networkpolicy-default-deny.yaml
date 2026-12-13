@@ -1,0 +1,16 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.network.enabled }}
+{{- range $namespace := list .Values.namespaces.iis .Values.namespaces.sql .Values.network.generatorNamespace }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: {{ $namespace }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+{{- end }}
+{{- end }}

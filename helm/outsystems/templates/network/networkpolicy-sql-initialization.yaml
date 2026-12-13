@@ -1,0 +1,22 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.network.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sql-initialization
+  namespace: {{ .Values.namespaces.sql }}
+spec:
+  podSelector:
+    matchLabels:
+      job-name: sql-initialize
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sql-writer
+      ports:
+        - protocol: TCP
+          port: 1433
+{{- end }}

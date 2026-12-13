@@ -3,6 +3,7 @@
 <!-- toc:start -->
 **Table of contents**
 
+- [Template layout](#template-layout)
 - [Configure](#configure)
 - [Credentials and public routing](#credentials-and-public-routing)
 - [Traffic isolation](#traffic-isolation)
@@ -24,6 +25,14 @@ The chart separates Windows IIS read/write Deployments and HPAs from one persist
 Linux SQL writer. Parent values enable pinned upstream KEDA, ESO, Sealed Secrets
 and monitoring dependencies independently. Install controllers and their CRDs
 before enabling namespaced runtime resources.
+
+## Template layout
+
+Resource templates are grouped by component: `iis/`, `sql/`, `gateway/`,
+`secrets/`, `network/` and `backups/`. Each file renders one Kubernetes resource
+kind. IIS Deployment, Service and HorizontalPodAutoscaler templates retain their
+read/write iteration. Network policies have separate files for each traffic
+boundary. Shared helpers validate chart inputs before resource bodies run.
 
 ## Configure
 

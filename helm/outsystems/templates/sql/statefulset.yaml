@@ -1,3 +1,4 @@
+{{- include "outsystems.validate" . }}
 {{- if .Values.sql.enabled }}
 apiVersion: apps/v1
 kind: StatefulSet
@@ -79,18 +80,4 @@ spec:
         resources:
           requests:
             storage: {{ .Values.sql.storage }}
----
-apiVersion: v1
-kind: Service
-metadata:
-  namespace: {{ .Values.namespaces.sql }}
-  name: sql-writer
-spec:
-  clusterIP: None
-  selector:
-    app.kubernetes.io/name: sql-writer
-  ports:
-    - name: sql
-      port: 1433
-      targetPort: sql
 {{- end }}

@@ -1,0 +1,22 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.gateway.enabled }}
+{{- range $role := list "read" "write" }}
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: iis-{{ $role }}
+  namespace: {{ $.Values.namespaces.iis }}
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck:
+        port: {{ $.Values.iis.port }}
+        requestPath: /healthz
+  targetRef:
+    group: ""
+    kind: Service
+    name: iis-{{ $role }}
+{{- end }}
+{{- end }}

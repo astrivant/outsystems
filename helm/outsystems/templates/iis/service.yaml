@@ -1,0 +1,19 @@
+{{- include "outsystems.validate" . }}
+{{- if .Values.workloads.enabled }}
+{{- range $role := list "read" "write" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: {{ $.Values.namespaces.iis }}
+  name: iis-{{ $role }}
+spec:
+  selector:
+    app.kubernetes.io/name: iis
+    app.kubernetes.io/component: {{ $role }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+{{- end }}
+{{- end }}

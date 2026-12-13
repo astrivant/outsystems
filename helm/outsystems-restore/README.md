@@ -18,6 +18,10 @@ The Job verifies the complete archive chain and every native backup checksum bef
 See [database recovery](../../docs/database-recovery.md#manual-restore) for the
 installation command, protected values, writer quiescence and retry procedure.
 
+The `templates/restore/` directory keeps its Job and ServiceAccount in separate
+files. Its helper requires explicit target and replacement admission before
+rendering either resource.
+
 ## Parameters
 
 ### Restore admission

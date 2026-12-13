@@ -1,3 +1,4 @@
+{{- include "outsystems.validate" . }}
 {{- if and .Values.sql.enabled .Values.sql.bootstrap }}
 apiVersion: batch/v1
 kind: Job
