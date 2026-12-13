@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "test": "node --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.mjs",
-    "test:nginx": "bash tests/services/nginx/test-service.sh"
+    "test:nginx": "bash tests/services/nginx/test-service.sh",
+    "lint": "eslint --config .config/eslint.config.mjs tests/e2e/iis tests/unit/iis-configuration.test.mjs",
+    "test:iis": "playwright test --config tests/e2e/iis/playwright.config.mjs",
+    "test:iis:gateway": "vite --config tests/e2e/iis/gateway.config.mjs"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -18,9 +21,11 @@
   "devDependencies": {
     "@bitnami/readme-generator-for-helm": "github:astrivant/readme-generator-for-helm#5e1b7225bc9fc6aa65b8b5297343cceb40800c43",
     "@playwright/test": "1.66.0",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "eslint": "10.17.0",
+    "@eslint/js": "10.0.1"
   },
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.13"
   }
 }

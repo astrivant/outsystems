@@ -94,9 +94,12 @@ helm lint helm/outsystems
 ```
 
 Local browser tests cover desktop/mobile Chromium and Firefox. Native Windows CI
-compiles and probes the IIS handlers inside the container. GKE acceptance covers
-actual SQL role permissions, private image pulls, Gateway routing and Windows
-placement before changing the public application endpoint.
+compiles and probes the IIS handlers, then runs twenty browser-to-IIS-to-SQL tests
+against a disposable SQL Server Express instance. The
+[Windows acceptance guide](tests/e2e/iis/README.md) covers setup, scoped SQL grants,
+retry idempotency, outage recovery and cleanup. GKE acceptance separately checks
+mixed-OS networking, private image pulls, Gateway routing, storage and placement
+before changing the public application endpoint.
 
 
 ## Repository layout

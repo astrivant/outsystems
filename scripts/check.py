@@ -48,6 +48,7 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
         )
         run_tool([str(Path(sys.executable).with_name("shellcheck")), "tests/services/nginx/test-service.sh"], 60)
         run_tool([str(Path(sys.executable).with_name("shfmt")), "-d", "-i", "4", "tests/services/nginx/test-service.sh"], 60)
+        run_tool(["npm", "run", "lint"], 60)
         run_tool(["npm", "test"], 60)
     elif stage == "helm":
         # Bootstrap only chart-declared upstream indexes in a repository-owned cache.

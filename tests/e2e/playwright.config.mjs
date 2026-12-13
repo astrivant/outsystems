@@ -5,6 +5,7 @@ import { env, repositoryRoot } from "../configuration.mjs";
 export default defineConfig({
   testDir: ".",
   testMatch: "**/*.spec.mjs",
+  testIgnore: "**/iis/**",
   outputDir: join(repositoryRoot, ".cache/playwright/test-results"),
   retries: env.CI ? 1 : 0,
   use: {

@@ -28,7 +28,7 @@ trust setting.
 
 `/healthz`, `/readyz` and `/metrics` expose process, SQL-path and local request
 status. The public Gateway exposes the storefront and business API paths.
-The Windows image build probes the actual IIS handlers. Cross-OS SQL integration
+The Windows job also runs the [real SQL browser suite](../../tests/e2e/iis/README.md). Cross-OS SQL integration
 and shutdown under active SQL work are cluster acceptance checks.
 
 ## Build and verify on Windows

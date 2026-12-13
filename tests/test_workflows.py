@@ -69,3 +69,28 @@ def test_schema_matrix_preserves_parallel_checks_and_exact_artifact_handoff() ->
     assert producer["with"]["if-no-files-found"] == "error"
     assert consumer["with"]["path"] == ".cache/schemas"
     assert all("secrets" not in job and "environment" not in job for job in jobs.values())
+
+
+def test_windows_e2e_uses_real_sql_and_preserves_cleanup_boundary() -> None:
+    """
+    Keep browser acceptance on native Windows with an owned real SQL fixture.
+
+    Returns:
+        None: Every fixture execution has unconditional cleanup and bounded failure evidence.
+    """
+    pipeline = yaml.safe_load((ROOT / ".github/workflows/stage-frontend.yml").read_text())
+    iis = pipeline["jobs"]["iis"]
+    assert iis["runs-on"] == "windows-2022"
+    assert iis["timeout-minutes"] == 35
+    steps = iis["steps"]
+    exercise = next(step for step in steps if "Test-EndToEnd.ps1" in step.get("run", ""))
+    cleanup = next(step for step in steps if "Stop-Fixture.ps1" in step.get("run", ""))
+    assert exercise["shell"] == cleanup["shell"] == "powershell"
+    assert exercise["timeout-minutes"] == 20
+    assert cleanup["if"] == "always()"
+    assert steps.index(cleanup) > steps.index(exercise)
+    evidence = next(step for step in steps if step.get("with", {}).get("name") == "windows-iis-sql-failure")
+    assert evidence["if"] == "failure()"
+    assert evidence["with"]["path"] == ".cache/iis-e2e/evidence/"
+    assert evidence["with"]["retention-days"] == 1
+    assert "secrets" not in iis and "environment" not in iis

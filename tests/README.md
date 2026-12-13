@@ -16,6 +16,7 @@ fixtures live together here.
 | Directory or entrypoint | Evidence | Supported execution |
 | --- | --- | --- |
 | `unit/` | Frontend model and API contracts | `npm test` |
+| `e2e/iis/` | Real SQL, separate IIS roles, persisted orders and dependency recovery | [Windows acceptance harness](e2e/iis/README.md) |
 | `e2e/` | Desktop/mobile Chromium and Firefox behavior | `npm run build`, then `npm run test:e2e` |
 | `services/nginx/` | Actual Linux image HTTP smoke test | Build the image, then `npm run test:nginx` |
 | `services/iis/` | Actual Windows image and IIS handler smoke test | Native Windows CI or `Test-Service.ps1` on Windows |
@@ -75,5 +76,6 @@ Platform fixtures live in `terraform/fixtures/`, beside the cases using them.
 See the [service guides](../services/README.md) for complete build commands and
 platform prerequisites. Linux smoke tests support `--debug`; Windows probes use
 PowerShell's `-Verbose` switch. Each smoke test owns and removes its disposable
-container. Database integration and mixed-OS networking receive their separate
-GKE acceptance checks during the approved rollout.
+container. The [Windows SQL acceptance suite](e2e/iis/README.md) adds actual SQL
+transactions and four browser/viewport projects in native CI. Mixed-OS networking
+and the deployed Gateway receive separate GKE acceptance during the approved rollout.

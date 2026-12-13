@@ -8,6 +8,12 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: powershell
+        name: Windows IIS e2e PowerShell contracts
+        entry: pwsh -NoLogo -NoProfile -File scripts/ci/Test-PowerShell.ps1
+        language: system
+        files: '^(tests/e2e/iis/.*\.ps(m)?1|scripts/ci/Test-PowerShell\.ps1|\.config/windows-e2e\.json)$'
+        pass_filenames: false
       - id: terraform
         name: Terraform validation and mocked pool plans
         entry: poetry run python -m scripts.check terraform

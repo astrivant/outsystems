@@ -9,8 +9,8 @@ Address selected by the in-container HTTP probe; defaults to loopback.
 IIS listener port passed to the service and its in-container probe.
 .DESCRIPTION
 Requires a running Windows Docker daemon with LTSC 2022 process-isolation support.
-Verbose output is available through the native -Verbose switch. SQL-path acceptance
-runs separately against the deployed lab and its scoped runtime credentials.
+Verbose output is available through the native -Verbose switch. Test-EndToEnd.ps1
+adds real SQL acceptance; the deployed lab separately verifies mixed-OS networking.
 #>
 [CmdletBinding()]
 param(
