@@ -106,7 +106,7 @@ before changing the public application endpoint.
 
 | Path | Ownership |
 | --- | --- |
-| `pkg/frontend/`, `public/` | Frontend behavior and static inputs |
+| `pkg/frontend/`, `public/` | Frontend HTML, Vite configuration, behavior and static inputs |
 | `services/iis/`, `services/nginx/` | Service Dockerfiles, startup code and operating guides |
 | `tests/` | Unit, browser, native container, chart, compiler and Terraform suites |
 | `scripts/` | Maintained validation, compilation and documentation tools |

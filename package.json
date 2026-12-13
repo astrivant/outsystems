@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
+    "dev": "vite --config pkg/frontend/vite.config.mjs",
+    "build": "vite build --config pkg/frontend/vite.config.mjs",
+    "preview": "vite preview --config pkg/frontend/vite.config.mjs",
     "test": "node --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.mjs",
     "test:nginx": "bash tests/services/nginx/test-service.sh",
-    "lint": "eslint --config .config/eslint.config.mjs tests/e2e/iis tests/unit/iis-configuration.test.mjs",
+    "lint": "eslint --config .config/eslint.config.mjs tests/e2e/iis tests/unit/iis-configuration.test.mjs pkg/frontend/vite.config.mjs",
     "test:iis": "playwright test --config tests/e2e/iis/playwright.config.mjs",
     "test:iis:gateway": "vite --config tests/e2e/iis/gateway.config.mjs"
   },
