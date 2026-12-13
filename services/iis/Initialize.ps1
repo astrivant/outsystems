@@ -1,50 +1,37 @@
-# Initialize only the synthetic database and role-specific logins; credentials remain in process memory.
-# ret::exit_code, inputs: SQL_SERVER, SQL_ADMIN_PASSWORD, SQL_READ_PASSWORD, SQL_WRITE_PASSWORD environment strings.
-[CmdletBinding()]
-param()
+using module ./powershell/SqlConfiguration.psm1
+using module ./powershell/SqlBootstrap.psm1
 
-$ErrorActionPreference = 'Stop'
-Write-Debug 'Starting the bounded IIS lab operation'
-Add-Type -AssemblyName System.Data
-$settings = @{}
-foreach ($name in @('SQL_SERVER', 'SQL_ADMIN_PASSWORD', 'SQL_READ_PASSWORD', 'SQL_WRITE_PASSWORD')) {
-    $settings[$name] = [Environment]::GetEnvironmentVariable($name)
-    if ([string]::IsNullOrWhiteSpace($settings[$name])) { throw 'The SQL bootstrap environment is incomplete.' }
+<#
+.SYNOPSIS
+Initialize the synthetic SQL database using typed configuration and an owned bootstrap runner.
+.PARAMETER QueryDirectory
+Canonical SQL resources copied into the image; override for an isolated bootstrap fixture.
+.DESCRIPTION
+Requires SQL_SERVER, SQL_ADMIN_PASSWORD, SQL_READ_PASSWORD and SQL_WRITE_PASSWORD.
+SQL_BOOTSTRAP_AUTHENTICATION selects Password (default) or Integrated for native fixtures.
+Reads inputs once, binds role credentials as SQL parameters and releases the owned
+configuration after commands and connections close. INFO goes to stderr; -Verbose
+and -Debug enable the standard PowerShell diagnostic controls.
+#>
+[CmdletBinding()]
+param([string]$QueryDirectory = 'C:\inetpub\wwwroot\Queries')
+
+function Invoke-SqlBootstrapMain {
+    <#
+    .SYNOPSIS
+    Own bootstrap configuration and its cleanup around one runner execution.
+    .PARAMETER QueryDirectory
+    String path containing the fixed bootstrap and schema queries.
+    .OUTPUTS
+    None. SQL failures preserve a terminating error after resource cleanup.
+    #>
+    [CmdletBinding()]
+    param([string]$QueryDirectory)
+
+    $ErrorActionPreference = 'Stop'
+    $configuration = [SqlBootstrapConfiguration]::FromEnvironment()
+    try { [SqlBootstrap]::new($configuration, $QueryDirectory).Run() }
+    finally { $configuration.Dispose() }
 }
-foreach ($name in @('SQL_READ_PASSWORD', 'SQL_WRITE_PASSWORD')) {
-    if ($settings[$name].Length -lt 32 -or $settings[$name].Length -gt 128) { throw 'Lab role passwords require 32-128 characters.' }
-}
-Write-Information '[INFO] Starting synthetic SQL bootstrap' -InformationAction Continue
-$builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
-$builder.DataSource = $settings['SQL_SERVER']
-$builder.InitialCatalog = 'master'
-$builder.UserID = 'sa'
-$builder.Password = $settings['SQL_ADMIN_PASSWORD']
-$builder.Encrypt = $true
-$builder.TrustServerCertificate = $true
-$builder.ConnectTimeout = 5
-$connection = New-Object System.Data.SqlClient.SqlConnection($builder.ConnectionString)
-try {
-    $connection.Open()
-    $command = $connection.CreateCommand()
-    $command.CommandTimeout = 120
-    $command.CommandText = Get-Content -Raw -LiteralPath 'C:\inetpub\wwwroot\Queries\bootstrap.sql'
-    $command.Parameters.Add('@read_password', [System.Data.SqlDbType]::NVarChar, 128).Value = $settings['SQL_READ_PASSWORD']
-    $command.Parameters.Add('@write_password', [System.Data.SqlDbType]::NVarChar, 128).Value = $settings['SQL_WRITE_PASSWORD']
-    [void]$command.ExecuteNonQuery()
-    $connection.ChangeDatabase('RelayLab')
-    $command.Parameters.Clear()
-    $command.CommandText = Get-Content -Raw -LiteralPath 'C:\inetpub\wwwroot\Queries\schema.sql'
-    [void]$command.ExecuteNonQuery()
-    Write-Information '[INFO] Synthetic SQL bootstrap completed' -InformationAction Continue
-}
-catch [System.Data.SqlClient.SqlException] {
-    Write-Error ('SQL bootstrap failed with SQL error number ' + $_.Exception.Number)
-    exit 1
-}
-finally {
-    if ($null -ne $command) { $command.Dispose() }
-    $connection.Dispose()
-    $settings.Clear()
-    [System.Data.SqlClient.SqlConnection]::ClearAllPools()
-}
+
+Invoke-SqlBootstrapMain -QueryDirectory $QueryDirectory

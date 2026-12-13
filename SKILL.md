@@ -1,14 +1,14 @@
-# OutSystems lab implementation
+# OutSystems implementation
 
 <!-- toc:start -->
 **Table of contents**
 
-- [OutSystems lab implementation](#outsystems-lab-implementation)
+- [OutSystems implementation](#outsystems-implementation)
 <!-- toc:end -->
 
-Relay Supply contains a browser-local storefront and an independently enabled Windows/IIS and SQL Server lab. Keep the static preview usable with its existing three cards and mock order.
+Relay Supply contains a browser-local storefront and independently enabled Windows/IIS and SQL Server services. Keep the static preview usable with its existing three cards and mock order.
 
-Start with `docs/delivery.md` and `terraform/README.md`. The workload roots use `terraform/projects/lab/{cluster,platform}`. The external foundation supplies project, network, state and short-lived identity bindings. Each root uses its own GCS state prefix.
+Start with `docs/delivery.md` and `terraform/README.md`. The workload roots use `terraform/projects/outsystems/{cluster,platform}`. The external foundation supplies project, network, state and short-lived identity bindings. Each root uses its own GCS state prefix.
 
 Service images belong under `services/<name>/Dockerfile` with repository-root build contexts. All test cases and synthetic fixtures live under `tests/`, including the Playwright configuration and the backend-free Terraform test root. Use `services/README.md` and `tests/README.md` for native execution commands.
 

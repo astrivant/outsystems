@@ -42,9 +42,29 @@ spec:
               value: {{ $.Values.iis.bindAddress | quote }}
             - name: IIS_PORT
               value: {{ $.Values.iis.port | quote }}
-            - name: LAB_ROLE
+            - name: OUTSYSTEMS_ROLE
               value: {{ $role | quote }}
-            - name: SQL_MAX_POOL_SIZE
+            - name: IIS_WORKER_PROCESSES
+              value: {{ $.Values.iis.runtime.workerProcesses | quote }}
+            - name: IIS_MAX_WORKER_PROCESSES
+              value: {{ $.Values.iis.runtime.maxWorkerProcesses | quote }}
+            - name: IIS_MIN_WORKER_MEMORY_MIB
+              value: {{ $.Values.iis.runtime.minimumWorkerMemoryMiB | quote }}
+            - name: IIS_MEMORY_RESERVE_PERCENT
+              value: {{ $.Values.iis.runtime.memoryReservePercent | quote }}
+            - name: IIS_CPU_LIMIT_MILLICORES
+              valueFrom:
+                resourceFieldRef:
+                  containerName: iis
+                  resource: limits.cpu
+                  divisor: 1m
+            - name: IIS_MEMORY_LIMIT_BYTES
+              valueFrom:
+                resourceFieldRef:
+                  containerName: iis
+                  resource: limits.memory
+                  divisor: '1'
+            - name: SQL_POD_CONNECTION_LIMIT
               value: {{ $.Values.iis.connectionPool | quote }}
             - name: SQL_SERVER
               value: {{ ternary $.Values.iis.readServer (printf "sql-writer.%s.svc.cluster.local" $.Values.namespaces.sql) (and (eq $role "read") (ne $.Values.iis.readServer "")) | quote }}

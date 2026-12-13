@@ -34,7 +34,7 @@ jobs:
           path: |
             .venv
             .cache/terraform/providers
-          key: lab-tools-${{ runner.os }}-${{ runner.arch }}-3.15.2-${{ hashFiles('poetry.lock', 'pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
+          key: outsystems-tools-${{ runner.os }}-${{ runner.arch }}-3.15.2-${{ hashFiles('poetry.lock', 'pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
       - name: Install the locked tooling environment
         run: |
           set -euo pipefail
@@ -72,7 +72,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .venv
-          key: lab-tools-${{ runner.os }}-${{ runner.arch }}-3.15.2-${{ hashFiles('poetry.lock', 'pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
+          key: outsystems-tools-${{ runner.os }}-${{ runner.arch }}-3.15.2-${{ hashFiles('poetry.lock', 'pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
       - name: Install the locked discovery environment
         run: |
           set -euo pipefail
@@ -122,7 +122,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .venv
-          key: lab-tools-${{ runner.os }}-${{ runner.arch }}-3.15.2-${{ hashFiles('poetry.lock', 'pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
+          key: outsystems-tools-${{ runner.os }}-${{ runner.arch }}-3.15.2-${{ hashFiles('poetry.lock', 'pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
       - name: Install the locked chart environment
         run: |
           set -euo pipefail
@@ -151,7 +151,7 @@ jobs:
             .cache/go
             .cache/crd-licenses
             .cache/schemas/upstream
-          key: lab-schemas-${{ runner.os }}-${{ runner.arch }}-${{ matrix.kubernetes }}-${{ needs.versions.outputs.schema-revision }}-${{ hashFiles('.config/native-tools.json', '.config/crd-sources.lock.json', 'scripts/schemas/**', 'poetry.lock') }}
+          key: outsystems-schemas-${{ runner.os }}-${{ runner.arch }}-${{ matrix.kubernetes }}-${{ needs.versions.outputs.schema-revision }}-${{ hashFiles('.config/native-tools.json', '.config/crd-sources.lock.json', 'scripts/schemas/**', 'poetry.lock') }}
       - name: Verify chart properties and all served CRD schemas
         # Both validators consume the same exact patch and frozen upstream schema commit.
         # GKE regional admission and mixed-OS runtime acceptance remain rollout checks.

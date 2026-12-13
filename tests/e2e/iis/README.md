@@ -33,7 +33,8 @@ docker build --isolation=process --file services/iis/Dockerfile --tag relay-demo
 
 The harness installs the pinned Chocolatey SQL Express package using
 `sql/configuration.ini`, then generates two independent application credentials.
-It reuses the production SQL bootstrap and schema from `services/iis/Queries/`.
+It executes the production `SqlBootstrap` PowerShell runner against the canonical
+SQL resources in `pkg/outsystems/sql/`.
 Its SQL instance name is unique per run. `sa` remains disabled; the local Windows
 account administers only this fixture. SQL uses a 512 MiB buffer-pool ceiling and a maximum query parallelism
 of two. Each IIS role uses a two-connection pool.
@@ -90,7 +91,7 @@ step after failures and cancellation. To retry that cleanup manually from the ro
 ./tests/e2e/iis/Stop-Fixture.ps1
 ```
 
-Failure traces, screenshots, JUnit and bounded container logs go to the ignored
+Failure traces, screenshots, JUnit, filtered SQL setup diagnostics and bounded container logs go to the ignored
 `.cache/iis-e2e/evidence/` directory. CI retains them for one day. They contain only
 synthetic fixture traffic. The paused SQL test restarts its owned service in its own
 `finally` block; fixture cleanup remains responsible for interruption recovery.

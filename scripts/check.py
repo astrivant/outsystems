@@ -38,13 +38,24 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
     """
     LOGGER.info("Validation started: stage=%s", stage)
     if stage == "source":
-        run_tool([sys.executable, "-m", "ruff", "check", "scripts", "tests"], 60)
-        run_tool([sys.executable, "-m", "ruff", "format", "--check", "scripts", "tests"], 60)
-        run_tool([sys.executable, "-m", "mypy", "scripts", "tests"], 60)
-        run_tool([sys.executable, "-m", "pydocstyle", "scripts", "tests"], 60)
-        run_tool([str(Path(sys.executable).with_name("pydoclint")), "scripts", "tests"], 60)
+        run_tool([sys.executable, "-m", "ruff", "check", "scripts", "tests", "pkg/outsystems"], 60)
+        run_tool([sys.executable, "-m", "ruff", "format", "--check", "scripts", "tests", "pkg/outsystems"], 60)
+        run_tool([sys.executable, "-m", "mypy", "scripts", "tests", "pkg/outsystems"], 60)
+        run_tool([sys.executable, "-m", "pydocstyle", "scripts", "tests", "pkg/outsystems"], 60)
+        run_tool([str(Path(sys.executable).with_name("pydoclint")), "scripts", "tests", "pkg/outsystems"], 60)
         run_tool(
-            [sys.executable, "-m", "pytest", "tests/test_processes.py", "tests/test_workflows.py", "tests/crds", "tests/schemas", "-q"], 60
+            [
+                sys.executable,
+                "-m",
+                "pytest",
+                "tests/test_processes.py",
+                "tests/test_workflows.py",
+                "tests/crds",
+                "tests/schemas",
+                "tests/runtime",
+                "-q",
+            ],
+            60,
         )
         run_tool([str(Path(sys.executable).with_name("shellcheck")), "tests/services/nginx/test-service.sh"], 60)
         run_tool([str(Path(sys.executable).with_name("shfmt")), "-d", "-i", "4", "tests/services/nginx/test-service.sh"], 60)
@@ -98,10 +109,10 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
         run_tool([sys.executable, "scripts/refresh-roots.py", "--check"], 30)
         run_tool(["terraform", "fmt", "-check", "-recursive", "terraform", "tests/terraform"], 60)
         for directory in [
-            "terraform/modules/lab-cluster",
-            "terraform/modules/lab-platform",
-            "terraform/projects/lab/cluster",
-            "terraform/projects/lab/platform",
+            "terraform/modules/cluster",
+            "terraform/modules/platform",
+            "terraform/projects/outsystems/cluster",
+            "terraform/projects/outsystems/platform",
             "tests/terraform",
         ]:
             run_tool(["terraform", "-chdir=" + directory, "init", "-backend=false", "-lockfile=readonly", "-input=false"], 180)

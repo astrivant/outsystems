@@ -12,21 +12,75 @@ using System.Web.Script.Serialization;
 /// <summary>Serve bounded synthetic read/write work through IIS with a fixed SQL pool.</summary>
 public sealed class RelayHandler : HttpTaskAsyncHandler
 {
+    private static readonly System.Collections.Generic.IReadOnlyDictionary<string, string> Runtime = ReadEnvironment();
     private static readonly string Role = ReadRole();
-    private static readonly string Server = Environment.GetEnvironmentVariable("SQL_SERVER");
-    private static readonly string Password = Environment.GetEnvironmentVariable("SQL_PASSWORD");
+    private static readonly string Server = Runtime["SQL_SERVER"];
+    private static readonly string Password = Runtime["SQL_PASSWORD"];
     private static readonly int PoolSize = ReadPoolSize();
+    private static readonly int WorkerProcesses = ReadRuntimeInteger("IIS_WORKER_PROCESSES_EFFECTIVE", 1);
+    private static readonly int PodConnectionBudget = ReadRuntimeInteger("IIS_SQL_POD_CONNECTION_BUDGET", PoolSize);
+    private static readonly int CpuLimitMillicores = ReadRuntimeInteger("IIS_CPU_LIMIT_MILLICORES", Environment.ProcessorCount * 1000);
+    private static readonly int ProcessId = ReadProcessId();
     private static readonly SemaphoreSlim Admission = new SemaphoreSlim(PoolSize, PoolSize);
     private static long completed, failed, inflight, elapsedTicks;
 
     /// <summary>Allow handler reuse; all request-owned state stays local.</summary>
     public override bool IsReusable { get { return true; } }
 
+    /// <summary>Resolve the owned environment inputs once before request handling.</summary>
+    /// <returns>A private read-only snapshot, including missing values.</returns>
+    private static System.Collections.Generic.IReadOnlyDictionary<string, string> ReadEnvironment()
+    {
+        var values = new System.Collections.Generic.Dictionary<string, string>();
+        foreach (string name in new[] { "OUTSYSTEMS_ROLE", "SQL_SERVER", "SQL_PASSWORD", "SQL_MAX_POOL_SIZE",
+            "IIS_WORKER_PROCESSES_EFFECTIVE", "IIS_SQL_POD_CONNECTION_BUDGET", "IIS_CPU_LIMIT_MILLICORES" })
+            values[name] = Environment.GetEnvironmentVariable(name);
+        return new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(values);
+    }
+
+    /// <summary>Validate one numeric runtime observation without reading the environment again.</summary>
+    /// <param name="name">Owned snapshot field.</param>
+    /// <param name="fallback">Legacy single-process default.</param>
+    /// <returns>A positive configured integer.</returns>
+    private static int ReadRuntimeInteger(string name, int fallback)
+    {
+        if (String.IsNullOrEmpty(Runtime[name])) return fallback;
+        int value;
+        if (!Int32.TryParse(Runtime[name], out value) || value < 1)
+            throw new InvalidOperationException("An IIS runtime budget is invalid.");
+        return value;
+    }
+
+    /// <summary>Read the owned worker identity and release its process handle.</summary>
+    /// <returns>The current IIS worker process identifier.</returns>
+    private static int ReadProcessId()
+    {
+        using (var process = Process.GetCurrentProcess()) return process.Id;
+    }
+
+    /// <summary>Expose local process capacity independently of SQL readiness.</summary>
+    /// <param name="context">Owned HTTP response.</param>
+    private static void WriteStatus(HttpContext context)
+    {
+        int workerSlots, ioSlots, maxWorkerSlots, maxIoSlots;
+        ThreadPool.GetAvailableThreads(out workerSlots, out ioSlots);
+        ThreadPool.GetMaxThreads(out maxWorkerSlots, out maxIoSlots);
+        using (var process = Process.GetCurrentProcess())
+            context.Response.Write(new JavaScriptSerializer().Serialize(new {
+                processId = ProcessId, workerProcesses = WorkerProcesses, sqlPoolPerProcess = PoolSize,
+                sqlPodConnectionBudget = PodConnectionBudget, configuredCpuMillicores = CpuLimitMillicores,
+                clrReportedProcessors = Environment.ProcessorCount, processThreads = process.Threads.Count,
+                cpuSeconds = process.TotalProcessorTime.TotalSeconds, workingSetBytes = process.WorkingSet64,
+                privateMemoryBytes = process.PrivateMemorySize64, availableWorkerThreadSlots = workerSlots,
+                maximumWorkerThreadSlots = maxWorkerSlots, availableIoThreadSlots = ioSlots, maximumIoThreadSlots = maxIoSlots
+            }));
+    }
+
     /// <summary>Restrict the runtime role to the two owned routing responsibilities.</summary>
     private static string ReadRole()
     {
-        string role = Environment.GetEnvironmentVariable("LAB_ROLE") ?? "read";
-        if (role != "read" && role != "write") throw new InvalidOperationException("LAB_ROLE requires read or write.");
+        string role = Runtime["OUTSYSTEMS_ROLE"] ?? "read";
+        if (role != "read" && role != "write") throw new InvalidOperationException("OUTSYSTEMS_ROLE requires read or write.");
         return role;
     }
 
@@ -34,7 +88,7 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     private static int ReadPoolSize()
     {
         int size;
-        if (!Int32.TryParse(Environment.GetEnvironmentVariable("SQL_MAX_POOL_SIZE") ?? "8", out size) || size < 1 || size > 64)
+        if (!Int32.TryParse(Runtime["SQL_MAX_POOL_SIZE"] ?? "8", out size) || size < 1 || size > 64)
             throw new InvalidOperationException("SQL_MAX_POOL_SIZE requires an integer from 1 through 64.");
         return size;
     }
@@ -45,13 +99,13 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
         return File.ReadAllText(Path.Combine(HttpRuntime.AppDomainAppPath, "Queries", name + ".sql"));
     }
 
-    /// <summary>Build the role-specific, bounded, encrypted lab connection contract.</summary>
+    /// <summary>Build the role-specific, bounded, encrypted outsystems connection contract.</summary>
     private static SqlConnection Connection()
     {
         if (String.IsNullOrEmpty(Server) || String.IsNullOrEmpty(Password) || (Role != "read" && Role != "write"))
             throw new InvalidOperationException("The SQL runtime configuration is incomplete.");
         var settings = new SqlConnectionStringBuilder {
-            DataSource = Server, InitialCatalog = "RelayLab", UserID = "relay_" + Role,
+            DataSource = Server, InitialCatalog = "outsystems", UserID = "relay_" + Role,
             Password = Password, Encrypt = true, TrustServerCertificate = true,
             ConnectTimeout = 3, MaxPoolSize = PoolSize, ApplicationName = "relay-" + Role
         };
@@ -70,13 +124,19 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
         try
         {
             if (path == "/healthz") { context.Response.Write("{\"status\":\"live\"}"); return; }
+            if (path == "/status") { WriteStatus(context); return; }
             if (path == "/metrics")
             {
                 context.Response.ContentType = "text/plain; version=0.0.4";
-                context.Response.Write("relay_requests_total " + Interlocked.Read(ref completed) + "\n"
-                    + "relay_failures_total " + Interlocked.Read(ref failed) + "\n"
-                    + "relay_inflight " + Math.Max(0, Interlocked.Read(ref inflight) - 1) + "\n"
-                    + "relay_request_seconds_sum " + (Interlocked.Read(ref elapsedTicks) / (double)Stopwatch.Frequency).ToString("R", CultureInfo.InvariantCulture) + "\n");
+                string labels = "{process_id=\"" + ProcessId.ToString(CultureInfo.InvariantCulture) + "\"}";
+                context.Response.Write("relay_requests_total" + labels + " " + Interlocked.Read(ref completed) + "\n"
+                    + "relay_failures_total" + labels + " " + Interlocked.Read(ref failed) + "\n"
+                    + "relay_inflight" + labels + " " + Math.Max(0, Interlocked.Read(ref inflight) - 1) + "\n"
+                    + "relay_request_seconds_sum" + labels + " " + (Interlocked.Read(ref elapsedTicks) / (double)Stopwatch.Frequency).ToString("R", CultureInfo.InvariantCulture) + "\n");
+                context.Response.Write("relay_worker_processes_configured " + WorkerProcesses + "\n"
+                    + "relay_sql_pool_limit " + PoolSize + "\n"
+                    + "relay_sql_pod_connection_budget " + PodConnectionBudget + "\n"
+                    + "relay_cpu_limit_millicores " + CpuLimitMillicores + "\n");
                 return;
             }
             bool ready = path == "/readyz";

@@ -1,27 +1,60 @@
-# Configure one bounded IIS worker and preserve the upstream ServiceMonitor exit status.
-# inputs: IIS_IP_ADDRESS::string, IIS_PORT::integer; ret::exit_code.
-[CmdletBinding()]
-param()
+using module ./powershell/IisConfiguration.psm1
+using module ./powershell/WorkerConfiguration.psm1
 
-$ErrorActionPreference = 'Stop'
-Write-Debug 'Starting the bounded IIS lab operation'
-Import-Module WebAdministration
-$address = [Environment]::GetEnvironmentVariable('IIS_IP_ADDRESS')
-$portText = [Environment]::GetEnvironmentVariable('IIS_PORT')
-if ([string]::IsNullOrWhiteSpace($address)) { $address = '*' }
-if ([string]::IsNullOrWhiteSpace($portText)) { $portText = '80' }
-$port = 0
-$parsedAddress = $null
-if (-not [int]::TryParse($portText, [ref]$port) -or $port -lt 1 -or $port -gt 65535) { throw 'IIS_PORT requires 1-65535.' }
-if ($address -ne '*' -and -not [System.Net.IPAddress]::TryParse($address, [ref]$parsedAddress)) { throw 'IIS_IP_ADDRESS requires a literal address or *.' }
-$bindingAddress = if ($address.Contains(':')) { "[$address]" } else { $address }
-$binding = Get-WebBinding -Name 'Default Web Site' -Protocol http
-Set-WebBinding -Name 'Default Web Site' -BindingInformation $binding.bindingInformation -PropertyName bindingInformation -Value "${bindingAddress}:${port}:"
-# One process and sequential recycle preserve the per-pod SQL connection accounting.
-Set-ItemProperty 'IIS:\AppPools\DefaultAppPool' -Name queueLength -Value 128
-Set-ItemProperty 'IIS:\AppPools\DefaultAppPool' -Name processModel.maxProcesses -Value 1
-Set-ItemProperty 'IIS:\AppPools\DefaultAppPool' -Name processModel.shutdownTimeLimit -Value ([TimeSpan]::FromSeconds(30))
-Set-ItemProperty 'IIS:\AppPools\DefaultAppPool' -Name recycling.disallowOverlappingRotation -Value $true
-Write-Information '[INFO] IIS listener and bounded worker configured' -InformationAction Continue
-& 'C:\ServiceMonitor.exe' w3svc
-exit $LASTEXITCODE
+<#
+.SYNOPSIS
+Configure a bounded IIS worker pool and preserve the upstream ServiceMonitor exit status.
+.PARAMETER ServiceMonitorPath
+Installed Windows service monitor executable; override for an isolated process fixture.
+.DESCRIPTION
+IIS_IP_ADDRESS and IIS_PORT configure the typed listener once at startup.
+The runner owns the native process handle, streams its inherited output and returns
+its actual exit code. INFO goes to stderr; -Verbose enables native diagnostics.
+#>
+[CmdletBinding()]
+param([string]$ServiceMonitorPath = 'C:\ServiceMonitor.exe')
+
+function Invoke-IisMain {
+    <#
+    .SYNOPSIS
+    Apply the validated listener and bounded worker settings before starting ServiceMonitor.
+    .PARAMETER ServiceMonitorPath
+    String path to the selected monitor executable.
+    .OUTPUTS
+    System.Int32. Native process exit status after its owned handle is closed.
+    #>
+    [CmdletBinding()]
+    [OutputType([int])]
+    param([string]$ServiceMonitorPath)
+
+    $ErrorActionPreference = 'Stop'
+    $configuration = [IisListenerConfiguration]::FromEnvironment()
+    $workers = [IisWorkerConfiguration]::FromEnvironment()
+    Import-Module WebAdministration
+    $binding = Get-WebBinding -Name 'Default Web Site' -Protocol http
+    Set-WebBinding -Name 'Default Web Site' -BindingInformation $binding.bindingInformation `
+        -PropertyName bindingInformation -Value $configuration.Binding()
+
+    # WAS owns child worker processes; each receives a fraction of the same pod SQL budget.
+    Set-ItemProperty 'IIS:\AppPools\DefaultAppPool' -Name queueLength -Value 128
+    Set-ItemProperty 'IIS:\AppPools\DefaultAppPool' -Name processModel.maxProcesses -Value $workers.Processes
+    Set-ItemProperty 'IIS:\AppPools\DefaultAppPool' -Name processModel.shutdownTimeLimit -Value ([TimeSpan]::FromSeconds(30))
+    Set-ItemProperty 'IIS:\AppPools\DefaultAppPool' -Name recycling.disallowOverlappingRotation -Value $true
+    Set-ItemProperty 'IIS:\AppPools\DefaultAppPool' -Name cpu.smpAffinitized -Value $false
+    Set-ItemProperty 'IIS:\AppPools\DefaultAppPool' -Name recycling.periodicRestart.privateMemory -Value $workers.PrivateMemoryKiB
+    [Environment]::SetEnvironmentVariable('SQL_MAX_POOL_SIZE', [string]$workers.ConnectionsPerProcess)
+    [Environment]::SetEnvironmentVariable('IIS_WORKER_PROCESSES_EFFECTIVE', [string]$workers.Processes)
+    [Environment]::SetEnvironmentVariable('IIS_SQL_POD_CONNECTION_BUDGET', [string]$workers.PodConnectionBudget)
+    [Environment]::SetEnvironmentVariable('IIS_CPU_LIMIT_MILLICORES', [string]$workers.CpuLimitMillicores)
+    [Console]::Error.WriteLine('[INFO] IIS worker budget accepted: processes=' + $workers.Processes +
+        ' cpu_millicores=' + $workers.CpuLimitMillicores + ' sql_per_process=' + $workers.ConnectionsPerProcess +
+        ' private_memory_kib=' + $workers.PrivateMemoryKiB)
+    $monitor = [Diagnostics.Process]::Start($ServiceMonitorPath, 'w3svc')
+    try {
+        $monitor.WaitForExit()
+        return $monitor.ExitCode
+    }
+    finally { $monitor.Dispose() }
+}
+
+exit (Invoke-IisMain -ServiceMonitorPath $ServiceMonitorPath)

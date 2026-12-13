@@ -2,6 +2,9 @@
 {{- if not (regexMatch "@sha256:[a-f0-9]{64}$" .Values.iis.image) }}
 {{- fail "iis.image requires an immutable published Windows image digest" }}
 {{- end }}
+{{- if and (ne .Values.iis.runtime.workerProcesses "auto") (gt (int .Values.iis.runtime.workerProcesses) (int .Values.iis.runtime.maxWorkerProcesses)) }}
+{{- fail "The fixed IIS worker count exceeds its configured process ceiling" }}
+{{- end }}
 {{- if gt (add (mul (add .Values.iis.read.maxReplicas .Values.iis.write.maxReplicas (mul 2 .Values.iis.surge)) .Values.iis.connectionPool) .Values.sql.reservedConnections) (int .Values.sql.connectionBudget) }}
 {{- fail "IIS HPA ceilings plus rollout surge exceed the reviewed SQL connection budget" }}
 {{- end }}

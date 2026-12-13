@@ -1,0 +1,147 @@
+"""
+Launch the queued HTTP API, collector or explicitly requested SQL bootstrap.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import signal
+from socket import socket
+from threading import Thread
+from typing import TYPE_CHECKING, Literal
+
+from outsystems import env
+from outsystems.configuration import Settings
+
+if TYPE_CHECKING:
+    from types import FrameType
+
+LOGGER = logging.getLogger(__name__)
+
+
+def serve(role: Literal["api", "consumer"], settings: Settings) -> None:
+    """
+    Own listener shutdown, producer drain and all non-daemon threads.
+
+    Args:
+        role (Literal["api", "consumer"]): API or collector execution path.
+        settings (Settings): Parsed process inputs.
+
+    Returns:
+        None: Owned work and transport resources have closed.
+
+    Raises:
+        DependencyUnavailable: The collector terminates after a dependency failure.
+    """
+    from waitress import wasyncore
+    from waitress.server import create_server
+
+    from outsystems.cache import DragonflyCache
+    from outsystems.collector import Collector
+    from outsystems.database import SqlStore
+    from outsystems.exceptions import DependencyUnavailable
+    from outsystems.kafka import KafkaPublisher
+    from outsystems.service import ApiBuilder, Status
+
+    status = Status()
+    store = SqlStore(settings)
+    cache = DragonflyCache.create(settings)
+    publisher = KafkaPublisher(settings)
+    socket_map: dict[int, socket] = {}
+    server = create_server(
+        ApiBuilder(store, publisher, cache, status).build(role == "api"),
+        map=socket_map,
+        host=settings.bind_address,
+        port=settings.port,
+        threads=settings.threads,
+        channel_timeout=15,
+        max_request_body_size=8192,
+    )
+
+    def stop(signum: int, frame: FrameType | None) -> None:
+        """
+        Withdraw admission from the main signal thread.
+
+        Args:
+            signum (int): Received lifecycle signal.
+            frame (FrameType | None): Interpreter-owned signal frame.
+
+        Returns:
+            None: Owned shutdown is requested exactly once.
+        """
+        del frame
+        LOGGER.info("Runtime shutdown requested: signal=%s", signum)
+        status.stop.set()
+
+    def collect() -> None:
+        """
+        Fence thread failures into the owned shutdown and process exit paths.
+
+        Returns:
+            None: The collector has released its consumer.
+        """
+        try:
+            Collector(settings, store, publisher, cache, status).run()
+        except Exception as error:
+            # This thread boundary must wake listener shutdown for unexpected SDK failures too.
+            LOGGER.error("Collector thread failed: type=%s", type(error).__name__)
+            status.failed = True
+        finally:
+            status.stop.set()
+
+    for signum in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(signum, stop)
+    worker = Thread(target=collect, name="outsystems-collector") if role == "consumer" else None
+    if worker is not None:
+        worker.start()
+    LOGGER.info("HTTP listener started: role=%s port=%s threads=%s", role, settings.port, settings.threads)
+    try:
+        # One bounded SDK poll returns signal and collector failures to the I/O owner.
+        while not status.stop.is_set():
+            wasyncore.loop(timeout=1, count=1, map=socket_map)
+    finally:
+        status.stop.set()
+        server.close()
+        server.task_dispatcher.shutdown(timeout=10)
+        wasyncore.close_all(map=socket_map)
+        if worker is not None:
+            worker.join()
+        publisher.close()
+        cache.close()
+        LOGGER.info("Runtime stopped: role=%s", role)
+    if status.failed:
+        raise DependencyUnavailable("The collector terminated before successful shutdown")
+
+
+def main() -> None:
+    """
+    Parse a thin runtime command and keep SDK diagnostics bounded.
+
+    Returns:
+        None: The selected lifecycle completed; failures preserve a nonzero exit.
+    """
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("role", choices=("api", "consumer", "bootstrap"))
+    parser.add_argument("--debug", action="store_true")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO, format="%(levelname)s %(message)s")
+    # The runtime owns bounded diagnostics; vendor payload logging stays outside this surface.
+    logging.getLogger("mssql_python").disabled = True
+    try:
+        settings = Settings.read(env, args.role)
+        if args.role == "bootstrap":
+            from outsystems.database import SqlStore
+
+            LOGGER.info("SQL bootstrap started")
+            SqlStore(settings).bootstrap(env)
+            LOGGER.info("SQL bootstrap completed")
+        else:
+            serve(args.role, settings)
+    except (ValueError, OSError, RuntimeError) as error:
+        LOGGER.error("Runtime failed: type=%s", type(error).__name__)
+        parser.exit(1)
+
+
+if __name__ == "__main__":
+    main()

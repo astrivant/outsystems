@@ -6,25 +6,34 @@
 - [IIS read/write service](#iis-readwrite-service)
   - [Build and verify on Windows](#build-and-verify-on-windows)
   - [Runtime inputs](#runtime-inputs)
+  - [PowerShell development](#powershell-development)
+  - [CPU, memory and worker processes](#cpu-memory-and-worker-processes)
 <!-- toc:end -->
 
 The Windows image serves the existing storefront and a bounded ASP.NET Framework
-surrogate API. `LAB_ROLE` selects read or write handling. `IIS_IP_ADDRESS` and
-`IIS_PORT` configure the listener at startup; the Helm equivalents are
+surrogate API. `OUTSYSTEMS_ROLE` selects read or write handling. `IIS_IP_ADDRESS` and
+`IIS_PORT` configure the listener through
+[`IisListenerConfiguration`](powershell/IisConfiguration.psm1) at startup; the Helm equivalents are
 `iis.bindAddress` and `iis.port`.
 
 The read tier returns the synthetic catalog. The write tier accepts an item and
 UUID retry identity, then applies the stock change and order insertion in one SQL
-transaction. A repeated identity returns its original order's current stock;
-a different item with the same identity receives a conflict. Per-process SQL
-pools, admission waits and request bodies have explicit limits. Sequential IIS
-recycle and one worker process keep per-pod connection accounting consistent.
+transaction. A repeated identity returns its committed stock receipt;
+a different item with the same identity receives a conflict. The pod's SQL budget is divided across its worker processes. Admission waits and
+request bodies also have explicit limits. Sequential IIS recycling preserves the
+configured worker ceiling.
 
-`Initialize.ps1` runs as a separate, bounded Job. It creates the synthetic database,
+[`Initialize.ps1`](Initialize.ps1) is a thin main entrypoint for a separate, bounded Job.
+[`SqlBootstrapConfiguration`](powershell/SqlConfiguration.psm1) reads the selected
+process inputs once, validates required values and supplies parameter-bound credentials.
+[`SqlBootstrap`](powershell/SqlBootstrap.psm1) owns connection, command and pool cleanup.
+`SQL_BOOTSTRAP_AUTHENTICATION` selects `Password` by default; the native Windows
+fixture selects `Integrated` and keeps `sa` disabled.
+
+The bootstrap runner creates the synthetic database,
 read/write logins and tables through parameter-bound SQL. Existing stock and order
 history survive repeated initialization. Runtime pods receive only their selected
-role password. SQL sessions use encryption and the lab's self-signed-certificate
-trust setting.
+role password. SQL sessions use encryption and the development SQL certificate trust setting.
 
 `/healthz`, `/readyz` and `/metrics` expose process, SQL-path and local request
 status. The public Gateway exposes the storefront and business API paths.
@@ -41,6 +50,7 @@ npm ci
 npm run build
 docker build --isolation=process --file services/iis/Dockerfile --tag relay-demo:iis .
 ./tests/services/iis/Test-Service.ps1 -Image relay-demo:iis
+./tests/services/iis/Test-Service.ps1 -Image relay-demo:iis -WorkerProcesses 2 -Automatic
 ```
 
 The test transfers `tests/services/iis/Invoke-Probe.ps1` into a disposable
@@ -54,14 +64,81 @@ browser tests and the [Linux storefront](../nginx/README.md).
 
 | Environment input | Responsibility | Requiredness and default |
 | --- | --- | --- |
-| `LAB_ROLE` | Select read or write handlers | Defaults to `read`; Helm supplies each tier explicitly |
+| `OUTSYSTEMS_ROLE` | Select read or write handlers | Defaults to `read`; Helm supplies each tier explicitly |
 | `IIS_IP_ADDRESS` | Select the container interface | Defaults to `*` |
 | `IIS_PORT` | Select the container listener | Defaults to 80 |
 | `SQL_SERVER` | Select the role's SQL endpoint | Required for SQL-path readiness and business work |
 | `SQL_PASSWORD` | Authenticate the selected role | Required for SQL work; delivered through the chart's Secret reference |
-| `SQL_MAX_POOL_SIZE` | Bound per-process SQL concurrency | Defaults to 8; accepted range 1 through 64 |
+| `IIS_WORKER_PROCESSES` | Select the worker ceiling | Standalone default `1`; chart default `auto` |
+| `IIS_MAX_WORKER_PROCESSES` | Bound automatic process selection | Defaults to 64; CPU, memory and SQL budgets further restrict selection |
+| `IIS_CPU_LIMIT_MILLICORES` | Supply the container CPU limit | Chart reads `limits.cpu`; standalone uses the CLR processor observation |
+| `IIS_MEMORY_LIMIT_BYTES` | Supply the container memory limit | Chart reads `limits.memory`; optional standalone input |
+| `IIS_MEMORY_RESERVE_PERCENT` | Reserve memory outside worker private-memory watermarks | Defaults to 25 |
+| `IIS_MIN_WORKER_MEMORY_MIB` | Bound process count by a minimum memory allocation | Defaults to 256 MiB |
+| `SQL_POD_CONNECTION_LIMIT` | Share SQL connections across all worker processes | Chart default 8; required for multiple workers |
+| `SQL_MAX_POOL_SIZE` | Supply the standalone single-worker SQL ceiling | Defaults to 8; `Start.ps1` derives it from the pod budget when supplied |
 
 The chart's bootstrap Job runs `Initialize.ps1` separately from serving. Its
 administrator credentials remain confined to that job; ordinary pods receive the
 selected application-role password. See the [Helm configuration](../../helm/outsystems/README.md)
 for credential references, placement and rollout connection budgets.
+
+## PowerShell development
+
+Executable scripts use named main functions. Configuration and SQL execution live
+in typed classes, while `powershell/Environment.psm1` owns selected environment
+reads. The scripts retain their existing CLI parameters and standard `-Verbose`
+and `-Debug` controls.
+
+From the repository root with PowerShell 7.4+ installed:
+
+```powershell
+pwsh -NoLogo -NoProfile -File scripts/ci/Test-PowerShell.ps1
+```
+
+This restores pinned PSScriptAnalyzer and Pester packages into the ignored cache,
+checks Windows PowerShell 5.1 syntax, validates entrypoint structure, and runs the
+listener/bootstrap configuration tests. `scripts/powershell/EntryPoints.ps1`
+checks the finite script inventory; `-Write` wraps reviewed flat scripts using
+PowerShell's parser and preserves parameter forwarding.
+
+## CPU, memory and worker processes
+
+A single IIS worker uses the .NET thread pool across the processors available to
+its container. The chart also supports a bounded web garden: `iis.runtime.workerProcesses`
+selects `auto` or a fixed count such as `"2"`, with `maxWorkerProcesses` as its ceiling.
+[Microsoft documents this web-garden setting](https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/processmodel/)
+as the maximum active worker count.
+The default automatic profile allows up to two workers under the two-CPU limit.
+WAS starts additional workers as demand requires and owns their lifecycle; `Start.ps1` configures their lifecycle through IIS.
+
+Kubernetes supplies CPU millicores and memory bytes through resource-field references.
+Automatic selection takes the smallest of the process ceiling, CPU ceiling, CLR
+processor count, available SQL slots and configured worker-memory allocations.
+Each worker receives `floor(iis.connectionPool / workers)` SQL connections, so
+adding processes preserves the same total pod connection budget. The chart's
+rollout and HPA checks continue to use that pod-wide budget.
+
+For the default two-CPU, 2 GiB profile, two workers receive four SQL connections
+each and a 768 MiB private-memory recycling watermark. [IIS uses this watermark to trigger recycling](https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/recycling/periodicrestart/).
+A 25 percent memory reserve
+provides planning headroom for other container processes and overhead. `minimumWorkerMemoryMiB` supplies
+a configurable allocation floor when selecting the process count. IIS owns the
+recycling watermarks; Kubernetes enforces the hard container limit. Worker budgets
+are selected at startup and take resource changes through a rollout.
+
+`/status` exposes the responding worker PID, process/thread counts, CPU time,
+working set, private memory and resolved SQL budgets. Handler counters include
+a `process_id` label; a scrape observes the responding worker. Kubernetes supplies
+the aggregate container CPU and memory measurements. These operational paths stay
+outside the public Gateway allowlist.
+
+The Windows job exercises one and two worker processes under the same two-CPU,
+2 GiB Docker limits, including automatic selection, then probes actual `w3wp` child counts and application settings.
+Pester covers fractional CPU, memory floors, SQL-slot bounds and caller-selected
+fixed counts. The process checks establish configuration and runtime cardinality;
+throughput comparisons require the separate load test.
+
+References: [IIS process model](https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/processmodel),
+[IIS CPU affinity](https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/cpu),
+and [Kubernetes resource-field inputs](https://kubernetes.io/docs/concepts/workloads/pods/downward-api/).

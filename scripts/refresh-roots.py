@@ -47,11 +47,11 @@ def main() -> None:
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO, format="%(levelname)s %(message)s")
     root = Path(__file__).resolve().parents[1]
     for module, omitted in (
-        ("lab-cluster", frozenset[str]()),
-        ("lab-platform", frozenset({"chart_path", "controller_profile"})),
+        ("cluster", frozenset[str]()),
+        ("platform", frozenset({"chart_path", "controller_profile"})),
     ):
         source = Path("terraform/modules") / module / "variables.tf"
-        target = root / "terraform/projects/lab" / module.removeprefix("lab-") / "variables.tf"
+        target = root / "terraform/projects/outsystems" / module / "variables.tf"
         LOGGER.info("Checking workload Terraform input projection: module=%s", module)
         prefix = f"# Generated from {source.as_posix()} by scripts/refresh-roots.py.\n"
         content = prefix + projection((root / source).read_text(), omitted)
@@ -60,14 +60,14 @@ def main() -> None:
                 parser.error("Terraform root inputs are stale; run python scripts/refresh-roots.py")
             target.write_text(content)
     # Tests use the deployed provider versions and signed hashes through a backend-free native root.
-    versions_source = Path("terraform/projects/lab/platform/versions.tf")
+    versions_source = Path("terraform/projects/outsystems/platform/versions.tf")
     versions = (root / versions_source).read_text()
     if versions.count('  backend "gcs" {}\n') != 1:
         parser.error("The test-root projection requires the declared single GCS backend")
     projections = {
         "versions.tf": f"# Generated from {versions_source.as_posix()} by scripts/refresh-roots.py.\n"
         + versions.replace('  backend "gcs" {}\n', ""),
-        ".terraform.lock.hcl": (root / "terraform/projects/lab/platform/.terraform.lock.hcl").read_text(),
+        ".terraform.lock.hcl": (root / "terraform/projects/outsystems/platform/.terraform.lock.hcl").read_text(),
     }
     for name, content in projections.items():
         target = root / "tests/terraform" / name

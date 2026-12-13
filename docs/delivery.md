@@ -17,7 +17,7 @@ The existing Pages deployment retains its simulated inventory.
 ## Admission sequence
 
 1. Validate and review the Cloud foundation and workload source.
-2. Review the paid foundation plan, lab node floors and upper bounds.
+2. Review the paid foundation plan, outsystems node floors and upper bounds.
 3. Deploy the approved Cloud foundation, then reconcile the consumer environment.
 4. Verify project-scoped signing keys and registry push/pull permission boundaries.
 5. Publish immutable, signed native images from the accepted version tag.
@@ -26,7 +26,7 @@ The existing Pages deployment retains its simulated inventory.
 
 ## Publication hold
 
-`lab-release.yml` verifies tag signatures and runs the frontend and infrastructure
+`release.yml` verifies tag signatures and runs the frontend and infrastructure
 gates. Its explicit `signing-admission` job currently holds registry publication
 before federation or uploads. Complete managed signing-generation enrollment,
 artifact signatures and independent verification before removing that hold.

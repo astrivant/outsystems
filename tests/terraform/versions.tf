@@ -1,4 +1,4 @@
-# Generated from terraform/projects/lab/platform/versions.tf by scripts/refresh-roots.py.
+# Generated from terraform/projects/outsystems/platform/versions.tf by scripts/refresh-roots.py.
 terraform {
   required_version = "= 1.16.6"
   required_providers {

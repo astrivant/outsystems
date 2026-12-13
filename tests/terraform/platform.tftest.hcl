@@ -11,7 +11,7 @@ variables {
 run "disabled_has_no_releases" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-platform"
+    source = "../../terraform/modules/platform"
   }
   assert {
     condition     = length(output.release_frontier) == 0
@@ -22,14 +22,14 @@ run "disabled_has_no_releases" {
 run "crds_are_the_first_frontier" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-platform"
+    source = "../../terraform/modules/platform"
   }
   variables {
     enabled = true
     phase   = "crds"
   }
   assert {
-    condition     = output.release_frontier == ["lab-crds-a7be831f3d88df34feeda074"]
+    condition     = output.release_frontier == ["outsystems-crds-a7be831f3d88df34feeda074"]
     error_message = "The first phase may install only its single CRD owner."
   }
   assert {
@@ -41,13 +41,13 @@ run "crds_are_the_first_frontier" {
 run "controllers_follow_crds_and_exclude_runtime" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-platform"
+    source = "../../terraform/modules/platform"
   }
   variables {
     enabled = true
   }
   assert {
-    condition     = output.release_frontier == ["lab-crds-a7be831f3d88df34feeda074", "controllers"]
+    condition     = output.release_frontier == ["outsystems-crds-a7be831f3d88df34feeda074", "controllers"]
     error_message = "Controllers must follow the CRD owner without runtime release admission."
   }
   assert {
@@ -64,7 +64,7 @@ run "controllers_follow_crds_and_exclude_runtime" {
 run "runtime_cannot_reenable_controller_installers" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-platform"
+    source = "../../terraform/modules/platform"
   }
   variables {
     enabled         = true
@@ -72,7 +72,7 @@ run "runtime_cannot_reenable_controller_installers" {
     workload_values = ["keda:\n  enabled: true\niis:\n  image: example.invalid/iis@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"]
   }
   assert {
-    condition     = output.release_frontier == ["lab-crds-a7be831f3d88df34feeda074", "controllers", "application"]
+    condition     = output.release_frontier == ["outsystems-crds-a7be831f3d88df34feeda074", "controllers", "application"]
     error_message = "The runtime frontier must retain both prerequisite releases."
   }
   assert {
@@ -89,7 +89,7 @@ run "runtime_cannot_reenable_controller_installers" {
 run "changed_crd_bytes_require_review" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-platform"
+    source = "../../terraform/modules/platform"
   }
   variables {
     enabled             = true
@@ -101,7 +101,7 @@ run "changed_crd_bytes_require_review" {
 run "runtime_requires_reviewed_values" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-platform"
+    source = "../../terraform/modules/platform"
   }
   variables {
     enabled = true
@@ -113,7 +113,7 @@ run "runtime_requires_reviewed_values" {
 run "conversion_namespace_requires_matching_compilation" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-platform"
+    source = "../../terraform/modules/platform"
   }
   variables {
     enabled   = true
@@ -125,7 +125,7 @@ run "conversion_namespace_requires_matching_compilation" {
 run "conversion_service_requires_matching_release" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-platform"
+    source = "../../terraform/modules/platform"
   }
   variables {
     enabled       = true
@@ -137,7 +137,7 @@ run "conversion_service_requires_matching_release" {
 run "changed_bundle_receipt_requires_review" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-platform"
+    source = "../../terraform/modules/platform"
   }
   variables {
     enabled           = true
@@ -149,7 +149,7 @@ run "changed_bundle_receipt_requires_review" {
 run "template_bytes_are_bound_by_the_receipt" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-platform"
+    source = "../../terraform/modules/platform"
   }
   variables {
     enabled         = true
@@ -161,7 +161,7 @@ run "template_bytes_are_bound_by_the_receipt" {
 run "unregistered_templates_fail_inventory_admission" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-platform"
+    source = "../../terraform/modules/platform"
   }
   variables {
     enabled         = true

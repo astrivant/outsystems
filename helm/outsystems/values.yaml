@@ -18,10 +18,14 @@ namespaces:
 ## @param iis.read.maxReplicas [integer] Read-only HPA ceiling
 ## @param iis.write.replicas [integer] Initial write replicas
 ## @param iis.write.maxReplicas [integer] Write-only HPA ceiling
+## @param iis.runtime.workerProcesses [string] auto derives the worker ceiling from CPU, memory and SQL budgets; a quoted integer selects a fixed ceiling
+## @param iis.runtime.maxWorkerProcesses [integer] Absolute IIS worker-process ceiling
+## @param iis.runtime.minimumWorkerMemoryMiB [integer] Minimum private-memory allocation used when selecting a process count
+## @param iis.runtime.memoryReservePercent [integer] Pod memory percentage retained outside worker private-memory watermarks
 ## @param iis.resources [object] Per-pod requests and limits
 ## @param iis.cpuPercent [integer] CPU utilization target
 ## @param iis.memoryPercent [integer] Memory utilization target
-## @param iis.connectionPool [integer] Per-pod hard SQL connection pool ceiling
+## @param iis.connectionPool [integer] Total SQL connection budget shared across the pod worker processes
 ## @param iis.sqlSecret [string] Existing per-role runtime credentials in the IIS namespace
 ## @param iis.readServer [string] Read-only SQL endpoint; empty uses the single writer
 ## @param iis.surge [integer] Maximum rollout surge per tier
@@ -35,6 +39,11 @@ iis:
   write:
     replicas: 1
     maxReplicas: 2
+  runtime:
+    workerProcesses: auto
+    maxWorkerProcesses: 64
+    memoryReservePercent: 25
+    minimumWorkerMemoryMiB: 256
   resources:
     requests:
       cpu: 500m
@@ -50,7 +59,7 @@ iis:
   surge: 1
 
 ## @section SQL data ownership
-## @param sql.enabled [boolean] Install the persistent single-writer SQL lab
+## @param sql.enabled [boolean] Install the persistent single-writer SQL service
 ## @param sql.image [string] Immutable Linux x86-64 SQL Server image including @sha256
 ## @param sql.credentialsSecret [string] Existing ESO-owned Secret containing sa-password
 ## @param sql.acceptEula [boolean] Explicit operator acceptance of Microsoft's SQL Server EULA

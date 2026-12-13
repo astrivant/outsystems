@@ -2,10 +2,10 @@ mock_provider "google" {}
 
 variables {
   enabled              = true
-  project_id           = "example-lab-project"
+  project_id           = "example-outsystems-project"
   region               = "us-central1"
   zones                = ["us-central1-a", "us-central1-b", "us-central1-c"]
-  name                 = "synthetic-lab"
+  name                 = "synthetic-outsystems"
   network              = "projects/example-host/global/networks/synthetic-vpc"
   subnetwork           = "projects/example-host/regions/us-central1/subnetworks/synthetic-app"
   pod_range            = "synthetic-app-pods"
@@ -14,15 +14,15 @@ variables {
   kubernetes_version   = "1.37.1-gke.3020000"
   windows_node_version = "1.37.1-gke.3020000"
   node_service_accounts = {
-    linux   = "synthetic-linux@example-lab-project.iam.gserviceaccount.com"
-    windows = "synthetic-windows@example-lab-project.iam.gserviceaccount.com"
+    linux   = "synthetic-linux@example-outsystems-project.iam.gserviceaccount.com"
+    windows = "synthetic-windows@example-outsystems-project.iam.gserviceaccount.com"
   }
 }
 
 run "independent_sql_bounds" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-cluster"
+    source = "../../terraform/modules/cluster"
   }
   variables {
     readers_enabled = true
@@ -36,7 +36,7 @@ run "independent_sql_bounds" {
     error_message = "Reader and writer ceilings must remain independent."
   }
   assert {
-    condition     = google_container_node_pool.role["linux-sql-read-od"].node_config[0].labels["lab.astrivant.com/class"] != google_container_node_pool.role["linux-sql-write-od"].node_config[0].labels["lab.astrivant.com/class"]
+    condition     = google_container_node_pool.role["linux-sql-read-od"].node_config[0].labels["outsystems.astrivant.com/class"] != google_container_node_pool.role["linux-sql-write-od"].node_config[0].labels["outsystems.astrivant.com/class"]
     error_message = "SQL readers and writers must occupy distinct placement classes."
   }
   assert {
@@ -54,18 +54,18 @@ run "independent_sql_bounds" {
 run "policy_enforcement_is_explicit" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-cluster"
+    source = "../../terraform/modules/cluster"
   }
   assert {
-    condition     = google_container_cluster.lab[0].datapath_provider == "ADVANCED_DATAPATH"
-    error_message = "The mixed-OS lab requires explicit supported network policy enforcement."
+    condition     = google_container_cluster.outsystems[0].datapath_provider == "ADVANCED_DATAPATH"
+    error_message = "The mixed-OS outsystems requires explicit supported network policy enforcement."
   }
 }
 
 run "reader_absent_until_enabled" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-cluster"
+    source = "../../terraform/modules/cluster"
   }
   assert {
     condition     = !contains(keys(google_container_node_pool.role), "linux-sql-read-od") && !contains(keys(google_container_node_pool.role), "win-sql-write-od")
@@ -76,7 +76,7 @@ run "reader_absent_until_enabled" {
 run "windows_sql_profile" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-cluster"
+    source = "../../terraform/modules/cluster"
   }
   variables {
     sql_os          = "windows"
@@ -91,18 +91,18 @@ run "windows_sql_profile" {
 run "default_floor_is_protected" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-cluster"
+    source = "../../terraform/modules/cluster"
   }
   variables {
     pool_bounds = { linux-default-od = { min = 0, max = 2 } }
   }
-  expect_failures = [google_container_cluster.lab]
+  expect_failures = [google_container_cluster.outsystems]
 }
 
 run "role_tags_bind_the_foundation_gateway" {
   command = plan
   module {
-    source = "../../terraform/modules/lab-cluster"
+    source = "../../terraform/modules/cluster"
   }
   variables {
     network_tag_prefix = "synthetic"

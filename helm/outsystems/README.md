@@ -1,4 +1,4 @@
-# OutSystems lab chart
+# OutSystems chart
 
 <!-- toc:start -->
 **Table of contents**
@@ -88,28 +88,32 @@ acceptance work described in [the delivery guide](../../docs/delivery.md).
 
 ### IIS role services
 
-| Name                    | Description                                                 | Value |
-| ----------------------- | ----------------------------------------------------------- | ----- |
-| `iis.image`             | Immutable private Windows image reference including @sha256 | `""`  |
-| `iis.bindAddress`       | Literal bind address or * for all pod interfaces            | `""`  |
-| `iis.port`              | IIS container listener port                                 | `80`  |
-| `iis.read.replicas`     | Initial read replicas                                       | `1`   |
-| `iis.read.maxReplicas`  | Read-only HPA ceiling                                       | `2`   |
-| `iis.write.replicas`    | Initial write replicas                                      | `1`   |
-| `iis.write.maxReplicas` | Write-only HPA ceiling                                      | `2`   |
-| `iis.resources`         | Per-pod requests and limits                                 | `{}`  |
-| `iis.cpuPercent`        | CPU utilization target                                      | `65`  |
-| `iis.memoryPercent`     | Memory utilization target                                   | `75`  |
-| `iis.connectionPool`    | Per-pod hard SQL connection pool ceiling                    | `8`   |
-| `iis.sqlSecret`         | Existing per-role runtime credentials in the IIS namespace  | `""`  |
-| `iis.readServer`        | Read-only SQL endpoint; empty uses the single writer        | `""`  |
-| `iis.surge`             | Maximum rollout surge per tier                              | `1`   |
+| Name                                 | Description                                                                                                | Value |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ----- |
+| `iis.image`                          | Immutable private Windows image reference including @sha256                                                | `""`  |
+| `iis.bindAddress`                    | Literal bind address or * for all pod interfaces                                                           | `""`  |
+| `iis.port`                           | IIS container listener port                                                                                | `80`  |
+| `iis.read.replicas`                  | Initial read replicas                                                                                      | `1`   |
+| `iis.read.maxReplicas`               | Read-only HPA ceiling                                                                                      | `2`   |
+| `iis.write.replicas`                 | Initial write replicas                                                                                     | `1`   |
+| `iis.write.maxReplicas`              | Write-only HPA ceiling                                                                                     | `2`   |
+| `iis.runtime.workerProcesses`        | auto derives the worker ceiling from CPU, memory and SQL budgets; a quoted integer selects a fixed ceiling | `""`  |
+| `iis.runtime.maxWorkerProcesses`     | Absolute IIS worker-process ceiling                                                                        | `64`  |
+| `iis.runtime.minimumWorkerMemoryMiB` | Minimum private-memory allocation used when selecting a process count                                      | `256` |
+| `iis.runtime.memoryReservePercent`   | Pod memory percentage retained outside worker private-memory watermarks                                    | `25`  |
+| `iis.resources`                      | Per-pod requests and limits                                                                                | `{}`  |
+| `iis.cpuPercent`                     | CPU utilization target                                                                                     | `65`  |
+| `iis.memoryPercent`                  | Memory utilization target                                                                                  | `75`  |
+| `iis.connectionPool`                 | Total SQL connection budget shared across the pod worker processes                                         | `8`   |
+| `iis.sqlSecret`                      | Existing per-role runtime credentials in the IIS namespace                                                 | `""`  |
+| `iis.readServer`                     | Read-only SQL endpoint; empty uses the single writer                                                       | `""`  |
+| `iis.surge`                          | Maximum rollout surge per tier                                                                             | `1`   |
 
 ### SQL data ownership
 
 | Name                      | Description                                                  | Value   |
 | ------------------------- | ------------------------------------------------------------ | ------- |
-| `sql.enabled`             | Install the persistent single-writer SQL lab                 | `false` |
+| `sql.enabled`             | Install the persistent single-writer SQL service             | `false` |
 | `sql.image`               | Immutable Linux x86-64 SQL Server image including @sha256    | `""`    |
 | `sql.credentialsSecret`   | Existing ESO-owned Secret containing sa-password             | `""`    |
 | `sql.acceptEula`          | Explicit operator acceptance of Microsoft's SQL Server EULA  | `false` |

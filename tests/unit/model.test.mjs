@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { items, order } from "../../src/model.mjs";
+import { items, order } from "../../pkg/frontend/model.mjs";
 
 test("mock order decrements only the selected device and leaves input unchanged", () => {
   const result = order(items, "airwave");
@@ -14,7 +14,7 @@ test("out-of-stock and unknown devices fail", () => {
 });
 
 test("request trace is simulated, browser-local, and contains intended routing only", async () => {
-  const { recordRequest, traceStorageKey } = await import("../../src/api.mjs");
+  const { recordRequest, traceStorageKey } = await import("../../pkg/frontend/api.mjs");
   const memory = new Map();
   const messages = [];
   const browser = {

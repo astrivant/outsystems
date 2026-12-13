@@ -22,16 +22,16 @@ function Get-FixtureState {
 
 function Open-FixtureDatabase {
     <# .SYNOPSIS Open an integrated-auth connection and verify the actual SQL instance before use. #>
-    param([Parameter(Mandatory)][psobject]$State, [string]$Database = 'RelayLab')
+    param([Parameter(Mandatory)][psobject]$State, [string]$Database = 'outsystems')
     Add-Type -AssemblyName System.Data
     $builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
-    $builder.DataSource = 'tcp:127.0.0.1,' + $State.sqlPort
-    $builder.InitialCatalog = $Database
-    $builder.IntegratedSecurity = $true
-    $builder.Encrypt = $true
-    $builder.TrustServerCertificate = $true
-    $builder.ConnectTimeout = 3
-    $builder.Pooling = $false
+    $builder['Data Source'] = 'tcp:127.0.0.1,' + $State.sqlPort
+    $builder['Initial Catalog'] = $Database
+    $builder['Integrated Security'] = $true
+    $builder['Encrypt'] = $true
+    $builder['TrustServerCertificate'] = $true
+    $builder['Connect Timeout'] = 3
+    $builder['Pooling'] = $false
     $connection = New-Object System.Data.SqlClient.SqlConnection($builder.ConnectionString)
     try {
         $connection.Open()

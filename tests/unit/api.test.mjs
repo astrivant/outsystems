@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createApiClient } from "../../src/api.mjs";
+import { createApiClient } from "../../pkg/frontend/api.mjs";
 
 test("Pages selects the explicit simulated runtime", async () => {
   const client = createApiClient(async () => new Response('{"mode":"simulated"}'));
@@ -24,4 +24,22 @@ test("live work uses same-origin bounded routes and preserves the retry identity
 test("partial catalogs and unavailable services preserve the last application state", async () => {
   await assert.rejects(createApiClient(async () => new Response("[]")).catalog(), /invalid inventory/);
   await assert.rejects(createApiClient(async () => new Response("{}", { status: 503 })).order("link", "retry"), /unavailable/);
+});
+
+
+test("queued orders poll durable completion with the original identity", async () => {
+  const calls = [];
+  const identity = "a0984127-700b-48ec-8670-171460380dd7";
+  const states = [
+    { state: "queued", requestId: identity, itemId: "airwave" },
+    { state: "queued", requestId: identity },
+    { state: "complete", requestId: identity, itemId: "airwave", stock: 11 },
+  ];
+  const client = createApiClient(async (path, options) => {
+    calls.push({ path, options });
+    return { ok: true, json: async () => states.shift() };
+  }, async () => {});
+  assert.equal(await client.order("airwave", identity), 11);
+  assert.equal(calls.filter((call) => call.options.method === "POST").length, 1);
+  assert.equal(calls[1].path, "/demo/read/orders/" + identity + "?itemId=airwave");
 });

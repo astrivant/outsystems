@@ -98,7 +98,7 @@ def payload_proxy(manifest: bytes, license_bytes: bytes, notice: bytes, namespac
     """
     files = {"files/crds.yaml": manifest, "LICENSE": license_bytes, "NOTICE": notice}
     payload = {
-        "name": "lab-crds-" + suffix,
+        "name": "outsystems-crds-" + suffix,
         "namespace": namespace,
         "version": 1,
         "manifest": manifest.decode(),

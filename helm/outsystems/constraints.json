@@ -41,6 +41,25 @@
               "minimum": 1
             }
           }
+        },
+        "runtime": {
+          "properties": {
+            "workerProcesses": {
+              "pattern": "^(auto|[1-9][0-9]?)$"
+            },
+            "maxWorkerProcesses": {
+              "minimum": 1,
+              "maximum": 64
+            },
+            "memoryReservePercent": {
+              "minimum": 0,
+              "maximum": 90
+            },
+            "minimumWorkerMemoryMiB": {
+              "minimum": 1,
+              "maximum": 65536
+            }
+          }
         }
       }
     },

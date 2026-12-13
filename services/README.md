@@ -15,7 +15,7 @@ shared frontend output and the selected service's files.
 | --- | --- | --- | --- |
 | [IIS](iis/README.md) | `iis/Dockerfile` | Storefront plus separately configured read/write APIs | Windows Docker, LTSC 2022 |
 | [nginx](nginx/README.md) | `nginx/Dockerfile` | Lightweight static storefront with simulated inventory | Linux Docker, including a Mac's Linux engine |
-| SQL Server | [Helm workload](../helm/outsystems/templates/sql.yaml) | Persistent single writer and scoped application logins | The approved GKE lab |
+| SQL Server | [Helm workload](../helm/outsystems/templates/sql.yaml) | Persistent single writer and scoped application logins | The approved GKE deployment |
 
 ## Build inputs and ownership
 

@@ -1,6 +1,6 @@
 apiVersion: v2
 name: outsystems
-description: Mixed-OS IIS and SQL Server lab with independent role capacity
+description: Mixed-OS IIS and SQL Server outsystems with independent role capacity
 type: application
 version: 0.1.0
 appVersion: 0.1.0

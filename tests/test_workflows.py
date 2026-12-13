@@ -36,7 +36,7 @@ def test_publication_is_manual_tag_only_and_waits_for_all_gates() -> None:
     Returns:
         None: The manual release has verified tag, frontend and infrastructure dependencies.
     """
-    pipeline = yaml.safe_load((ROOT / ".github/workflows/lab-release.yml").read_text())
+    pipeline = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     events = pipeline.get("on", pipeline.get(True))
     assert set(events) == {"workflow_dispatch"}
     jobs = pipeline["jobs"]

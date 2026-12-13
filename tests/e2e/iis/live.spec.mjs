@@ -28,7 +28,7 @@ test.beforeEach(async () => {
 
 test("a browser order persists in SQL across page reloads", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Live lab", { exact: true })).toBeVisible();
+  await expect(page.getByText("Live outsystems", { exact: true })).toBeVisible();
   const card = page.getByRole("article").filter({ hasText: "Airwave Headphones" });
   await expect(card.getByText("12 in stock")).toBeVisible();
   await page.getByRole("button", { name: "Order Airwave Headphones" }).click();
@@ -73,7 +73,7 @@ test("IIS roles and SQL grants enforce the read/write boundary", async ({ reques
     expect((await request.get(target + "/readyz")).status()).toBe(200);
     const metrics = await request.get(target + "/metrics");
     expect(metrics.status()).toBe(200);
-    expect(await metrics.text()).toMatch(/relay_requests_total \d+/);
+    expect(await metrics.text()).toMatch(/relay_requests_total(?:\{[^}]*\})? \d+/);
   }
 });
 
@@ -110,6 +110,6 @@ test("a SQL outage preserves liveness, withdraws readiness and recovers", async 
     await expect.poll(async () => (await request.get(target + "/readyz")).status(), { timeout: 45_000 }).toBe(200);
   }
   await page.reload();
-  await expect(page.getByText("Live lab", { exact: true })).toBeVisible();
+  await expect(page.getByText("Live outsystems", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Order Airwave Headphones" })).toBeEnabled();
 });

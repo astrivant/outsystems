@@ -35,7 +35,7 @@ It reports a bundle directory under `.cache/crd-bundles/`, the aggregate manifes
 SHA-256, the complete `bundle.json` SHA-256, and definition/schema counts. `--debug` enables diagnostic logging. `--kubernetes-version` selects explicit Helm capabilities; compatibility jobs supply the same patch used by their validators.
 Pass the bundle's absolute path as `crd_bundle_path` and its reported digest as
 `crd_manifest_sha256`, plus the complete receipt digest as `crd_bundle_sha256`,
-to the [platform root](../terraform/projects/lab/platform/README.md).
+to the [platform root](../terraform/projects/outsystems/platform/README.md).
 Use the same namespace and controller release in both commands.
 
 ## Source and ownership contract

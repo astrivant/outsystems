@@ -6,8 +6,6 @@
 !services/iis/Dockerfile
 !services/iis/App_Code/
 !services/iis/App_Code/**
-!services/iis/Queries/
-!services/iis/Queries/**
 !services/iis/web.config
 !services/iis/Initialize.ps1
 !services/iis/runtime.json
@@ -15,3 +13,13 @@
 !services/nginx/Dockerfile
 !services/nginx/default.conf
 !services/iis/Start.ps1
+
+!services/iis/powershell/
+!services/iis/powershell/**
+!pkg/
+!pkg/outsystems/
+!pkg/outsystems/**
+!pyproject.toml
+!poetry.lock
+!LICENSE
+!README.md

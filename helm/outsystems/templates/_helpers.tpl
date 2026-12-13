@@ -3,9 +3,9 @@
 nodeSelector:
   kubernetes.io/os: {{ .os }}
   kubernetes.io/arch: amd64
-  lab.astrivant.com/class: {{ .role }}
+  outsystems.astrivant.com/class: {{ .role }}
 tolerations:
-  - key: lab.astrivant.com/class
+  - key: outsystems.astrivant.com/class
     operator: Equal
     value: {{ .role }}
     effect: NoSchedule

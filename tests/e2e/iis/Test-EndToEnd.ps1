@@ -1,3 +1,6 @@
+using module ../../../services/iis/powershell/SqlConfiguration.psm1
+using module ../../../services/iis/powershell/SqlBootstrap.psm1
+
 <#
 .SYNOPSIS
 Provision real SQL Server and separate IIS roles, run all live browser tests, then release owned resources.
@@ -26,90 +29,103 @@ param(
     [string]$Network = 'nat'
 )
 
-$ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot 'Fixture.psm1') -Force
-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
-Set-Location $root
-$admin = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
-if (-not $admin.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'An elevated disposable Windows host is required.' }
-$address = [Net.IPAddress]::Parse($GatewayAddress)
-if ($address.AddressFamily -ne 'InterNetwork' -or -not [Net.IPAddress]::IsLoopback($address)) {
-    throw 'The test gateway requires a loopback IPv4 address.'
-}
-if ($SqlPort -eq $GatewayPort) { throw 'SQL and gateway ports require separate listeners.' }
-foreach ($port in @($SqlPort, $GatewayPort)) {
-    if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) { throw 'A requested fixture port is occupied.' }
-}
-$platform = docker info --format '{{.OSType}}'
-if ($LASTEXITCODE -ne 0 -or $platform.Trim() -ne 'windows') { throw 'A running Windows Docker engine is required.' }
-$networkData = docker network inspect $Network --format '{{json .IPAM.Config}}'
-if ($LASTEXITCODE -ne 0) { throw 'The selected Docker network is unavailable.' }
-$nat = @($networkData | ConvertFrom-Json | Where-Object { $_.Gateway -match '^\d+\.\d+\.\d+\.\d+$' })
-if ($nat.Count -ne 1) { throw 'The test requires one IPv4 Docker NAT gateway and subnet.' }
-$directory = Join-Path $root '.cache/iis-e2e'
-$statePath = Join-Path $directory 'state.json'
-if (Test-Path -LiteralPath $statePath) { throw 'An existing fixture journal requires Stop-Fixture.ps1 before another run.' }
-New-Item -ItemType Directory -Path (Join-Path $directory 'evidence') -Force | Out-Null
-$owner = [Guid]::NewGuid().ToString('N')
-$state = [pscustomobject]@{ version = 1; owner = $owner; instance = 'RELAY' + $owner.Substring(0, 8); sqlPort = $SqlPort }
-$state | ConvertTo-Json | Set-Content -LiteralPath $statePath -Encoding UTF8
+function Invoke-TestEndToEndMain {
+    [CmdletBinding()]
+    param(
+        [string]$Image = 'relay-demo:iis',
+        [ValidateRange(1024, 65535)][int]$SqlPort = 14333,
+        [string]$GatewayAddress = '127.0.0.1',
+        [ValidateRange(1024, 65535)][int]$GatewayPort = 4174,
+        [string]$Network = 'nat'
+    )
 
-# Keep the caller's environment intact while handing generated credentials to Docker by variable name only.
-$keys = @('SQL_SERVER', 'SQL_PASSWORD', 'LAB_ROLE', 'SQL_MAX_POOL_SIZE',
-    'IIS_E2E_STATE', 'IIS_E2E_READ_URL', 'IIS_E2E_WRITE_URL', 'IIS_E2E_GATEWAY_URL')
-$previous = @{}
-foreach ($key in $keys) { $previous[$key] = [Environment]::GetEnvironmentVariable($key) }
-$credentials = @{}
-$random = [Security.Cryptography.RandomNumberGenerator]::Create()
-try {
-    Write-Stage 'Windows browser-to-IIS-to-SQL e2e fixture started'
-    & (Join-Path $PSScriptRoot 'Install-Sql.ps1') -StatePath $statePath
-    foreach ($role in @('read', 'write')) {
-        $bytes = New-Object byte[] 48
-        $random.GetBytes($bytes)
-        $credentials[$role] = [Convert]::ToBase64String($bytes) + 'aA1!'
+    $ErrorActionPreference = 'Stop'
+    Import-Module (Join-Path $PSScriptRoot 'Fixture.psm1') -Force
+    $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
+    Set-Location $root
+    $admin = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+    if (-not $admin.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'An elevated disposable Windows host is required.' }
+    $address = [Net.IPAddress]::Parse($GatewayAddress)
+    if ($address.AddressFamily -ne 'InterNetwork' -or -not [Net.IPAddress]::IsLoopback($address)) {
+        throw 'The test gateway requires a loopback IPv4 address.'
     }
-    $connection = Open-FixtureDatabase -State $state -Database master
+    if ($SqlPort -eq $GatewayPort) { throw 'SQL and gateway ports require separate listeners.' }
+    foreach ($port in @($SqlPort, $GatewayPort)) {
+        if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) { throw 'A requested fixture port is occupied.' }
+    }
+    $platform = docker info --format '{{.OSType}}'
+    if ($LASTEXITCODE -ne 0 -or $platform.Trim() -ne 'windows') { throw 'A running Windows Docker engine is required.' }
+    $networkData = docker network inspect $Network --format '{{json .IPAM.Config}}'
+    if ($LASTEXITCODE -ne 0) { throw 'The selected Docker network is unavailable.' }
+    $nat = @($networkData | ConvertFrom-Json | Where-Object { $_.Gateway -match '^\d+\.\d+\.\d+\.\d+$' })
+    if ($nat.Count -ne 1) { throw 'The test requires one IPv4 Docker NAT gateway and subnet.' }
+    $directory = Join-Path $root '.cache/iis-e2e'
+    $statePath = Join-Path $directory 'state.json'
+    if (Test-Path -LiteralPath $statePath) { throw 'An existing fixture journal requires Stop-Fixture.ps1 before another run.' }
+    New-Item -ItemType Directory -Path (Join-Path $directory 'evidence') -Force | Out-Null
+    $owner = [Guid]::NewGuid().ToString('N')
+    $state = [pscustomobject]@{ version = 1; owner = $owner; instance = 'RELAY' + $owner.Substring(0, 8); sqlPort = $SqlPort }
+    $state | ConvertTo-Json | Set-Content -LiteralPath $statePath -Encoding UTF8
+
+    # Keep the caller's environment intact while handing generated credentials to Docker by variable name only.
+    $keys = @('SQL_SERVER', 'SQL_PASSWORD', 'OUTSYSTEMS_ROLE', 'SQL_MAX_POOL_SIZE',
+        'IIS_E2E_STATE', 'IIS_E2E_READ_URL', 'IIS_E2E_WRITE_URL', 'IIS_E2E_GATEWAY_URL')
+    $previous = @{}
+    foreach ($key in $keys) { $previous[$key] = [Environment]::GetEnvironmentVariable($key) }
+    $credentials = @{}
+    $random = [Security.Cryptography.RandomNumberGenerator]::Create()
     try {
-        Invoke-FixtureQuery -Connection $connection -Path (Join-Path $root 'services/iis/Queries/bootstrap.sql') `
-            -Parameters @{ '@read_password' = $credentials['read']; '@write_password' = $credentials['write'] }
-        $connection.ChangeDatabase('RelayLab')
-        Invoke-FixtureQuery -Connection $connection -Path (Join-Path $root 'services/iis/Queries/schema.sql')
-    }
-    finally { $connection.Dispose() }
-    New-NetFirewallRule -Name ('relay-e2e-' + $owner) -DisplayName 'Disposable IIS e2e SQL' `
-        -Direction Inbound -Action Allow -Protocol TCP -LocalPort $SqlPort `
-        -LocalAddress $nat[0].Gateway -RemoteAddress $nat[0].Subnet | Out-Null
+        Write-Stage 'Windows browser-to-IIS-to-SQL e2e fixture started'
+        & (Join-Path $PSScriptRoot 'Install-Sql.ps1') -StatePath $statePath
+        foreach ($role in @('read', 'write')) {
+            $bytes = New-Object byte[] 48
+            $random.GetBytes($bytes)
+            $credentials[$role] = [Convert]::ToBase64String($bytes) + 'aA1!'
+        }
+        $bootstrap = [SqlBootstrapConfiguration]::new(@{
+            SQL_SERVER = 'tcp:127.0.0.1,' + $SqlPort
+            SQL_BOOTSTRAP_AUTHENTICATION = 'Integrated'
+            SQL_READ_PASSWORD = $credentials['read']
+            SQL_WRITE_PASSWORD = $credentials['write']
+        })
+        try { [SqlBootstrap]::new($bootstrap, (Join-Path $root 'pkg/outsystems/sql')).Run() }
+        finally { $bootstrap.Dispose() }
+        New-NetFirewallRule -Name ('relay-e2e-' + $owner) -DisplayName 'Disposable IIS e2e SQL' `
+            -Direction Inbound -Action Allow -Protocol TCP -LocalPort $SqlPort `
+            -LocalAddress $nat[0].Gateway -RemoteAddress $nat[0].Subnet | Out-Null
 
-    foreach ($role in @('read', 'write')) {
-        [Environment]::SetEnvironmentVariable('SQL_SERVER', ('tcp:' + $nat[0].Gateway + ',' + $SqlPort))
-        [Environment]::SetEnvironmentVariable('SQL_PASSWORD', $credentials[$role])
-        [Environment]::SetEnvironmentVariable('LAB_ROLE', $role)
-        [Environment]::SetEnvironmentVariable('SQL_MAX_POOL_SIZE', '2')
-        $name = 'relay-e2e-' + $owner + '-' + $role
-        docker run --detach --name $name --label "relay.e2e.owner=$owner" --isolation=process --network $Network `
-            --env SQL_SERVER --env SQL_PASSWORD --env LAB_ROLE --env SQL_MAX_POOL_SIZE $Image | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'An owned IIS role failed to start.' }
-        $ip = docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $name
-        if ($LASTEXITCODE -ne 0 -or $ip.Trim() -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'IIS container IP discovery failed.' }
-        $url = 'http://' + $ip.Trim()
-        [Environment]::SetEnvironmentVariable(('IIS_E2E_' + $role.ToUpperInvariant() + '_URL'), $url)
-        Wait-FixtureEndpoint -Url ($url + '/readyz')
+        foreach ($role in @('read', 'write')) {
+            [Environment]::SetEnvironmentVariable('SQL_SERVER', ('tcp:' + $nat[0].Gateway + ',' + $SqlPort))
+            [Environment]::SetEnvironmentVariable('SQL_PASSWORD', $credentials[$role])
+            [Environment]::SetEnvironmentVariable('OUTSYSTEMS_ROLE', $role)
+            [Environment]::SetEnvironmentVariable('SQL_MAX_POOL_SIZE', '2')
+            $name = 'relay-e2e-' + $owner + '-' + $role
+            docker run --detach --name $name --label "relay.e2e.owner=$owner" --isolation=process --network $Network `
+                --env SQL_SERVER --env SQL_PASSWORD --env OUTSYSTEMS_ROLE --env SQL_MAX_POOL_SIZE $Image | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'An owned IIS role failed to start.' }
+            $ip = docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $name
+            if ($LASTEXITCODE -ne 0 -or $ip.Trim() -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'IIS container IP discovery failed.' }
+            $url = 'http://' + $ip.Trim()
+            [Environment]::SetEnvironmentVariable(('IIS_E2E_' + $role.ToUpperInvariant() + '_URL'), $url)
+            Wait-FixtureEndpoint -Url ($url + '/readyz')
+        }
+        # Browser processes inherit endpoint coordinates only; passwords leave the child environment now.
+        foreach ($key in @('SQL_SERVER', 'SQL_PASSWORD', 'OUTSYSTEMS_ROLE', 'SQL_MAX_POOL_SIZE')) {
+            [Environment]::SetEnvironmentVariable($key, $null)
+        }
+        [Environment]::SetEnvironmentVariable('IIS_E2E_STATE', $statePath)
+        [Environment]::SetEnvironmentVariable('IIS_E2E_GATEWAY_URL', ('http://' + $GatewayAddress + ':' + $GatewayPort))
+        Write-Stage 'Actual IIS roles are SQL-ready; starting four serialized browser/viewport projects'
+        & npm.cmd run test:iis
+        if ($LASTEXITCODE -ne 0) { throw 'The real SQL browser acceptance suite failed.' }
+        Write-Stage 'Windows browser-to-IIS-to-SQL e2e suite passed'
     }
-    # Browser processes inherit endpoint coordinates only; passwords leave the child environment now.
-    foreach ($key in @('SQL_SERVER', 'SQL_PASSWORD', 'LAB_ROLE', 'SQL_MAX_POOL_SIZE')) {
-        [Environment]::SetEnvironmentVariable($key, $null)
+    finally {
+        $random.Dispose()
+        $credentials.Clear()
+        foreach ($key in $keys) { [Environment]::SetEnvironmentVariable($key, $previous[$key]) }
+        & (Join-Path $PSScriptRoot 'Stop-Fixture.ps1') -StatePath $statePath
     }
-    [Environment]::SetEnvironmentVariable('IIS_E2E_STATE', $statePath)
-    [Environment]::SetEnvironmentVariable('IIS_E2E_GATEWAY_URL', ('http://' + $GatewayAddress + ':' + $GatewayPort))
-    Write-Stage 'Actual IIS roles are SQL-ready; starting four serialized browser/viewport projects'
-    & npm.cmd run test:iis
-    if ($LASTEXITCODE -ne 0) { throw 'The real SQL browser acceptance suite failed.' }
-    Write-Stage 'Windows browser-to-IIS-to-SQL e2e suite passed'
 }
-finally {
-    $random.Dispose()
-    $credentials.Clear()
-    foreach ($key in $keys) { [Environment]::SetEnvironmentVariable($key, $previous[$key]) }
-    & (Join-Path $PSScriptRoot 'Stop-Fixture.ps1') -StatePath $statePath
-}
+
+Invoke-TestEndToEndMain @PSBoundParameters

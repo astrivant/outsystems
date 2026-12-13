@@ -21,7 +21,7 @@ spec:
             - -NoProfile
             - -NonInteractive
             - -File
-            - C:\lab\Initialize.ps1
+            - C:\outsystems\Initialize.ps1
           env:
             - name: SQL_SERVER
               value: {{ printf "sql-writer.%s.svc.cluster.local" .Values.namespaces.sql | quote }}

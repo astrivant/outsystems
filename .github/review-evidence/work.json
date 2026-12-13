@@ -11,7 +11,7 @@
     {
       "id": "outsystems",
       "kind": "project",
-      "label": "OutSystems IIS and SQL lab",
+      "label": "OutSystems",
       "path": "astrivant/outsystems",
       "host": "github",
       "url": "https://github.com/astrivant/outsystems"
@@ -28,7 +28,7 @@
     {
       "id": "repair",
       "kind": "branch",
-      "label": "Workload-owned GKE and scoped private delivery",
+      "label": "Workload-owned GKE, resource-aware IIS and queued SQL",
       "parent": "outsystems",
       "origin_project": "outsystems",
       "host": "github",

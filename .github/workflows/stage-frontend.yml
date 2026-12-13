@@ -86,7 +86,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'IIS image build failed.' }
       - name: Exercise the Windows service
         shell: pwsh
-        run: ./tests/services/iis/Test-Service.ps1 -Image relay-demo:iis
+        run: |
+          ./tests/services/iis/Test-Service.ps1 -Image relay-demo:iis -WorkerProcesses 1
+          ./tests/services/iis/Test-Service.ps1 -Image relay-demo:iis -WorkerProcesses 2 -Automatic
       - name: Exercise browser to IIS to real SQL
         shell: powershell
         timeout-minutes: 20

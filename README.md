@@ -1,7 +1,7 @@
-# Relay Supply
+# OutSystems
 
-Relay Supply demonstrates read/write service placement with a small electronics
-storefront. Its local preview uses browser-owned inventory; the GKE lab sends
+OutSystems uses the fictional Relay Supply storefront to demonstrate read/write service placement with a small electronics
+storefront. Its local preview uses browser-owned inventory; the GKE deployment sends
 bounded work through separate Windows IIS services to a persistent SQL Server.
 Independent node groups make each tier's capacity and bottlenecks visible.
 
@@ -9,7 +9,7 @@ Independent node groups make each tier's capacity and bottlenecks visible.
 **Table of contents**
 
 - [Quick start](#quick-start)
-- [Lab architecture](#lab-architecture)
+- [OutSystems architecture](#outsystems-architecture)
 - [Operations](#operations)
 - [Validation](#validation)
 - [Repository layout](#repository-layout)
@@ -29,7 +29,7 @@ npm run dev
 `public/runtime.json` with simulated inventory. The Windows image selects live
 same-origin APIs through its own `runtime.json`. The UI displays the selected mode.
 
-## Lab architecture
+## OutSystems architecture
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,7 @@ flowchart LR
 
 Cloud owns the project, state bucket, networking, node identities and scoped
 registry access. This repository owns the cluster and independent role pools in
-[`terraform/projects/lab/cluster`](terraform/projects/lab/cluster). The SQL reader
+[`terraform/projects/outsystems/cluster`](terraform/projects/outsystems/cluster). The SQL reader
 and writer pools have separate autoscaler bounds. A readable replica requires
 configured replication and readiness evidence before traffic moves to it.
 
@@ -62,10 +62,10 @@ Operational endpoints stay outside the public Gateway route allowlist.
 - [Helm configuration](helm/outsystems/README.md).
 - [Delivery and remaining acceptance](docs/delivery.md).
 
-The manual `lab-release.yml` workflow accepts verified version tags and publishes
+The manual `release.yml` workflow accepts verified version tags and publishes
 platform-qualified Linux/nginx and Windows/IIS images to the existing private
-registry. Its protected environment receives `GKE_LAB_CONFIGURATION` from Cloud's
-`projects configure-lab` command after the foundation has been deployed.
+registry. Its protected environment receives `OUTSYSTEMS_CONFIGURATION` from Cloud's
+`projects configure-outsystems` command after the foundation has been deployed.
 Release signing, remote permission tests and the paid deployment gate are part
 of the delivery acceptance described in the linked guide.
 
@@ -106,7 +106,7 @@ before changing the public application endpoint.
 
 | Path | Ownership |
 | --- | --- |
-| `src/`, `public/` | Frontend behavior and static inputs |
+| `pkg/frontend/`, `public/` | Frontend behavior and static inputs |
 | `services/iis/`, `services/nginx/` | Service Dockerfiles, startup code and operating guides |
 | `tests/` | Unit, browser, native container, chart, compiler and Terraform suites |
 | `scripts/` | Maintained validation, compilation and documentation tools |

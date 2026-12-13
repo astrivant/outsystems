@@ -43,7 +43,7 @@ test('live mode sends role-specific requests and applies the returned stock', as
     await route.fulfill({ json: { stock: 11 } });
   });
   await page.goto('/');
-  await expect(page.getByText('Live lab', { exact: true })).toBeVisible();
+  await expect(page.getByText('Live outsystems', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Order Airwave Headphones' }).click();
   await page.getByRole('button', { name: 'Confirm order', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Test order recorded');

@@ -101,6 +101,45 @@
             "maxReplicas": 2
           }
         },
+        "runtime": {
+          "type": "object",
+          "properties": {
+            "workerProcesses": {
+              "type": "string",
+              "description": "auto derives the worker ceiling from CPU, memory and SQL budgets; a quoted integer selects a fixed ceiling",
+              "default": "auto",
+              "pattern": "^(auto|[1-9][0-9]?)$"
+            },
+            "maxWorkerProcesses": {
+              "type": "integer",
+              "description": "Absolute IIS worker-process ceiling",
+              "default": 64,
+              "minimum": 1,
+              "maximum": 64
+            },
+            "memoryReservePercent": {
+              "type": "integer",
+              "description": "Pod memory percentage retained outside worker private-memory watermarks",
+              "default": 25,
+              "minimum": 0,
+              "maximum": 90
+            },
+            "minimumWorkerMemoryMiB": {
+              "type": "integer",
+              "description": "Minimum private-memory allocation used when selecting a process count",
+              "default": 256,
+              "minimum": 1,
+              "maximum": 65536
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "workerProcesses": "auto",
+            "maxWorkerProcesses": 64,
+            "memoryReservePercent": 25,
+            "minimumWorkerMemoryMiB": 256
+          }
+        },
         "resources": {
           "type": "object",
           "properties": {
@@ -170,7 +209,7 @@
         },
         "connectionPool": {
           "type": "integer",
-          "description": "Per-pod hard SQL connection pool ceiling",
+          "description": "Total SQL connection budget shared across the pod worker processes",
           "default": 8,
           "minimum": 1,
           "maximum": 64
@@ -206,6 +245,12 @@
           "replicas": 1,
           "maxReplicas": 2
         },
+        "runtime": {
+          "workerProcesses": "auto",
+          "maxWorkerProcesses": 64,
+          "memoryReservePercent": 25,
+          "minimumWorkerMemoryMiB": 256
+        },
         "resources": {
           "requests": {
             "cpu": "500m",
@@ -229,7 +274,7 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "Install the persistent single-writer SQL lab",
+          "description": "Install the persistent single-writer SQL service",
           "default": false
         },
         "bootstrap": {
@@ -660,6 +705,12 @@
       "write": {
         "replicas": 1,
         "maxReplicas": 2
+      },
+      "runtime": {
+        "workerProcesses": "auto",
+        "maxWorkerProcesses": 64,
+        "memoryReservePercent": 25,
+        "minimumWorkerMemoryMiB": 256
       },
       "resources": {
         "requests": {

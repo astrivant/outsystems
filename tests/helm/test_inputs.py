@@ -44,7 +44,7 @@ def test_hpa_schema_properties(tmp_path: Path, schema_snapshot: Snapshot) -> Non
         [
             "helm",
             "template",
-            "lab",
+            "outsystems",
             str(ROOT / "helm/outsystems"),
             "-f",
             str(chart / "values.yaml"),
@@ -52,7 +52,7 @@ def test_hpa_schema_properties(tmp_path: Path, schema_snapshot: Snapshot) -> Non
             schema_snapshot.version,
         ]
     )
-    projected = subprocess.check_output(["helm", "template", "lab", str(chart), "--kube-version", schema_snapshot.version])
+    projected = subprocess.check_output(["helm", "template", "outsystems", str(chart), "--kube-version", schema_snapshot.version])
     assert original == projected
     # The single-chart path executor takes its baseline from values.yaml; custom --values selects recursive discovery.
     run_tool(
@@ -103,7 +103,7 @@ def test_rollout_surge_is_inside_the_sql_connection_budget(tmp_path: Path, schem
     overrides = tmp_path / "values.yaml"
     overrides.write_text(yaml.safe_dump({"workloads": {"enabled": True}, "iis": {"image": IMAGE}, "sql": {"connectionBudget": 50}}))
     result = subprocess.run(
-        ["helm", "template", "lab", str(ROOT / "helm/outsystems"), "-f", str(overrides), "--kube-version", schema_snapshot.version],
+        ["helm", "template", "outsystems", str(ROOT / "helm/outsystems"), "-f", str(overrides), "--kube-version", schema_snapshot.version],
         capture_output=True,
         text=True,
     )
@@ -125,7 +125,7 @@ def test_generator_has_no_private_backend_or_control_plane_egress(schema_snapsho
         [
             "helm",
             "template",
-            "lab",
+            "outsystems",
             str(ROOT / "helm/outsystems"),
             "--set",
             "workloads.enabled=true",
@@ -177,5 +177,63 @@ def test_controller_profile_preserves_the_dedicated_core_class(schema_snapshot: 
     assert len(deployments) == 7
     for item in deployments:
         spec = item["spec"]["template"]["spec"]
-        assert spec["nodeSelector"] == {"kubernetes.io/os": "linux", "lab.astrivant.com/class": "core"}
-        assert {"key": "lab.astrivant.com/class", "operator": "Equal", "value": "core", "effect": "NoSchedule"} in spec["tolerations"]
+        assert spec["nodeSelector"] == {"kubernetes.io/os": "linux", "outsystems.astrivant.com/class": "core"}
+        assert {"key": "outsystems.astrivant.com/class", "operator": "Equal", "value": "core", "effect": "NoSchedule"} in spec[
+            "tolerations"
+        ]
+
+
+def test_iis_worker_configuration_uses_container_limits(schema_snapshot: Snapshot) -> None:
+    """
+    Trace the rendered pod limits into the worker configuration and its shared SQL budget.
+
+    Args:
+        schema_snapshot (Snapshot): Selected renderer capabilities for this compatibility coordinate.
+
+    Returns:
+        None: Both IIS roles derive resource hints from their own container limits.
+    """
+    manifest = subprocess.check_output(
+        [
+            "helm",
+            "template",
+            "outsystems",
+            str(ROOT / "helm/outsystems"),
+            "--set",
+            "workloads.enabled=true",
+            "--set-string",
+            "iis.image=" + IMAGE,
+            "--set-string",
+            "iis.resources.limits.cpu=1500m",
+            "--set-string",
+            "iis.resources.limits.memory=1Gi",
+            "--set",
+            "iis.connectionPool=7",
+            "--kube-version",
+            schema_snapshot.version,
+        ],
+        text=True,
+    )
+    deployments = [
+        item
+        for item in yaml.safe_load_all(manifest)
+        if item and item["kind"] == "Deployment" and item["metadata"]["name"] in {"iis-read", "iis-write"}
+    ]
+    assert len(deployments) == 2
+    for deployment in deployments:
+        container = deployment["spec"]["template"]["spec"]["containers"][0]
+        inputs = {item["name"]: item for item in container["env"]}
+        assert container["resources"]["limits"] == {"cpu": "1500m", "memory": "1Gi"}
+        assert inputs["IIS_CPU_LIMIT_MILLICORES"]["valueFrom"]["resourceFieldRef"] == {
+            "containerName": "iis",
+            "resource": "limits.cpu",
+            "divisor": "1m",
+        }
+        assert inputs["IIS_MEMORY_LIMIT_BYTES"]["valueFrom"]["resourceFieldRef"] == {
+            "containerName": "iis",
+            "resource": "limits.memory",
+            "divisor": "1",
+        }
+        assert inputs["IIS_WORKER_PROCESSES"]["value"] == "auto"
+        assert inputs["SQL_POD_CONNECTION_LIMIT"]["value"] == "7"
+        assert "SQL_MAX_POOL_SIZE" not in inputs

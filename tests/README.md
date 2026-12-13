@@ -10,7 +10,7 @@
 <!-- toc:end -->
 
 Tests are grouped by the behavior they exercise. The implementation stays under
-`src/`, `scripts/`, `services/` and `terraform/`; test cases, probes and synthetic
+`pkg/frontend/`, `scripts/`, `services/` and `terraform/`; test cases, probes and synthetic
 fixtures live together here.
 
 | Directory or entrypoint | Evidence | Supported execution |

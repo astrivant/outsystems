@@ -6,9 +6,9 @@ keda:
   crds:
     install: false
   nodeSelector:
-    lab.astrivant.com/class: core
+    outsystems.astrivant.com/class: core
   tolerations:
-  - key: lab.astrivant.com/class
+  - key: outsystems.astrivant.com/class
     operator: Equal
     value: core
     effect: NoSchedule
@@ -25,9 +25,9 @@ external-secrets:
   leaderElect: true
   nodeSelector:
     kubernetes.io/os: linux
-    lab.astrivant.com/class: core
+    outsystems.astrivant.com/class: core
   tolerations:
-  - key: lab.astrivant.com/class
+  - key: outsystems.astrivant.com/class
     operator: Equal
     value: core
     effect: NoSchedule
@@ -35,9 +35,9 @@ external-secrets:
     replicaCount: 2
     nodeSelector:
       kubernetes.io/os: linux
-      lab.astrivant.com/class: core
+      outsystems.astrivant.com/class: core
     tolerations:
-    - key: lab.astrivant.com/class
+    - key: outsystems.astrivant.com/class
       operator: Equal
       value: core
       effect: NoSchedule
@@ -45,9 +45,9 @@ external-secrets:
     replicaCount: 2
     nodeSelector:
       kubernetes.io/os: linux
-      lab.astrivant.com/class: core
+      outsystems.astrivant.com/class: core
     tolerations:
-    - key: lab.astrivant.com/class
+    - key: outsystems.astrivant.com/class
       operator: Equal
       value: core
       effect: NoSchedule
@@ -55,9 +55,9 @@ sealed-secrets:
   enabled: true
   nodeSelector:
     kubernetes.io/os: linux
-    lab.astrivant.com/class: core
+    outsystems.astrivant.com/class: core
   tolerations:
-  - key: lab.astrivant.com/class
+  - key: outsystems.astrivant.com/class
     operator: Equal
     value: core
     effect: NoSchedule
