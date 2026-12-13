@@ -98,7 +98,8 @@ pwsh -NoLogo -NoProfile -File scripts/ci/Test-PowerShell.ps1
 
 This restores pinned PSScriptAnalyzer and Pester packages into the ignored cache,
 checks Windows PowerShell 5.1 syntax, validates entrypoint structure, and runs the
-listener/bootstrap configuration tests. `scripts/powershell/EntryPoints.ps1`
+listener/bootstrap/worker configuration tests in a fresh process. This keeps the pinned
+Pester assembly separate from preloaded runner and analyzer modules. `scripts/powershell/EntryPoints.ps1`
 checks the finite script inventory; `-Write` wraps reviewed flat scripts using
 PowerShell's parser and preserves parameter forwarding.
 

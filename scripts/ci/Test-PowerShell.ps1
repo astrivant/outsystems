@@ -43,9 +43,12 @@ function Invoke-TestPowerShellMain {
     if (-not (Test-Path -LiteralPath $pester)) {
         Save-PSResource -Name Pester -Version $pin.pester_version -Repository PSGallery -Path $cache -TrustRepository -Quiet
     }
-    Import-Module $pester -Force
-    $result = Invoke-Pester -Path (Join-Path $root 'tests/services/iis/Configuration.Tests.ps1') -Output Detailed -PassThru
-    if ($result.FailedCount -gt 0) { throw 'PowerShell configuration contracts failed.' }
+    # Pester assemblies have process lifetime; isolate the pin from runner and analyzer module state.
+    $engine = Join-Path $PSHOME 'pwsh.exe'
+    if (-not (Test-Path -LiteralPath $engine)) { $engine = Join-Path $PSHOME 'pwsh' }
+    & $engine -NoLogo -NoProfile -NonInteractive -File (Join-Path $root 'tests/services/iis/Test-Configuration.ps1') `
+        -PesterModulePath $pester
+    if ($LASTEXITCODE -ne 0) { throw 'The isolated PowerShell configuration suite failed.' }
 }
 
 Invoke-TestPowerShellMain @PSBoundParameters
