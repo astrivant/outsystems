@@ -32,7 +32,7 @@ poetry run python -m scripts.crds \
 
 The final command writes INFO diagnostics to stderr and a JSON receipt to stdout.
 It reports a bundle directory under `.cache/crd-bundles/`, the aggregate manifest
-SHA-256, the complete `bundle.json` SHA-256, and definition/schema counts. `--debug` enables diagnostic logging.
+SHA-256, the complete `bundle.json` SHA-256, and definition/schema counts. `--debug` enables diagnostic logging. `--kubernetes-version` selects explicit Helm capabilities; compatibility jobs supply the same patch used by their validators.
 Pass the bundle's absolute path as `crd_bundle_path` and its reported digest as
 `crd_manifest_sha256`, plus the complete receipt digest as `crd_bundle_sha256`,
 to the [platform root](../terraform/projects/lab/platform/README.md).

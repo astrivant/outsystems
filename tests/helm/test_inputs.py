@@ -40,8 +40,19 @@ def test_hpa_schema_properties(tmp_path: Path, schema_snapshot: Snapshot) -> Non
     manifest.pop("dependencies")
     (chart / "Chart.yaml").write_text(yaml.safe_dump(manifest))
     # Disabled dependencies have separate integration gates; the owned manifest remains byte-equivalent.
-    original = subprocess.check_output(["helm", "template", "lab", str(ROOT / "helm/outsystems"), "-f", str(chart / "values.yaml")])
-    projected = subprocess.check_output(["helm", "template", "lab", str(chart)])
+    original = subprocess.check_output(
+        [
+            "helm",
+            "template",
+            "lab",
+            str(ROOT / "helm/outsystems"),
+            "-f",
+            str(chart / "values.yaml"),
+            "--kube-version",
+            schema_snapshot.version,
+        ]
+    )
+    projected = subprocess.check_output(["helm", "template", "lab", str(chart), "--kube-version", schema_snapshot.version])
     assert original == projected
     # The single-chart path executor takes its baseline from values.yaml; custom --values selects recursive discovery.
     run_tool(
@@ -78,12 +89,13 @@ def test_hpa_schema_properties(tmp_path: Path, schema_snapshot: Snapshot) -> Non
     )
 
 
-def test_rollout_surge_is_inside_the_sql_connection_budget(tmp_path: Path) -> None:
+def test_rollout_surge_is_inside_the_sql_connection_budget(tmp_path: Path, schema_snapshot: Snapshot) -> None:
     """
     Reject a ceiling that fits steady state while overcommitting rollout connections.
 
     Args:
         tmp_path (Path): Isolated render-only override file.
+        schema_snapshot (Snapshot): Selected renderer capabilities for this compatibility coordinate.
 
     Returns:
         None: The actual chart reports the failed SQL capacity invariant.
@@ -91,15 +103,20 @@ def test_rollout_surge_is_inside_the_sql_connection_budget(tmp_path: Path) -> No
     overrides = tmp_path / "values.yaml"
     overrides.write_text(yaml.safe_dump({"workloads": {"enabled": True}, "iis": {"image": IMAGE}, "sql": {"connectionBudget": 50}}))
     result = subprocess.run(
-        ["helm", "template", "lab", str(ROOT / "helm/outsystems"), "-f", str(overrides)], capture_output=True, text=True
+        ["helm", "template", "lab", str(ROOT / "helm/outsystems"), "-f", str(overrides), "--kube-version", schema_snapshot.version],
+        capture_output=True,
+        text=True,
     )
     assert result.returncode != 0
     assert "rollout surge" in result.stderr
 
 
-def test_generator_has_no_private_backend_or_control_plane_egress() -> None:
+def test_generator_has_no_private_backend_or_control_plane_egress(schema_snapshot: Snapshot) -> None:
     """
     Inspect actual policies while the synthetic workload is enabled without a public VIP.
+
+    Args:
+        schema_snapshot (Snapshot): Selected renderer capabilities for this compatibility coordinate.
 
     Returns:
         None: Generator egress admits DNS alone and database clients remain scoped.
@@ -114,6 +131,8 @@ def test_generator_has_no_private_backend_or_control_plane_egress() -> None:
             "workloads.enabled=true",
             "--set-string",
             "iis.image=" + IMAGE,
+            "--kube-version",
+            schema_snapshot.version,
         ],
         text=True,
     )
@@ -127,9 +146,12 @@ def test_generator_has_no_private_backend_or_control_plane_egress() -> None:
     assert sql["spec"]["ingress"][0]["ports"] == [{"protocol": "TCP", "port": 1433}]
 
 
-def test_controller_profile_preserves_the_dedicated_core_class() -> None:
+def test_controller_profile_preserves_the_dedicated_core_class(schema_snapshot: Snapshot) -> None:
     """
     Render the exact locked upstream controllers and inspect their effective scheduling.
+
+    Args:
+        schema_snapshot (Snapshot): Selected renderer capabilities for this compatibility coordinate.
 
     Returns:
         None: Every controller Deployment stays on Linux core capacity with explicit toleration.
@@ -144,6 +166,8 @@ def test_controller_profile_preserves_the_dedicated_core_class() -> None:
             "platform-system",
             "--values",
             str(ROOT / "helm/outsystems/references/values-controllers.yaml"),
+            "--kube-version",
+            schema_snapshot.version,
         ],
         text=True,
     )

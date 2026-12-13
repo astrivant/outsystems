@@ -25,3 +25,6 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 helm/*/charts/
+
+# Keep the schema tool native fallback outside project source.
+/schemas/

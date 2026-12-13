@@ -34,7 +34,8 @@ source commit even when another run refreshes metadata.
 
 CI resolves once, then sends the same manifest to three parallel compatibility
 jobs. Each job checks chart properties and all compiled CRD definitions using its
-exact Kubernetes patch. The official apiextensions OpenAPI source supplies the
+exact Kubernetes patch. That patch controls Helm capabilities as well as schema
+selection. The official apiextensions OpenAPI source supplies the
 CRD root omitted by the standalone catalog; its separate Kubernetes commit and
 content digests are frozen in the same manifest. Source, documentation and Terraform gates start
 independently. Reports retain GKE build, upstream patch, observation epoch, feed

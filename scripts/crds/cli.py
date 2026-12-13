@@ -99,7 +99,37 @@ def source_lock(root: Path) -> tuple[SourceLock, str]:
     return lock, digest(content)
 
 
-def build(root: Path, namespace: str, release: str) -> dict[str, str | int]:
+def render(archive: Path, namespace: str, release: str, overrides: dict[str, bool], kubernetes_version: str | None) -> bytes:
+    """
+    Render one chart with explicit source overrides and selected Kubernetes capabilities.
+
+    Args:
+        archive (Path): Chart archive or synthetic chart directory.
+        namespace (str): Conversion webhook namespace.
+        release (str): Controller release identity.
+        overrides (dict[str, bool]): Declared boolean dependency controls.
+        kubernetes_version (str | None): Exact upstream patch, otherwise Helm's native default.
+
+    Returns:
+        bytes: Complete rendered manifests within the compilation budget.
+
+    Raises:
+        CompilationError: Capabilities are malformed or rendered output exceeds its byte bound.
+    """
+    command = ["helm", "template", release, str(archive), "--namespace", namespace, "--include-crds"]
+    if kubernetes_version is not None:
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", kubernetes_version):
+            raise CompilationError("Renderer capabilities require an exact Kubernetes patch")
+        command.extend(["--kube-version", kubernetes_version])
+    for key, value in sorted(overrides.items()):
+        command.extend(["--set", f"{key}={str(value).lower()}"])
+    raw = subprocess.check_output(command, timeout=120)
+    if len(raw) > 64 * 1024 * 1024:
+        raise CompilationError("Public source rendering exceeds the compilation budget")
+    return raw
+
+
+def build(root: Path, namespace: str, release: str, kubernetes_version: str | None = None) -> dict[str, str | int]:
     """
     Render verified archives, compile definitions and write a source-bound artifact generation.
 
@@ -110,6 +140,7 @@ def build(root: Path, namespace: str, release: str) -> dict[str, str | int]:
         root (Path): Existing project checkout containing the reviewed source lock.
         namespace (str): Conversion webhook namespace.
         release (str): Controller release identity shared with Terraform.
+        kubernetes_version (str | None): Explicit renderer capabilities for a compatibility coordinate.
 
     Returns:
         dict[str, str | int]: Relative bundle path, manifest/receipt digests and checked definition/schema counts.
@@ -137,13 +168,8 @@ def build(root: Path, namespace: str, release: str) -> dict[str, str | int]:
         if digest(license_bytes) != source.license_sha256:
             raise CompilationError("Cached public license differs from its reviewed digest")
         archive = root / "helm/outsystems/charts" / f"{source.name}-{source.version}.tgz"
-        command = ["helm", "template", release, str(archive), "--namespace", namespace, "--include-crds"]
-        for key, value in sorted(source.overrides.items()):
-            command.extend(["--set", f"{key}={str(value).lower()}"])
-        LOGGER.info("Rendering public CRD source: chart=%s version=%s", source.name, source.version)
-        raw = subprocess.check_output(command, timeout=120)
-        if len(raw) > 64 * 1024 * 1024:
-            raise CompilationError("Public source rendering exceeds the compilation budget")
+        LOGGER.info("Rendering public CRD source: chart=%s version=%s kubernetes=%s", source.name, source.version, kubernetes_version)
+        raw = render(archive, namespace, release, source.overrides, kubernetes_version)
         rendered.append(RenderedSource(source, documents(raw), license_bytes))
     artifacts = compile_sources(tuple(rendered), namespace, release, lock_digest)
     # Include compiler and tool identities so derived generations stay separate after source changes.
@@ -155,6 +181,7 @@ def build(root: Path, namespace: str, release: str) -> dict[str, str | int]:
         "compiler": {path.name: digest(path.read_bytes()) for path in sorted(package.glob("*.py"))},
         "tools": {name: version(name) for name in ("attrs", "cattrs", "PyYAML", "ruamel.yaml")},
         "helm": helm_version,
+        "kubernetes_version": kubernetes_version,
     }
     relative = Path(".cache/crd-bundles") / digest(encoded(context))
     destination = root / relative
@@ -212,10 +239,11 @@ def main() -> None:
     parser.add_argument("--namespace", default="platform-system")
     parser.add_argument("--controller-release", default="controllers")
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument("--kubernetes-version", help="Exact upstream patch for renderer capabilities")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO, format="%(levelname)s %(message)s")
     try:
-        result = build(ROOT, args.namespace, args.controller_release)
+        result = build(ROOT, args.namespace, args.controller_release, args.kubernetes_version)
     except CompilationError as error:
         LOGGER.error("CRD compilation failed: %s", error)
         parser.exit(2)

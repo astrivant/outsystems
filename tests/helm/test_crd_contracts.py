@@ -39,14 +39,17 @@ class Compiled:
 
 
 @pytest.fixture(scope="module")
-def compiled() -> Compiled:
+def compiled(schema_snapshot: Snapshot) -> Compiled:
     """
     Build the exact pinned sources once for the related integration cases.
+
+    Args:
+        schema_snapshot (Snapshot): Selected Kubernetes patch shared by rendering and validation.
 
     Returns:
         Compiled: Real chart-derived definitions and the native validator prepared by the Helm gate.
     """
-    output = build(ROOT, "platform-system", "controllers")
+    output = build(ROOT, "platform-system", "controllers", schema_snapshot.version)
     relative = output["bundle"]
     assert isinstance(relative, str)
     path = ROOT / relative
