@@ -232,7 +232,12 @@ class AsyncClient:
         Raises:
             ClientError: A generic conflict lacks a structured receipt.
         """
-        status, value = await self._request("demo/read/" + work.operation + "/" + str(work.request_id))
+        try:
+            status, value = await self._request("demo/read/" + work.operation + "/" + str(work.request_id))
+        except ClientError as error:
+            # Receipt failures retain the write identity needed to resume uncertain completion.
+            error.work = work
+            raise
         if status == 409 and (not isinstance(value, dict) or value.get("state") != "rejected"):
             raise ClientError("The receipt conflicts with the requested work", status, work)
         return parse_outcome(value, status, work)

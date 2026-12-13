@@ -426,3 +426,54 @@ def test_async_retry_and_queued_completion() -> None:
         assert len(submitted) == 2 and len(set(submitted)) == 1 and reads == 2
 
     asyncio.run(scenario())
+
+
+def test_failed_receipt_poll_retains_work_in_both_clients() -> None:
+    """
+    Preserve recovery context after queue admission when the subsequent GET fails.
+
+    Returns:
+        None: Transport and HTTP poll failures retain the original write in sync and async paths.
+    """
+    work = WorkRequest("field", delta=2)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        """
+        Make the selected receipt lookup fail after a successful admission.
+
+        Args:
+            request (httpx.Request): Receipt lookup or initial write.
+
+        Returns:
+            httpx.Response: Broker admission for the initial write.
+
+        Raises:
+            httpx.ReadTimeout: The receipt cannot be observed yet.
+        """
+        if request.method == "POST":
+            return httpx.Response(202, json={**work.wire(), "state": "queued"})
+        raise httpx.ReadTimeout("Synthetic unavailable receipt", request=request)
+
+    config = evolve(CONFIG, attempts=1)
+    with Client(config, transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(TransportError) as error:
+            client.wait(client.submit(work), interval=0.001)
+        assert error.value.work == work
+
+    async def scenario() -> None:
+        """
+        Apply the same recovery guarantee to an event-loop-owned client.
+
+        Returns:
+            None: A poll failure carries its original write.
+        """
+        async with AsyncClient(config, transport=httpx.MockTransport(handler)) as client:
+            with pytest.raises(TransportError) as error:
+                await client.wait(await client.submit(work), interval=0.001)
+            assert error.value.work == work
+        async with AsyncClient(config, transport=httpx.MockTransport(lambda _: httpx.Response(503))) as client:
+            with pytest.raises(ClientError) as unavailable:
+                await client.receipt(work)
+            assert unavailable.value.work == work and unavailable.value.status_code == 503
+
+    asyncio.run(scenario())
