@@ -17,13 +17,25 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     private static readonly string Server = Runtime["SQL_SERVER"];
     private static readonly string Password = Runtime["SQL_PASSWORD"];
     private static readonly int PoolSize = ReadPoolSize();
-    private static readonly int WorkerProcesses = ReadRuntimeInteger("IIS_WORKER_PROCESSES_EFFECTIVE", 1);
-    private static readonly int PodConnectionBudget = ReadRuntimeInteger("IIS_SQL_POD_CONNECTION_BUDGET", PoolSize);
-    private static readonly int CpuLimitMillicores = ReadRuntimeInteger("IIS_CPU_LIMIT_MILLICORES", Environment.ProcessorCount * 1000);
+    private static readonly int WorkerProcesses = ReadRuntimeInteger(
+        "IIS_WORKER_PROCESSES_EFFECTIVE",
+        1
+    );
+    private static readonly int PodConnectionBudget = ReadRuntimeInteger(
+        "IIS_SQL_POD_CONNECTION_BUDGET",
+        PoolSize
+    );
+    private static readonly int CpuLimitMillicores = ReadRuntimeInteger(
+        "IIS_CPU_LIMIT_MILLICORES",
+        Environment.ProcessorCount * 1000
+    );
     private static readonly bool RuntimeConfigured = !String.IsNullOrEmpty(Runtime["IIS_WORKER_PROCESSES_EFFECTIVE"])
         && !String.IsNullOrEmpty(Runtime["IIS_SQL_POD_CONNECTION_BUDGET"]);
     private static readonly int ProcessId = ReadProcessId();
-    private static readonly SemaphoreSlim Admission = new SemaphoreSlim(PoolSize, PoolSize);
+    private static readonly SemaphoreSlim Admission = new SemaphoreSlim(
+        PoolSize,
+        PoolSize
+    );
     private static long completed, failed, inflight, elapsedTicks;
     private static int lastSqlErrorNumber, lastSqlErrorClass, lastSqlErrorState;
 
@@ -35,8 +47,16 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     private static System.Collections.Generic.IReadOnlyDictionary<string, string> ReadEnvironment()
     {
         var values = new System.Collections.Generic.Dictionary<string, string>();
-        foreach (string name in new[] { "OUTSYSTEMS_ROLE", "SQL_SERVER", "SQL_PASSWORD", "SQL_MAX_POOL_SIZE",
-            "IIS_WORKER_PROCESSES_EFFECTIVE", "IIS_SQL_POD_CONNECTION_BUDGET", "IIS_CPU_LIMIT_MILLICORES" })
+        foreach (string name in new[]
+        {
+            "OUTSYSTEMS_ROLE",
+            "SQL_SERVER",
+            "SQL_PASSWORD",
+            "SQL_MAX_POOL_SIZE",
+            "IIS_WORKER_PROCESSES_EFFECTIVE",
+            "IIS_SQL_POD_CONNECTION_BUDGET",
+            "IIS_CPU_LIMIT_MILLICORES"
+        })
             values[name] = Environment.GetEnvironmentVariable(name);
         return new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(values);
     }
@@ -45,11 +65,17 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     /// <param name="name">Owned snapshot field.</param>
     /// <param name="fallback">Legacy single-process default.</param>
     /// <returns>A positive configured integer.</returns>
-    private static int ReadRuntimeInteger(string name, int fallback)
+    private static int ReadRuntimeInteger(
+        string name,
+        int fallback
+    )
     {
         if (String.IsNullOrEmpty(Runtime[name])) return fallback;
         int value;
-        if (!Int32.TryParse(Runtime[name], out value) || value < 1)
+        if (!Int32.TryParse(
+            Runtime[name],
+            out value
+        ) || value < 1)
             throw new InvalidOperationException("An IIS runtime budget is invalid.");
         return value;
     }
@@ -66,19 +92,36 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     private static void WriteStatus(HttpContext context)
     {
         int workerSlots, ioSlots, maxWorkerSlots, maxIoSlots;
-        ThreadPool.GetAvailableThreads(out workerSlots, out ioSlots);
-        ThreadPool.GetMaxThreads(out maxWorkerSlots, out maxIoSlots);
+        ThreadPool.GetAvailableThreads(
+            out workerSlots,
+            out ioSlots
+        );
+        ThreadPool.GetMaxThreads(
+            out maxWorkerSlots,
+            out maxIoSlots
+        );
         using (var process = Process.GetCurrentProcess())
-            context.Response.Write(new JavaScriptSerializer().Serialize(new {
-                runtimeConfigured = RuntimeConfigured, sqlConfigured = !String.IsNullOrEmpty(Server) && !String.IsNullOrEmpty(Password),
-                lastSqlErrorNumber = Volatile.Read(ref lastSqlErrorNumber), lastSqlErrorClass = Volatile.Read(ref lastSqlErrorClass),
+            context.Response.Write(new JavaScriptSerializer().Serialize(new
+            {
+                runtimeConfigured = RuntimeConfigured,
+                sqlConfigured = !String.IsNullOrEmpty(Server) && !String.IsNullOrEmpty(Password),
+                lastSqlErrorNumber = Volatile.Read(ref lastSqlErrorNumber),
+                lastSqlErrorClass = Volatile.Read(ref lastSqlErrorClass),
                 lastSqlErrorState = Volatile.Read(ref lastSqlErrorState),
-                processId = ProcessId, workerProcesses = WorkerProcesses, sqlPoolPerProcess = PoolSize,
-                sqlPodConnectionBudget = PodConnectionBudget, configuredCpuMillicores = CpuLimitMillicores,
-                clrReportedProcessors = Environment.ProcessorCount, processThreads = process.Threads.Count,
-                cpuSeconds = process.TotalProcessorTime.TotalSeconds, workingSetBytes = process.WorkingSet64,
-                privateMemoryBytes = process.PrivateMemorySize64, availableWorkerThreadSlots = workerSlots,
-                maximumWorkerThreadSlots = maxWorkerSlots, availableIoThreadSlots = ioSlots, maximumIoThreadSlots = maxIoSlots
+                processId = ProcessId,
+                workerProcesses = WorkerProcesses,
+                sqlPoolPerProcess = PoolSize,
+                sqlPodConnectionBudget = PodConnectionBudget,
+                configuredCpuMillicores = CpuLimitMillicores,
+                clrReportedProcessors = Environment.ProcessorCount,
+                processThreads = process.Threads.Count,
+                cpuSeconds = process.TotalProcessorTime.TotalSeconds,
+                workingSetBytes = process.WorkingSet64,
+                privateMemoryBytes = process.PrivateMemorySize64,
+                availableWorkerThreadSlots = workerSlots,
+                maximumWorkerThreadSlots = maxWorkerSlots,
+                availableIoThreadSlots = ioSlots,
+                maximumIoThreadSlots = maxIoSlots
             }));
     }
 
@@ -94,7 +137,10 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     private static int ReadPoolSize()
     {
         int size;
-        if (!Int32.TryParse(Runtime["SQL_MAX_POOL_SIZE"] ?? "8", out size) || size < 1 || size > 64)
+        if (!Int32.TryParse(
+            Runtime["SQL_MAX_POOL_SIZE"] ?? "8",
+            out size
+        ) || size < 1 || size > 64)
             throw new InvalidOperationException("SQL_MAX_POOL_SIZE requires an integer from 1 through 64.");
         return size;
     }
@@ -102,7 +148,11 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     /// <summary>Read a fixed repository-owned query, independently of request input.</summary>
     private static string Query(string name)
     {
-        return File.ReadAllText(Path.Combine(HttpRuntime.AppDomainAppPath, "Queries", name + ".sql"));
+        return File.ReadAllText(Path.Combine(
+            HttpRuntime.AppDomainAppPath,
+            "Queries",
+            name + ".sql"
+        ));
     }
 
     /// <summary>Build the role-specific, bounded, encrypted outsystems connection contract.</summary>
@@ -110,10 +160,17 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     {
         if (String.IsNullOrEmpty(Server) || String.IsNullOrEmpty(Password) || (Role != "read" && Role != "write"))
             throw new InvalidOperationException("The SQL runtime configuration is incomplete.");
-        var settings = new SqlConnectionStringBuilder {
-            DataSource = Server, InitialCatalog = "outsystems", UserID = "relay_" + Role,
-            Password = Password, Encrypt = true, TrustServerCertificate = true,
-            ConnectTimeout = 3, MaxPoolSize = PoolSize, ApplicationName = "relay-" + Role
+        var settings = new SqlConnectionStringBuilder
+        {
+            DataSource = Server,
+            InitialCatalog = "outsystems",
+            UserID = "relay_" + Role,
+            Password = Password,
+            Encrypt = true,
+            TrustServerCertificate = true,
+            ConnectTimeout = 3,
+            MaxPoolSize = PoolSize,
+            ApplicationName = "relay-" + Role
         };
         return new SqlConnection(settings.ConnectionString);
     }
@@ -125,13 +182,24 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     /// <param name="adjustment">Select the correction receipt resource.</param>
     /// <param name="cancel">Owned operation cancellation.</param>
     /// <returns>Completion after closing the receipt reader.</returns>
-    private static async Task WriteReceipt(HttpContext context, SqlConnection connection, Guid identity,
-        bool adjustment, CancellationToken cancel)
+    private static async Task WriteReceipt(
+        HttpContext context,
+        SqlConnection connection,
+        Guid identity,
+        bool adjustment,
+        CancellationToken cancel
+    )
     {
-        using (var command = new SqlCommand(Query(adjustment ? "adjustment-receipt" : "receipt"), connection))
+        using (var command = new SqlCommand(
+            Query(adjustment ? "adjustment-receipt" : "receipt"),
+            connection
+        ))
         {
             command.CommandTimeout = 3;
-            command.Parameters.Add("@request", SqlDbType.UniqueIdentifier).Value = identity;
+            command.Parameters.Add(
+                "@request",
+                SqlDbType.UniqueIdentifier
+            ).Value = identity;
             var json = new System.Text.StringBuilder();
             using (var reader = await command.ExecuteReaderAsync(cancel))
                 while (await reader.ReadAsync(cancel)) json.Append(reader.GetString(0));
@@ -140,14 +208,24 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
             if (rows.Length == 0)
             {
                 context.Response.StatusCode = 202;
-                context.Response.Write(serializer.Serialize(new { requestId = identity.ToString(), state = "queued" }));
+                context.Response.Write(serializer.Serialize(new
+                {
+                    requestId = identity.ToString(),
+                    state = "queued"
+                }));
                 return;
             }
             var row = rows[0];
-            bool accepted = Convert.ToBoolean(row["accepted"], CultureInfo.InvariantCulture);
-            var result = new System.Collections.Generic.Dictionary<string, object> {
-                { "requestId", row["request_id"] }, { "itemId", row["item_id"] },
-                { "state", accepted ? "complete" : "rejected" }, { "stock", row["stock"] }
+            bool accepted = Convert.ToBoolean(
+                row["accepted"],
+                CultureInfo.InvariantCulture
+            );
+            var result = new System.Collections.Generic.Dictionary<string, object>
+            {
+                { "requestId", row["request_id"] },
+                { "itemId", row["item_id"] },
+                { "state", accepted ? "complete" : "rejected" },
+                { "stock", row["stock"] }
             };
             if (adjustment) result["delta"] = row["delta"];
             context.Response.StatusCode = accepted ? 200 : 409;
@@ -177,8 +255,14 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                 string labels = "{process_id=\"" + ProcessId.ToString(CultureInfo.InvariantCulture) + "\"}";
                 context.Response.Write("relay_requests_total" + labels + " " + Interlocked.Read(ref completed) + "\n"
                     + "relay_failures_total" + labels + " " + Interlocked.Read(ref failed) + "\n"
-                    + "relay_inflight" + labels + " " + Math.Max(0, Interlocked.Read(ref inflight) - 1) + "\n"
-                    + "relay_request_seconds_sum" + labels + " " + (Interlocked.Read(ref elapsedTicks) / (double)Stopwatch.Frequency).ToString("R", CultureInfo.InvariantCulture) + "\n");
+                    + "relay_inflight" + labels + " " + Math.Max(
+                        0,
+                        Interlocked.Read(ref inflight) - 1
+                    ) + "\n"
+                    + "relay_request_seconds_sum" + labels + " " + (Interlocked.Read(ref elapsedTicks) / (double)Stopwatch.Frequency).ToString(
+                        "R",
+                        CultureInfo.InvariantCulture
+                    ) + "\n");
                 context.Response.Write("relay_worker_processes_configured " + WorkerProcesses + "\n"
                     + "relay_sql_pool_limit " + PoolSize + "\n"
                     + "relay_sql_pod_connection_budget " + PodConnectionBudget + "\n"
@@ -189,11 +273,20 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
             bool read = path == "/demo/read/items" && context.Request.HttpMethod == "GET" && Role == "read";
             bool adjustment = path == "/demo/write/inventory-adjustments";
             bool write = (path == "/demo/write/orders" || adjustment) && context.Request.HttpMethod == "POST" && Role == "write";
-            bool adjustmentLookup = path.StartsWith("/demo/read/inventory-adjustments/", StringComparison.Ordinal);
-            bool lookup = (path.StartsWith("/demo/read/orders/", StringComparison.Ordinal) || adjustmentLookup)
+            bool adjustmentLookup = path.StartsWith(
+                "/demo/read/inventory-adjustments/",
+                StringComparison.Ordinal
+            );
+            bool lookup = (path.StartsWith(
+                "/demo/read/orders/",
+                StringComparison.Ordinal
+            ) || adjustmentLookup)
                 && context.Request.HttpMethod == "GET" && Role == "read";
             Guid receiptId;
-            if (lookup && !Guid.TryParse(path.Substring(path.LastIndexOf('/') + 1), out receiptId))
+            if (lookup && !Guid.TryParse(
+                path.Substring(path.LastIndexOf('/') + 1),
+                out receiptId
+            ))
             { context.Response.StatusCode = 400; return; }
             if (!ready && !read && !write && !lookup) { context.Response.StatusCode = 404; return; }
             if (!await Admission.WaitAsync(100)) { context.Response.StatusCode = 429; return; }
@@ -205,12 +298,21 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                     await connection.OpenAsync(timeout.Token);
                     if (lookup)
                     {
-                        await WriteReceipt(context, connection, Guid.Parse(path.Substring(path.LastIndexOf('/') + 1)), adjustmentLookup, timeout.Token);
+                        await WriteReceipt(
+                            context,
+                            connection,
+                            Guid.Parse(path.Substring(path.LastIndexOf('/') + 1)),
+                            adjustmentLookup,
+                            timeout.Token
+                        );
                         return;
                     }
                     Order submitted = null;
                     Guid submittedId = Guid.Empty;
-                    using (var command = new SqlCommand(Query(ready ? "ready" : read ? "items" : adjustment ? "adjustment" : "order"), connection))
+                    using (var command = new SqlCommand(
+                        Query(ready ? "ready" : read ? "items" : adjustment ? "adjustment" : "order"),
+                        connection
+                    ))
                     {
                         command.CommandTimeout = 3;
                         if (write)
@@ -220,23 +322,44 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                             using (var stream = new StreamReader(context.Request.InputStream))
                             {
                                 var buffer = new char[8193];
-                                int length = await stream.ReadBlockAsync(buffer, 0, buffer.Length);
+                                int length = await stream.ReadBlockAsync(
+                                    buffer,
+                                    0,
+                                    buffer.Length
+                                );
                                 if (length > 8192) { context.Response.StatusCode = 413; return; }
-                                body = new string(buffer, 0, length);
+                                body = new string(
+                                    buffer,
+                                    0,
+                                    length
+                                );
                             }
                             Order request;
                             try
                             {
                                 var data = new JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string, object>>(body);
                                 object rawId, rawItem, rawDelta;
-                                if (data == null || !data.TryGetValue("requestId", out rawId) || !(rawId is string)
-                                    || !data.TryGetValue("itemId", out rawItem) || !(rawItem is string)
+                                if (data == null || !data.TryGetValue(
+                                    "requestId",
+                                    out rawId
+                                ) || !(rawId is string)
+                                    || !data.TryGetValue(
+                                        "itemId",
+                                        out rawItem
+                                    ) || !(rawItem is string)
                                     || data.Count != (adjustment ? 3 : 2))
                                 { context.Response.StatusCode = 400; return; }
-                                request = new Order { requestId = (string)rawId, itemId = (string)rawItem };
+                                request = new Order
+                                {
+                                    requestId = (string)rawId,
+                                    itemId = (string)rawItem
+                                };
                                 if (adjustment)
                                 {
-                                    if (!data.TryGetValue("delta", out rawDelta) || !(rawDelta is int))
+                                    if (!data.TryGetValue(
+                                        "delta",
+                                        out rawDelta
+                                    ) || !(rawDelta is int))
                                     { context.Response.StatusCode = 400; return; }
                                     request.delta = (int)rawDelta;
                                 }
@@ -244,7 +367,10 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                             catch (ArgumentException) { context.Response.StatusCode = 400; return; }
                             catch (InvalidOperationException) { context.Response.StatusCode = 400; return; }
                             Guid id;
-                            if (request == null || !Guid.TryParse(request.requestId, out id)
+                            if (request == null || !Guid.TryParse(
+                                request.requestId,
+                                out id
+                            )
                                 || (request.itemId != "airwave" && request.itemId != "link" && request.itemId != "field"))
                             { context.Response.StatusCode = 400; return; }
                             if (adjustment && (!request.delta.HasValue || request.delta == 0 || request.delta < -1000000 || request.delta > 1000000))
@@ -252,16 +378,30 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                             if (!adjustment && request.delta.HasValue) { context.Response.StatusCode = 400; return; }
                             submitted = request;
                             submittedId = id;
-                            command.Parameters.Add("@request", SqlDbType.UniqueIdentifier).Value = id;
-                            command.Parameters.Add("@item", SqlDbType.NVarChar, 32).Value = request.itemId;
-                            if (adjustment) command.Parameters.Add("@delta", SqlDbType.Int).Value = request.delta.Value;
+                            command.Parameters.Add(
+                                "@request",
+                                SqlDbType.UniqueIdentifier
+                            ).Value = id;
+                            command.Parameters.Add(
+                                "@item",
+                                SqlDbType.NVarChar,
+                                32
+                            ).Value = request.itemId;
+                            if (adjustment) command.Parameters.Add(
+                                "@delta",
+                                SqlDbType.Int
+                            ).Value = request.delta.Value;
                         }
                         if (read)
                         {
                             var rows = new System.Collections.Generic.List<object>();
                             using (var reader = await command.ExecuteReaderAsync(timeout.Token))
                                 while (await reader.ReadAsync(timeout.Token))
-                                    rows.Add(new { id = reader.GetString(0), stock = reader.GetInt32(1) });
+                                    rows.Add(new
+                                    {
+                                        id = reader.GetString(0),
+                                        stock = reader.GetInt32(1)
+                                    });
                             context.Response.Write(new JavaScriptSerializer().Serialize(rows));
                         }
                         else
@@ -272,7 +412,13 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                                 // Business rejection has a committed receipt; payload conflicts retain their diagnostic status.
                                 if (error.Number != 50001 || submitted == null) throw;
                             }
-                            if (submitted != null) await WriteReceipt(context, connection, submittedId, adjustment, timeout.Token);
+                            if (submitted != null) await WriteReceipt(
+                                context,
+                                connection,
+                                submittedId,
+                                adjustment,
+                                timeout.Token
+                            );
                             else context.Response.Write("{\"status\":\"ready\"}");
                         }
                     }
@@ -283,9 +429,18 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
         catch (SqlException error)
         {
             // Keep dependency diagnostics numeric; credentials, endpoints and database messages stay private.
-            Interlocked.Exchange(ref lastSqlErrorNumber, error.Number);
-            Interlocked.Exchange(ref lastSqlErrorClass, (int)error.Class);
-            Interlocked.Exchange(ref lastSqlErrorState, (int)error.State);
+            Interlocked.Exchange(
+                ref lastSqlErrorNumber,
+                error.Number
+            );
+            Interlocked.Exchange(
+                ref lastSqlErrorClass,
+                (int)error.Class
+            );
+            Interlocked.Exchange(
+                ref lastSqlErrorState,
+                (int)error.State
+            );
             Interlocked.Increment(ref failed);
             context.Response.StatusCode = error.Number == 50001 || error.Number == 50002 ? 409 : 503;
             context.Response.Write("{\"error\":\"work-unavailable\"}");
@@ -296,8 +451,15 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
         {
             Interlocked.Decrement(ref inflight);
             Interlocked.Increment(ref completed);
-            Interlocked.Add(ref elapsedTicks, clock.ElapsedTicks);
-            Trace.TraceInformation("Relay work finished: role={0} status={1}", Role, context.Response.StatusCode);
+            Interlocked.Add(
+                ref elapsedTicks,
+                clock.ElapsedTicks
+            );
+            Trace.TraceInformation(
+                "Relay work finished: role={0} status={1}",
+                Role,
+                context.Response.StatusCode
+            );
         }
     }
 
