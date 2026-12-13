@@ -1,0 +1,2771 @@
+{
+  "measurement": {
+    "base": "e723e0f781d16bb6b475fec3b833033c93a22c2a",
+    "merge_base": "e723e0f781d16bb6b475fec3b833033c93a22c2a",
+    "head": "650ba612f5abdfa4010165d891d2e8828c65ecf6",
+    "classifier": "Pygments 2.21.0",
+    "deltas": [
+      {
+        "before": ".config/crd-sources.lock.json",
+        "after": ".config/crd-sources.lock.json",
+        "added": 48,
+        "deleted": 0
+      },
+      {
+        "before": ".config/eslint.config.mjs",
+        "after": ".config/eslint.config.mjs",
+        "added": 15,
+        "deleted": 0
+      },
+      {
+        "before": ".config/native-tools.json",
+        "after": ".config/native-tools.json",
+        "added": 5,
+        "deleted": 0
+      },
+      {
+        "before": ".config/observability-palette.json",
+        "after": ".config/observability-palette.json",
+        "added": 12,
+        "deleted": 0
+      },
+      {
+        "before": ".config/observability-tools.json",
+        "after": ".config/observability-tools.json",
+        "added": 10,
+        "deleted": 0
+      },
+      {
+        "before": ".config/observability.json",
+        "after": ".config/observability.json",
+        "added": 159,
+        "deleted": 0
+      },
+      {
+        "before": ".config/schemas/README.md",
+        "after": ".config/schemas/README.md",
+        "added": 50,
+        "deleted": 0
+      },
+      {
+        "before": ".config/schemas/policy.json",
+        "after": ".config/schemas/policy.json",
+        "added": 5,
+        "deleted": 0
+      },
+      {
+        "before": ".config/typing/google/__init__.pyi",
+        "after": ".config/typing/google/__init__.pyi",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": ".config/typing/google/cloud/__init__.pyi",
+        "after": ".config/typing/google/cloud/__init__.pyi",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": ".config/typing/google/cloud/storage/__init__.pyi",
+        "after": ".config/typing/google/cloud/storage/__init__.pyi",
+        "added": 21,
+        "deleted": 0
+      },
+      {
+        "before": ".config/typing/hypothesis_helm/__init__.pyi",
+        "after": ".config/typing/hypothesis_helm/__init__.pyi",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": ".config/typing/hypothesis_helm/schemas/__init__.pyi",
+        "after": ".config/typing/hypothesis_helm/schemas/__init__.pyi",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": ".config/typing/hypothesis_helm/schemas/kubernetes/__init__.pyi",
+        "after": ".config/typing/hypothesis_helm/schemas/kubernetes/__init__.pyi",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": ".config/typing/hypothesis_helm/schemas/kubernetes/conformity.pyi",
+        "after": ".config/typing/hypothesis_helm/schemas/kubernetes/conformity.pyi",
+        "added": 17,
+        "deleted": 0
+      },
+      {
+        "before": ".config/windows-e2e.json",
+        "after": ".config/windows-e2e.json",
+        "added": 6,
+        "deleted": 0
+      },
+      {
+        "before": ".dockerignore",
+        "after": ".dockerignore",
+        "added": 34,
+        "deleted": 2
+      },
+      {
+        "before": ".github/CODEOWNERS",
+        "after": ".github/CODEOWNERS",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": ".github/workflows/frontend.yml",
+        "after": ".github/workflows/frontend.yml",
+        "added": 21,
+        "deleted": 98
+      },
+      {
+        "before": ".github/workflows/release.yml",
+        "after": ".github/workflows/release.yml",
+        "added": 141,
+        "deleted": 0
+      },
+      {
+        "before": ".github/workflows/stage-frontend.yml",
+        "after": ".github/workflows/stage-frontend.yml",
+        "added": 140,
+        "deleted": 0
+      },
+      {
+        "before": ".github/workflows/stage-infrastructure.yml",
+        "after": ".github/workflows/stage-infrastructure.yml",
+        "added": 281,
+        "deleted": 0
+      },
+      {
+        "before": ".gitignore",
+        "after": ".gitignore",
+        "added": 24,
+        "deleted": 0
+      },
+      {
+        "before": ".pre-commit-config.yaml",
+        "after": ".pre-commit-config.yaml",
+        "added": 40,
+        "deleted": 0
+      },
+      {
+        "before": "Brewfile",
+        "after": "Brewfile",
+        "added": 9,
+        "deleted": 0
+      },
+      {
+        "before": "Dockerfile.linux",
+        "after": "Dockerfile.linux",
+        "added": 0,
+        "deleted": 2
+      },
+      {
+        "before": "Dockerfile.windows",
+        "after": "Dockerfile.windows",
+        "added": 0,
+        "deleted": 4
+      },
+      {
+        "before": "README.md",
+        "after": "README.md",
+        "added": 134,
+        "deleted": 12
+      },
+      {
+        "before": "SKILL.md",
+        "after": "SKILL.md",
+        "added": 33,
+        "deleted": 0
+      },
+      {
+        "before": "docs/adaptive-concurrency.md",
+        "after": "docs/adaptive-concurrency.md",
+        "added": 116,
+        "deleted": 0
+      },
+      {
+        "before": "docs/api.md",
+        "after": "docs/api.md",
+        "added": 42,
+        "deleted": 0
+      },
+      {
+        "before": "docs/crd-bootstrap.md",
+        "after": "docs/crd-bootstrap.md",
+        "added": 154,
+        "deleted": 0
+      },
+      {
+        "before": "docs/database-recovery.md",
+        "after": "docs/database-recovery.md",
+        "added": 205,
+        "deleted": 0
+      },
+      {
+        "before": "docs/delivery.md",
+        "after": "docs/delivery.md",
+        "added": 122,
+        "deleted": 0
+      },
+      {
+        "before": "docs/load-studies.md",
+        "after": "docs/load-studies.md",
+        "added": 251,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems-restore/.hypothesis-helm.yaml",
+        "after": "helm/outsystems-restore/.hypothesis-helm.yaml",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems-restore/Chart.yaml",
+        "after": "helm/outsystems-restore/Chart.yaml",
+        "added": 6,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems-restore/README.md",
+        "after": "helm/outsystems-restore/README.md",
+        "added": 63,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems-restore/constraints.json",
+        "after": "helm/outsystems-restore/constraints.json",
+        "added": 27,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems-restore/references/values-property-tests.yaml",
+        "after": "helm/outsystems-restore/references/values-property-tests.yaml",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems-restore/templates/restore/_helpers.tpl",
+        "after": "helm/outsystems-restore/templates/restore/_helpers.tpl",
+        "added": 14,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems-restore/templates/restore/job.yaml",
+        "after": "helm/outsystems-restore/templates/restore/job.yaml",
+        "added": 92,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems-restore/templates/restore/serviceaccount.yaml",
+        "after": "helm/outsystems-restore/templates/restore/serviceaccount.yaml",
+        "added": 9,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems-restore/values.schema.json",
+        "after": "helm/outsystems-restore/values.schema.json",
+        "added": 382,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems-restore/values.yaml",
+        "after": "helm/outsystems-restore/values.yaml",
+        "added": 71,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/.hypothesis-helm.yaml",
+        "after": "helm/outsystems/.hypothesis-helm.yaml",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/Chart.lock",
+        "after": "helm/outsystems/Chart.lock",
+        "added": 15,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/Chart.yaml",
+        "after": "helm/outsystems/Chart.yaml",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/LICENSES/NOTICE",
+        "after": "helm/outsystems/LICENSES/NOTICE",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/LICENSES/external-secrets/LICENSE",
+        "after": "helm/outsystems/LICENSES/external-secrets/LICENSE",
+        "added": 202,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/LICENSES/keda/LICENSE",
+        "after": "helm/outsystems/LICENSES/keda/LICENSE",
+        "added": 204,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/LICENSES/kube-prometheus-stack/LICENSE",
+        "after": "helm/outsystems/LICENSES/kube-prometheus-stack/LICENSE",
+        "added": 201,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/LICENSES/sealed-secrets/LICENSE",
+        "after": "helm/outsystems/LICENSES/sealed-secrets/LICENSE",
+        "added": 201,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/README.md",
+        "after": "helm/outsystems/README.md",
+        "added": 344,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/constraints.json",
+        "after": "helm/outsystems/constraints.json",
+        "added": 488,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/acraccesstokens.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/acraccesstokens.generators.external-secrets.io.yaml",
+        "added": 131,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/alertmanagerconfigs.monitoring.coreos.com.yaml",
+        "after": "helm/outsystems/crds/alertmanagerconfigs.monitoring.coreos.com.yaml",
+        "added": 6438,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/alertmanagers.monitoring.coreos.com.yaml",
+        "after": "helm/outsystems/crds/alertmanagers.monitoring.coreos.com.yaml",
+        "added": 4791,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/beyondtrustworkloadcredentialsdynamicsecrets.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/beyondtrustworkloadcredentialsdynamicsecrets.generators.external-secrets.io.yaml",
+        "added": 126,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/cloudeventsources.eventing.keda.sh.yaml",
+        "after": "helm/outsystems/crds/cloudeventsources.eventing.keda.sh.yaml",
+        "added": 150,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/cloudsmithaccesstokens.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/cloudsmithaccesstokens.generators.external-secrets.io.yaml",
+        "added": 68,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/clustercloudeventsources.eventing.keda.sh.yaml",
+        "after": "helm/outsystems/crds/clustercloudeventsources.eventing.keda.sh.yaml",
+        "added": 150,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/clusterexternalsecrets.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/clusterexternalsecrets.external-secrets.io.yaml",
+        "added": 1170,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/clustergenerators.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/clustergenerators.generators.external-secrets.io.yaml",
+        "added": 1681,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/clusterpushsecrets.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/clusterpushsecrets.external-secrets.io.yaml",
+        "added": 500,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/clustersecretstores.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/clustersecretstores.external-secrets.io.yaml",
+        "added": 7846,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/clustertriggerauthentications.keda.sh.yaml",
+        "after": "helm/outsystems/crds/clustertriggerauthentications.keda.sh.yaml",
+        "added": 636,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/ecrauthorizationtokens.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/ecrauthorizationtokens.generators.external-secrets.io.yaml",
+        "added": 129,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/externalsecrets.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/externalsecrets.external-secrets.io.yaml",
+        "added": 1030,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/fakes.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/fakes.generators.external-secrets.io.yaml",
+        "added": 45,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/gcraccesstokens.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/gcraccesstokens.generators.external-secrets.io.yaml",
+        "added": 179,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/generatorstates.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/generatorstates.generators.external-secrets.io.yaml",
+        "added": 79,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/githubaccesstokens.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/githubaccesstokens.generators.external-secrets.io.yaml",
+        "added": 124,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/gitlabdeploytokens.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/gitlabdeploytokens.generators.external-secrets.io.yaml",
+        "added": 103,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/grafanas.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/grafanas.generators.external-secrets.io.yaml",
+        "added": 96,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/mfas.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/mfas.generators.external-secrets.io.yaml",
+        "added": 68,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/passwords.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/passwords.generators.external-secrets.io.yaml",
+        "added": 76,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/podmonitors.monitoring.coreos.com.yaml",
+        "after": "helm/outsystems/crds/podmonitors.monitoring.coreos.com.yaml",
+        "added": 725,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/probes.monitoring.coreos.com.yaml",
+        "after": "helm/outsystems/crds/probes.monitoring.coreos.com.yaml",
+        "added": 770,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/prometheusagents.monitoring.coreos.com.yaml",
+        "after": "helm/outsystems/crds/prometheusagents.monitoring.coreos.com.yaml",
+        "added": 5452,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/prometheuses.monitoring.coreos.com.yaml",
+        "after": "helm/outsystems/crds/prometheuses.monitoring.coreos.com.yaml",
+        "added": 6592,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/prometheusrules.monitoring.coreos.com.yaml",
+        "after": "helm/outsystems/crds/prometheusrules.monitoring.coreos.com.yaml",
+        "added": 166,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/pushsecrets.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/pushsecrets.external-secrets.io.yaml",
+        "added": 476,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/quayaccesstokens.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/quayaccesstokens.generators.external-secrets.io.yaml",
+        "added": 65,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/scaledjobs.keda.sh.yaml",
+        "after": "helm/outsystems/crds/scaledjobs.keda.sh.yaml",
+        "added": 4151,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/scaledobjects.keda.sh.yaml",
+        "after": "helm/outsystems/crds/scaledobjects.keda.sh.yaml",
+        "added": 354,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/scrapeconfigs.monitoring.coreos.com.yaml",
+        "after": "helm/outsystems/crds/scrapeconfigs.monitoring.coreos.com.yaml",
+        "added": 6926,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/sealedsecrets.bitnami.com.yaml",
+        "after": "helm/outsystems/crds/sealedsecrets.bitnami.com.yaml",
+        "added": 117,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/secretstores.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/secretstores.external-secrets.io.yaml",
+        "added": 7846,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/servicemonitors.monitoring.coreos.com.yaml",
+        "after": "helm/outsystems/crds/servicemonitors.monitoring.coreos.com.yaml",
+        "added": 738,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/sshkeys.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/sshkeys.generators.external-secrets.io.yaml",
+        "added": 52,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/stssessiontokens.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/stssessiontokens.generators.external-secrets.io.yaml",
+        "added": 137,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/thanosrulers.monitoring.coreos.com.yaml",
+        "after": "helm/outsystems/crds/thanosrulers.monitoring.coreos.com.yaml",
+        "added": 4625,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/triggerauthentications.keda.sh.yaml",
+        "after": "helm/outsystems/crds/triggerauthentications.keda.sh.yaml",
+        "added": 633,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/uuids.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/uuids.generators.external-secrets.io.yaml",
+        "added": 38,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/vaultdynamicsecrets.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/vaultdynamicsecrets.generators.external-secrets.io.yaml",
+        "added": 631,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/crds/webhooks.generators.external-secrets.io.yaml",
+        "after": "helm/outsystems/crds/webhooks.generators.external-secrets.io.yaml",
+        "added": 158,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/README.md",
+        "after": "helm/outsystems/files/README.md",
+        "added": 34,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/crd-provenance.json",
+        "after": "helm/outsystems/files/crd-provenance.json",
+        "added": 225,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/dashboards/node-groups.json",
+        "after": "helm/outsystems/files/dashboards/node-groups.json",
+        "added": 1186,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/dashboards/scaling.json",
+        "after": "helm/outsystems/files/dashboards/scaling.json",
+        "added": 901,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/dashboards/traffic-map.json",
+        "after": "helm/outsystems/files/dashboards/traffic-map.json",
+        "added": 499,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/mixed-1000.json",
+        "after": "helm/outsystems/files/load/mixed-1000.json",
+        "added": 22,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/orders-smoke.json",
+        "after": "helm/outsystems/files/load/orders-smoke.json",
+        "added": 22,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/outer-autoscaling.json",
+        "after": "helm/outsystems/files/load/outer-autoscaling.json",
+        "added": 36,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/smoke.json",
+        "after": "helm/outsystems/files/load/smoke.json",
+        "added": 22,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/strong-cached-read.json",
+        "after": "helm/outsystems/files/load/strong-cached-read.json",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/strong-read.json",
+        "after": "helm/outsystems/files/load/strong-read.json",
+        "added": 21,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/strong-write.json",
+        "after": "helm/outsystems/files/load/strong-write.json",
+        "added": 21,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/traffic-cycle.json",
+        "after": "helm/outsystems/files/load/traffic-cycle.json",
+        "added": 85,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/traffic-knee.json",
+        "after": "helm/outsystems/files/load/traffic-knee.json",
+        "added": 50,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/weak-cached-read.json",
+        "after": "helm/outsystems/files/load/weak-cached-read.json",
+        "added": 22,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/weak-read.json",
+        "after": "helm/outsystems/files/load/weak-read.json",
+        "added": 20,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/load/weak-write.json",
+        "after": "helm/outsystems/files/load/weak-write.json",
+        "added": 21,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/observability-provenance.json",
+        "after": "helm/outsystems/files/observability-provenance.json",
+        "added": 35,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/recording-rules.yaml",
+        "after": "helm/outsystems/files/recording-rules.yaml",
+        "added": 265,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/files/service-inventory.json",
+        "after": "helm/outsystems/files/service-inventory.json",
+        "added": 388,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/README.md",
+        "after": "helm/outsystems/references/README.md",
+        "added": 88,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-backups.yaml",
+        "after": "helm/outsystems/references/values-backups.yaml",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-controllers.yaml",
+        "after": "helm/outsystems/references/values-controllers.yaml",
+        "added": 65,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-observability.yaml",
+        "after": "helm/outsystems/references/values-observability.yaml",
+        "added": 64,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-pid-keda.yaml",
+        "after": "helm/outsystems/references/values-pid-keda.yaml",
+        "added": 21,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-property-tests.yaml",
+        "after": "helm/outsystems/references/values-property-tests.yaml",
+        "added": 5,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-queued.yaml",
+        "after": "helm/outsystems/references/values-queued.yaml",
+        "added": 50,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-scaling-read.yaml",
+        "after": "helm/outsystems/references/values-scaling-read.yaml",
+        "added": 35,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/references/values-windows-io.yaml",
+        "after": "helm/outsystems/references/values-windows-io.yaml",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/_helpers.tpl",
+        "after": "helm/outsystems/templates/_helpers.tpl",
+        "added": 115,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/backups/cronjob.yaml",
+        "after": "helm/outsystems/templates/backups/cronjob.yaml",
+        "added": 95,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/backups/networkpolicy-ingress.yaml",
+        "after": "helm/outsystems/templates/backups/networkpolicy-ingress.yaml",
+        "added": 28,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/backups/networkpolicy-workers.yaml",
+        "after": "helm/outsystems/templates/backups/networkpolicy-workers.yaml",
+        "added": 49,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/backups/persistentvolumeclaim.yaml",
+        "after": "helm/outsystems/templates/backups/persistentvolumeclaim.yaml",
+        "added": 18,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/backups/serviceaccount.yaml",
+        "after": "helm/outsystems/templates/backups/serviceaccount.yaml",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/gateway/gateway.yaml",
+        "after": "helm/outsystems/templates/gateway/gateway.yaml",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/gateway/gcpbackendpolicy.yaml",
+        "after": "helm/outsystems/templates/gateway/gcpbackendpolicy.yaml",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/gateway/healthcheckpolicy.yaml",
+        "after": "helm/outsystems/templates/gateway/healthcheckpolicy.yaml",
+        "added": 26,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/gateway/httproute.yaml",
+        "after": "helm/outsystems/templates/gateway/httproute.yaml",
+        "added": 79,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/iis/deployment.yaml",
+        "after": "helm/outsystems/templates/iis/deployment.yaml",
+        "added": 124,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/iis/horizontalpodautoscaler.yaml",
+        "after": "helm/outsystems/templates/iis/horizontalpodautoscaler.yaml",
+        "added": 41,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/iis/scaledobject.yaml",
+        "after": "helm/outsystems/templates/iis/scaledobject.yaml",
+        "added": 49,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/iis/service.yaml",
+        "after": "helm/outsystems/templates/iis/service.yaml",
+        "added": 22,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/load/_helpers.tpl",
+        "after": "helm/outsystems/templates/load/_helpers.tpl",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/load/configmap.yaml",
+        "after": "helm/outsystems/templates/load/configmap.yaml",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/load/job.yaml",
+        "after": "helm/outsystems/templates/load/job.yaml",
+        "added": 106,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/load/networkpolicy.yaml",
+        "after": "helm/outsystems/templates/load/networkpolicy.yaml",
+        "added": 40,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/load/persistentvolumeclaim.yaml",
+        "after": "helm/outsystems/templates/load/persistentvolumeclaim.yaml",
+        "added": 18,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/load/podmonitor.yaml",
+        "after": "helm/outsystems/templates/load/podmonitor.yaml",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/monitoring/dashboards.yaml",
+        "after": "helm/outsystems/templates/monitoring/dashboards.yaml",
+        "added": 14,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/monitoring/prometheusrule.yaml",
+        "after": "helm/outsystems/templates/monitoring/prometheusrule.yaml",
+        "added": 13,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/monitoring/servicemonitor.yaml",
+        "after": "helm/outsystems/templates/monitoring/servicemonitor.yaml",
+        "added": 28,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/network/networkpolicy-default-deny.yaml",
+        "after": "helm/outsystems/templates/network/networkpolicy-default-deny.yaml",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/network/networkpolicy-dns.yaml",
+        "after": "helm/outsystems/templates/network/networkpolicy-dns.yaml",
+        "added": 32,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/network/networkpolicy-generator.yaml",
+        "after": "helm/outsystems/templates/network/networkpolicy-generator.yaml",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/network/networkpolicy-iis.yaml",
+        "after": "helm/outsystems/templates/network/networkpolicy-iis.yaml",
+        "added": 43,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/network/networkpolicy-sql-clients.yaml",
+        "after": "helm/outsystems/templates/network/networkpolicy-sql-clients.yaml",
+        "added": 36,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/network/networkpolicy-sql-initialization.yaml",
+        "after": "helm/outsystems/templates/network/networkpolicy-sql-initialization.yaml",
+        "added": 22,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/queued/deployment.yaml",
+        "after": "helm/outsystems/templates/queued/deployment.yaml",
+        "added": 99,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/queued/networkpolicy.yaml",
+        "after": "helm/outsystems/templates/queued/networkpolicy.yaml",
+        "added": 37,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/queued/scaledobject.yaml",
+        "after": "helm/outsystems/templates/queued/scaledobject.yaml",
+        "added": 49,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/queued/service.yaml",
+        "after": "helm/outsystems/templates/queued/service.yaml",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/queued/servicemonitor.yaml",
+        "after": "helm/outsystems/templates/queued/servicemonitor.yaml",
+        "added": 30,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/secrets/externalsecret.yaml",
+        "after": "helm/outsystems/templates/secrets/externalsecret.yaml",
+        "added": 32,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/secrets/sealedsecret.yaml",
+        "after": "helm/outsystems/templates/secrets/sealedsecret.yaml",
+        "added": 24,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/secrets/secretstore.yaml",
+        "after": "helm/outsystems/templates/secrets/secretstore.yaml",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/sql/job-initialize.yaml",
+        "after": "helm/outsystems/templates/sql/job-initialize.yaml",
+        "added": 51,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/sql/service.yaml",
+        "after": "helm/outsystems/templates/sql/service.yaml",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/templates/sql/statefulset.yaml",
+        "after": "helm/outsystems/templates/sql/statefulset.yaml",
+        "added": 83,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/values.schema.json",
+        "after": "helm/outsystems/values.schema.json",
+        "added": 2290,
+        "deleted": 0
+      },
+      {
+        "before": "helm/outsystems/values.yaml",
+        "after": "helm/outsystems/values.yaml",
+        "added": 438,
+        "deleted": 0
+      },
+      {
+        "before": "package-lock.json",
+        "after": "package-lock.json",
+        "added": 4312,
+        "deleted": 241
+      },
+      {
+        "before": "package.json",
+        "after": "package.json",
+        "added": 28,
+        "deleted": 8
+      },
+      {
+        "before": "src/App.jsx",
+        "after": "pkg/frontend/App.jsx",
+        "added": 49,
+        "deleted": 10
+      },
+      {
+        "before": "pkg/frontend/api.mjs",
+        "after": "pkg/frontend/api.mjs",
+        "added": 74,
+        "deleted": 0
+      },
+      {
+        "before": "index.html",
+        "after": "pkg/frontend/index.html",
+        "added": 1,
+        "deleted": 1
+      },
+      {
+        "before": "src/model.mjs",
+        "after": "pkg/frontend/model.mjs",
+        "added": 0,
+        "deleted": 0
+      },
+      {
+        "before": "src/style.css",
+        "after": "pkg/frontend/style.css",
+        "added": 0,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/frontend/vite.config.mjs",
+        "after": "pkg/frontend/vite.config.mjs",
+        "added": 12,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/README.md",
+        "after": "pkg/outsystems-client/README.md",
+        "added": 196,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/outsystems_client/__init__.py",
+        "after": "pkg/outsystems-client/outsystems_client/__init__.py",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/outsystems_client/async_client.py",
+        "after": "pkg/outsystems-client/outsystems_client/async_client.py",
+        "added": 303,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/outsystems_client/client.py",
+        "after": "pkg/outsystems-client/outsystems_client/client.py",
+        "added": 303,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/outsystems_client/configuration.py",
+        "after": "pkg/outsystems-client/outsystems_client/configuration.py",
+        "added": 139,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/outsystems_client/exceptions.py",
+        "after": "pkg/outsystems-client/outsystems_client/exceptions.py",
+        "added": 54,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/outsystems_client/models.py",
+        "after": "pkg/outsystems-client/outsystems_client/models.py",
+        "added": 220,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/outsystems_client/observations.py",
+        "after": "pkg/outsystems-client/outsystems_client/observations.py",
+        "added": 31,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/outsystems_client/protocol.py",
+        "after": "pkg/outsystems-client/outsystems_client/protocol.py",
+        "added": 67,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/outsystems_client/py.typed",
+        "after": "pkg/outsystems-client/outsystems_client/py.typed",
+        "added": 0,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/outsystems_client/traffic.py",
+        "after": "pkg/outsystems-client/outsystems_client/traffic.py",
+        "added": 267,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems-client/pyproject.toml",
+        "after": "pkg/outsystems-client/pyproject.toml",
+        "added": 17,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/__init__.py",
+        "after": "pkg/outsystems/__init__.py",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/backups/__init__.py",
+        "after": "pkg/outsystems/backups/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/backups/cli.py",
+        "after": "pkg/outsystems/backups/cli.py",
+        "added": 141,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/backups/configuration.py",
+        "after": "pkg/outsystems/backups/configuration.py",
+        "added": 102,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/backups/manager.py",
+        "after": "pkg/outsystems/backups/manager.py",
+        "added": 308,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/backups/models.py",
+        "after": "pkg/outsystems/backups/models.py",
+        "added": 193,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/backups/sql.py",
+        "after": "pkg/outsystems/backups/sql.py",
+        "added": 227,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/backups/storage.py",
+        "after": "pkg/outsystems/backups/storage.py",
+        "added": 256,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/benchmark/__init__.py",
+        "after": "pkg/outsystems/benchmark/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/benchmark/cli.py",
+        "after": "pkg/outsystems/benchmark/cli.py",
+        "added": 172,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/benchmark/execution.py",
+        "after": "pkg/outsystems/benchmark/execution.py",
+        "added": 211,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/benchmark/metrics.py",
+        "after": "pkg/outsystems/benchmark/metrics.py",
+        "added": 199,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/benchmark/models.py",
+        "after": "pkg/outsystems/benchmark/models.py",
+        "added": 196,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/benchmark/query.py",
+        "after": "pkg/outsystems/benchmark/query.py",
+        "added": 107,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/benchmark/runtime.py",
+        "after": "pkg/outsystems/benchmark/runtime.py",
+        "added": 244,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/cache.py",
+        "after": "pkg/outsystems/cache.py",
+        "added": 125,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/cli.py",
+        "after": "pkg/outsystems/cli.py",
+        "added": 179,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/collector.py",
+        "after": "pkg/outsystems/collector.py",
+        "added": 181,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/configuration.py",
+        "after": "pkg/outsystems/configuration.py",
+        "added": 153,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/contracts.py",
+        "after": "pkg/outsystems/contracts.py",
+        "added": 190,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/database.py",
+        "after": "pkg/outsystems/database.py",
+        "added": 228,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/exceptions.py",
+        "after": "pkg/outsystems/exceptions.py",
+        "added": 29,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/kafka.py",
+        "after": "pkg/outsystems/kafka.py",
+        "added": 126,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/models.py",
+        "after": "pkg/outsystems/models.py",
+        "added": 251,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/service.py",
+        "after": "pkg/outsystems/service.py",
+        "added": 363,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/adjustment-parameters.sql",
+        "after": "pkg/outsystems/sql/adjustment-parameters.sql",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/adjustment-receipt.sql",
+        "after": "pkg/outsystems/sql/adjustment-receipt.sql",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/adjustment.sql",
+        "after": "pkg/outsystems/sql/adjustment.sql",
+        "added": 30,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/backups/backup.sql",
+        "after": "pkg/outsystems/sql/backups/backup.sql",
+        "added": 12,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/backups/filelist.sql",
+        "after": "pkg/outsystems/sql/backups/filelist.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/backups/header.sql",
+        "after": "pkg/outsystems/sql/backups/header.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/backups/lock.sql",
+        "after": "pkg/outsystems/sql/backups/lock.sql",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/backups/parameters.sql",
+        "after": "pkg/outsystems/sql/backups/parameters.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/backups/prepare.sql",
+        "after": "pkg/outsystems/sql/backups/prepare.sql",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/backups/recover.sql",
+        "after": "pkg/outsystems/sql/backups/recover.sql",
+        "added": 5,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/backups/recovery.sql",
+        "after": "pkg/outsystems/sql/backups/recovery.sql",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/backups/restore-parameters.sql",
+        "after": "pkg/outsystems/sql/backups/restore-parameters.sql",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/backups/restore.sql",
+        "after": "pkg/outsystems/sql/backups/restore.sql",
+        "added": 18,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/backups/verify.sql",
+        "after": "pkg/outsystems/sql/backups/verify.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/bootstrap-parameters.sql",
+        "after": "pkg/outsystems/sql/bootstrap-parameters.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/bootstrap.sql",
+        "after": "pkg/outsystems/sql/bootstrap.sql",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/catalog.sql",
+        "after": "pkg/outsystems/sql/catalog.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/items.sql",
+        "after": "pkg/outsystems/sql/items.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/lookup-parameters.sql",
+        "after": "pkg/outsystems/sql/lookup-parameters.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/order-parameters.sql",
+        "after": "pkg/outsystems/sql/order-parameters.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/order.sql",
+        "after": "pkg/outsystems/sql/order.sql",
+        "added": 28,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/ready.sql",
+        "after": "pkg/outsystems/sql/ready.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/receipt.sql",
+        "after": "pkg/outsystems/sql/receipt.sql",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/sql/schema.sql",
+        "after": "pkg/outsystems/sql/schema.sql",
+        "added": 41,
+        "deleted": 0
+      },
+      {
+        "before": "pkg/outsystems/telemetry.py",
+        "after": "pkg/outsystems/telemetry.py",
+        "added": 113,
+        "deleted": 0
+      },
+      {
+        "before": "playwright.config.mjs",
+        "after": "playwright.config.mjs",
+        "added": 0,
+        "deleted": 12
+      },
+      {
+        "before": "poetry.lock",
+        "after": "poetry.lock",
+        "added": 4109,
+        "deleted": 0
+      },
+      {
+        "before": "public/runtime.json",
+        "after": "public/runtime.json",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": "pyproject.toml",
+        "after": "pyproject.toml",
+        "added": 86,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/__init__.py",
+        "after": "scripts/__init__.py",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/check.py",
+        "after": "scripts/check.py",
+        "added": 212,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/ci/Start-WindowsDocker.ps1",
+        "after": "scripts/ci/Start-WindowsDocker.ps1",
+        "added": 46,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/ci/Test-PowerShell.ps1",
+        "after": "scripts/ci/Test-PowerShell.ps1",
+        "added": 60,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/coverage.py",
+        "after": "scripts/coverage.py",
+        "added": 134,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/__init__.py",
+        "after": "scripts/crds/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/__main__.py",
+        "after": "scripts/crds/__main__.py",
+        "added": 8,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/cli.py",
+        "after": "scripts/crds/cli.py",
+        "added": 274,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/compiler.py",
+        "after": "scripts/crds/compiler.py",
+        "added": 239,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/exceptions.py",
+        "after": "scripts/crds/exceptions.py",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/packaging.py",
+        "after": "scripts/crds/packaging.py",
+        "added": 167,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/parsing.py",
+        "after": "scripts/crds/parsing.py",
+        "added": 55,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/crds/records.py",
+        "after": "scripts/crds/records.py",
+        "added": 127,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/NOTICE.md",
+        "after": "scripts/documentation/NOTICE.md",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/check-chart.mjs",
+        "after": "scripts/documentation/check-chart.mjs",
+        "added": 30,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/check-markdown.mjs",
+        "after": "scripts/documentation/check-markdown.mjs",
+        "added": 111,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/check-markdown.test.mjs",
+        "after": "scripts/documentation/check-markdown.test.mjs",
+        "added": 58,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/markdown-checks.LICENSE",
+        "after": "scripts/documentation/markdown-checks.LICENSE",
+        "added": 202,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/math.mjs",
+        "after": "scripts/documentation/math.mjs",
+        "added": 60,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/math.test.mjs",
+        "after": "scripts/documentation/math.test.mjs",
+        "added": 95,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/documentation/update-contents.py",
+        "after": "scripts/documentation/update-contents.py",
+        "added": 166,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/downloads.py",
+        "after": "scripts/downloads.py",
+        "added": 87,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/observability/__init__.py",
+        "after": "scripts/observability/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/observability/__main__.py",
+        "after": "scripts/observability/__main__.py",
+        "added": 90,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/observability/contracts.py",
+        "after": "scripts/observability/contracts.py",
+        "added": 227,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/observability/native.py",
+        "after": "scripts/observability/native.py",
+        "added": 92,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/observability/render.py",
+        "after": "scripts/observability/render.py",
+        "added": 92,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/observability/rules.py",
+        "after": "scripts/observability/rules.py",
+        "added": 153,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/observability/vendor.py",
+        "after": "scripts/observability/vendor.py",
+        "added": 71,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/observability/views.py",
+        "after": "scripts/observability/views.py",
+        "added": 353,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/powershell/EntryPoints.ps1",
+        "after": "scripts/powershell/EntryPoints.ps1",
+        "added": 62,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/processes.py",
+        "after": "scripts/processes.py",
+        "added": 66,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/refresh-roots.py",
+        "after": "scripts/refresh-roots.py",
+        "added": 82,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/schemas/__init__.py",
+        "after": "scripts/schemas/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/schemas/__main__.py",
+        "after": "scripts/schemas/__main__.py",
+        "added": 72,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/schemas/discovery.py",
+        "after": "scripts/schemas/discovery.py",
+        "added": 265,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/schemas/exceptions.py",
+        "after": "scripts/schemas/exceptions.py",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/schemas/native.py",
+        "after": "scripts/schemas/native.py",
+        "added": 94,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/schemas/records.py",
+        "after": "scripts/schemas/records.py",
+        "added": 163,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/schemas/runtime.py",
+        "after": "scripts/schemas/runtime.py",
+        "added": 88,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/security.py",
+        "after": "scripts/security.py",
+        "added": 84,
+        "deleted": 0
+      },
+      {
+        "before": "scripts/tools.py",
+        "after": "scripts/tools.py",
+        "added": 117,
+        "deleted": 0
+      },
+      {
+        "before": "services/README.md",
+        "after": "services/README.md",
+        "added": 40,
+        "deleted": 0
+      },
+      {
+        "before": "services/api/Dockerfile",
+        "after": "services/api/Dockerfile",
+        "added": 30,
+        "deleted": 0
+      },
+      {
+        "before": "services/api/README.md",
+        "after": "services/api/README.md",
+        "added": 91,
+        "deleted": 0
+      },
+      {
+        "before": "services/backup/Dockerfile",
+        "after": "services/backup/Dockerfile",
+        "added": 30,
+        "deleted": 0
+      },
+      {
+        "before": "services/backup/README.md",
+        "after": "services/backup/README.md",
+        "added": 30,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/App_Code/AdaptiveConcurrency.cs",
+        "after": "services/iis/App_Code/AdaptiveConcurrency.cs",
+        "added": 571,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/App_Code/IisResourceSampler.cs",
+        "after": "services/iis/App_Code/IisResourceSampler.cs",
+        "added": 61,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/App_Code/RelayHandler.cs",
+        "after": "services/iis/App_Code/RelayHandler.cs",
+        "added": 697,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/App_Code/ServiceTiming.cs",
+        "after": "services/iis/App_Code/ServiceTiming.cs",
+        "added": 64,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Dockerfile",
+        "after": "services/iis/Dockerfile",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Initialize.ps1",
+        "after": "services/iis/Initialize.ps1",
+        "added": 37,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/README.md",
+        "after": "services/iis/README.md",
+        "added": 170,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/Start.ps1",
+        "after": "services/iis/Start.ps1",
+        "added": 60,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/powershell/OutSystems.Environment/OutSystems.Environment.psm1",
+        "after": "services/iis/powershell/OutSystems.Environment/OutSystems.Environment.psm1",
+        "added": 11,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/powershell/OutSystems.IisConfiguration/OutSystems.IisConfiguration.psm1",
+        "after": "services/iis/powershell/OutSystems.IisConfiguration/OutSystems.IisConfiguration.psm1",
+        "added": 36,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/powershell/OutSystems.SqlBootstrap/OutSystems.SqlBootstrap.psm1",
+        "after": "services/iis/powershell/OutSystems.SqlBootstrap/OutSystems.SqlBootstrap.psm1",
+        "added": 66,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/powershell/OutSystems.SqlConfiguration/OutSystems.SqlConfiguration.psm1",
+        "after": "services/iis/powershell/OutSystems.SqlConfiguration/OutSystems.SqlConfiguration.psm1",
+        "added": 72,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/powershell/OutSystems.WorkerConfiguration/OutSystems.WorkerConfiguration.psm1",
+        "after": "services/iis/powershell/OutSystems.WorkerConfiguration/OutSystems.WorkerConfiguration.psm1",
+        "added": 80,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/runtime.json",
+        "after": "services/iis/runtime.json",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": "services/iis/web.config",
+        "after": "services/iis/web.config",
+        "added": 22,
+        "deleted": 0
+      },
+      {
+        "before": "services/load/Dockerfile",
+        "after": "services/load/Dockerfile",
+        "added": 31,
+        "deleted": 0
+      },
+      {
+        "before": "services/load/README.md",
+        "after": "services/load/README.md",
+        "added": 34,
+        "deleted": 0
+      },
+      {
+        "before": "services/nginx/Dockerfile",
+        "after": "services/nginx/Dockerfile",
+        "added": 10,
+        "deleted": 0
+      },
+      {
+        "before": "services/nginx/README.md",
+        "after": "services/nginx/README.md",
+        "added": 54,
+        "deleted": 0
+      },
+      {
+        "before": "services/nginx/default.conf",
+        "after": "services/nginx/default.conf",
+        "added": 9,
+        "deleted": 0
+      },
+      {
+        "before": "src/api.mjs",
+        "after": "src/api.mjs",
+        "added": 0,
+        "deleted": 25
+      },
+      {
+        "before": "terraform/README.md",
+        "after": "terraform/README.md",
+        "added": 32,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/backups/.terraform.lock.hcl",
+        "after": "terraform/modules/backups/.terraform.lock.hcl",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/backups/README.md",
+        "after": "terraform/modules/backups/README.md",
+        "added": 36,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/backups/main.tf",
+        "after": "terraform/modules/backups/main.tf",
+        "added": 95,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/backups/outputs.tf",
+        "after": "terraform/modules/backups/outputs.tf",
+        "added": 38,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/backups/variables.tf",
+        "after": "terraform/modules/backups/variables.tf",
+        "added": 43,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/backups/versions.tf",
+        "after": "terraform/modules/backups/versions.tf",
+        "added": 9,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/cluster/.terraform.lock.hcl",
+        "after": "terraform/modules/cluster/.terraform.lock.hcl",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/cluster/files/pools.json",
+        "after": "terraform/modules/cluster/files/pools.json",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/cluster/main.tf",
+        "after": "terraform/modules/cluster/main.tf",
+        "added": 165,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/cluster/outputs.tf",
+        "after": "terraform/modules/cluster/outputs.tf",
+        "added": 15,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/cluster/variables.tf",
+        "after": "terraform/modules/cluster/variables.tf",
+        "added": 158,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/cluster/versions.tf",
+        "after": "terraform/modules/cluster/versions.tf",
+        "added": 9,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/platform/.terraform.lock.hcl",
+        "after": "terraform/modules/platform/.terraform.lock.hcl",
+        "added": 24,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/platform/main.tf",
+        "after": "terraform/modules/platform/main.tf",
+        "added": 129,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/platform/outputs.tf",
+        "after": "terraform/modules/platform/outputs.tf",
+        "added": 8,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/platform/variables.tf",
+        "after": "terraform/modules/platform/variables.tf",
+        "added": 101,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/modules/platform/versions.tf",
+        "after": "terraform/modules/platform/versions.tf",
+        "added": 9,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/cluster/.terraform.lock.hcl",
+        "after": "terraform/projects/outsystems/cluster/.terraform.lock.hcl",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/cluster/main.tf",
+        "after": "terraform/projects/outsystems/cluster/main.tf",
+        "added": 26,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/cluster/outputs.tf",
+        "after": "terraform/projects/outsystems/cluster/outputs.tf",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/cluster/provider.tf",
+        "after": "terraform/projects/outsystems/cluster/provider.tf",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/cluster/variables.tf",
+        "after": "terraform/projects/outsystems/cluster/variables.tf",
+        "added": 159,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/cluster/versions.tf",
+        "after": "terraform/projects/outsystems/cluster/versions.tf",
+        "added": 10,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/platform/.terraform.lock.hcl",
+        "after": "terraform/projects/outsystems/platform/.terraform.lock.hcl",
+        "added": 45,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/platform/README.md",
+        "after": "terraform/projects/outsystems/platform/README.md",
+        "added": 76,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/platform/context.tf",
+        "after": "terraform/projects/outsystems/platform/context.tf",
+        "added": 34,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/platform/main.tf",
+        "after": "terraform/projects/outsystems/platform/main.tf",
+        "added": 55,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/platform/outputs.tf",
+        "after": "terraform/projects/outsystems/platform/outputs.tf",
+        "added": 16,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/platform/variables.tf",
+        "after": "terraform/projects/outsystems/platform/variables.tf",
+        "added": 92,
+        "deleted": 0
+      },
+      {
+        "before": "terraform/projects/outsystems/platform/versions.tf",
+        "after": "terraform/projects/outsystems/platform/versions.tf",
+        "added": 14,
+        "deleted": 0
+      },
+      {
+        "before": "tests/README.md",
+        "after": "tests/README.md",
+        "added": 92,
+        "deleted": 0
+      },
+      {
+        "before": "tests/__init__.py",
+        "after": "tests/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "tests/backups/__init__.py",
+        "after": "tests/backups/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "tests/backups/support.py",
+        "after": "tests/backups/support.py",
+        "added": 221,
+        "deleted": 0
+      },
+      {
+        "before": "tests/backups/test_chain.py",
+        "after": "tests/backups/test_chain.py",
+        "added": 175,
+        "deleted": 0
+      },
+      {
+        "before": "tests/backups/test_native.py",
+        "after": "tests/backups/test_native.py",
+        "added": 61,
+        "deleted": 0
+      },
+      {
+        "before": "tests/backups/test_storage.py",
+        "after": "tests/backups/test_storage.py",
+        "added": 144,
+        "deleted": 0
+      },
+      {
+        "before": "tests/benchmark/__init__.py",
+        "after": "tests/benchmark/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "tests/benchmark/test_capacity.py",
+        "after": "tests/benchmark/test_capacity.py",
+        "added": 37,
+        "deleted": 0
+      },
+      {
+        "before": "tests/benchmark/test_execution.py",
+        "after": "tests/benchmark/test_execution.py",
+        "added": 149,
+        "deleted": 0
+      },
+      {
+        "before": "tests/benchmark/test_observations.py",
+        "after": "tests/benchmark/test_observations.py",
+        "added": 100,
+        "deleted": 0
+      },
+      {
+        "before": "tests/benchmark/test_profiles.py",
+        "after": "tests/benchmark/test_profiles.py",
+        "added": 71,
+        "deleted": 0
+      },
+      {
+        "before": "tests/benchmark/test_runtime.py",
+        "after": "tests/benchmark/test_runtime.py",
+        "added": 104,
+        "deleted": 0
+      },
+      {
+        "before": "tests/client/__init__.py",
+        "after": "tests/client/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "tests/client/conftest.py",
+        "after": "tests/client/conftest.py",
+        "added": 20,
+        "deleted": 0
+      },
+      {
+        "before": "tests/client/test_api.py",
+        "after": "tests/client/test_api.py",
+        "added": 79,
+        "deleted": 0
+      },
+      {
+        "before": "tests/client/test_client.py",
+        "after": "tests/client/test_client.py",
+        "added": 479,
+        "deleted": 0
+      },
+      {
+        "before": "tests/client/test_live.py",
+        "after": "tests/client/test_live.py",
+        "added": 51,
+        "deleted": 0
+      },
+      {
+        "before": "tests/client/test_native.py",
+        "after": "tests/client/test_native.py",
+        "added": 106,
+        "deleted": 0
+      },
+      {
+        "before": "tests/configuration.mjs",
+        "after": "tests/configuration.mjs",
+        "added": 5,
+        "deleted": 0
+      },
+      {
+        "before": "tests/conftest.py",
+        "after": "tests/conftest.py",
+        "added": 20,
+        "deleted": 0
+      },
+      {
+        "before": "tests/crds/__init__.py",
+        "after": "tests/crds/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "tests/crds/support.py",
+        "after": "tests/crds/support.py",
+        "added": 46,
+        "deleted": 0
+      },
+      {
+        "before": "tests/crds/test_compiler.py",
+        "after": "tests/crds/test_compiler.py",
+        "added": 130,
+        "deleted": 0
+      },
+      {
+        "before": "tests/crds/test_downloads.py",
+        "after": "tests/crds/test_downloads.py",
+        "added": 76,
+        "deleted": 0
+      },
+      {
+        "before": "tests/crds/test_packaging.py",
+        "after": "tests/crds/test_packaging.py",
+        "added": 99,
+        "deleted": 0
+      },
+      {
+        "before": "tests/crds/test_sources.py",
+        "after": "tests/crds/test_sources.py",
+        "added": 96,
+        "deleted": 0
+      },
+      {
+        "before": "e2e/demo.spec.mjs",
+        "after": "tests/e2e/demo.spec.mjs",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/Fixture.psm1",
+        "after": "tests/e2e/iis/Fixture.psm1",
+        "added": 144,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/Get-SetupFailure.ps1",
+        "after": "tests/e2e/iis/Get-SetupFailure.ps1",
+        "added": 53,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/Install-Sql.ps1",
+        "after": "tests/e2e/iis/Install-Sql.ps1",
+        "added": 62,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/Invoke-Sql.ps1",
+        "after": "tests/e2e/iis/Invoke-Sql.ps1",
+        "added": 56,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/Probe-Sql.ps1",
+        "after": "tests/e2e/iis/Probe-Sql.ps1",
+        "added": 86,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/README.md",
+        "after": "tests/e2e/iis/README.md",
+        "added": 127,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/Stop-Fixture.ps1",
+        "after": "tests/e2e/iis/Stop-Fixture.ps1",
+        "added": 62,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/Test-EndToEnd.ps1",
+        "after": "tests/e2e/iis/Test-EndToEnd.ps1",
+        "added": 157,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/configuration.mjs",
+        "after": "tests/e2e/iis/configuration.mjs",
+        "added": 37,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/gateway.config.mjs",
+        "after": "tests/e2e/iis/gateway.config.mjs",
+        "added": 22,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/live.spec.mjs",
+        "after": "tests/e2e/iis/live.spec.mjs",
+        "added": 115,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/playwright.config.mjs",
+        "after": "tests/e2e/iis/playwright.config.mjs",
+        "added": 38,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/sql/budget.sql",
+        "after": "tests/e2e/iis/sql/budget.sql",
+        "added": 6,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/sql/configuration.ini",
+        "after": "tests/e2e/iis/sql/configuration.ini",
+        "added": 14,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/sql/identity.sql",
+        "after": "tests/e2e/iis/sql/identity.sql",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/sql/permissions.sql",
+        "after": "tests/e2e/iis/sql/permissions.sql",
+        "added": 12,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/sql/reset.sql",
+        "after": "tests/e2e/iis/sql/reset.sql",
+        "added": 7,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/iis/sql/snapshot.sql",
+        "after": "tests/e2e/iis/sql/snapshot.sql",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "tests/e2e/playwright.config.mjs",
+        "after": "tests/e2e/playwright.config.mjs",
+        "added": 26,
+        "deleted": 0
+      },
+      {
+        "before": "tests/fixtures/process_leaf.py",
+        "after": "tests/fixtures/process_leaf.py",
+        "added": 29,
+        "deleted": 0
+      },
+      {
+        "before": "tests/fixtures/process_parent.py",
+        "after": "tests/fixtures/process_parent.py",
+        "added": 37,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/conftest.py",
+        "after": "tests/helm/conftest.py",
+        "added": 46,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/test_backups.py",
+        "after": "tests/helm/test_backups.py",
+        "added": 175,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/test_capabilities.py",
+        "after": "tests/helm/test_capabilities.py",
+        "added": 33,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/test_crd_contracts.py",
+        "after": "tests/helm/test_crd_contracts.py",
+        "added": 340,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/test_inputs.py",
+        "after": "tests/helm/test_inputs.py",
+        "added": 240,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/test_observability.py",
+        "after": "tests/helm/test_observability.py",
+        "added": 316,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/test_pid.py",
+        "after": "tests/helm/test_pid.py",
+        "added": 127,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/test_queued.py",
+        "after": "tests/helm/test_queued.py",
+        "added": 99,
+        "deleted": 0
+      },
+      {
+        "before": "tests/helm/test_release_size.py",
+        "after": "tests/helm/test_release_size.py",
+        "added": 55,
+        "deleted": 0
+      },
+      {
+        "before": "tests/runtime/__init__.py",
+        "after": "tests/runtime/__init__.py",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "before": "tests/runtime/support.py",
+        "after": "tests/runtime/support.py",
+        "added": 215,
+        "deleted": 0
+      },
+      {
+        "before": "tests/runtime/test_api.py",
+        "after": "tests/runtime/test_api.py",
+        "added": 130,
+        "deleted": 0
+      },
+      {
+        "before": "tests/runtime/test_lifecycle.py",
+        "after": "tests/runtime/test_lifecycle.py",
+        "added": 132,
+        "deleted": 0
+      },
+      {
+        "before": "tests/schemas/test_discovery.py",
+        "after": "tests/schemas/test_discovery.py",
+        "added": 154,
+        "deleted": 0
+      },
+      {
+        "before": "tests/schemas/test_native.py",
+        "after": "tests/schemas/test_native.py",
+        "added": 59,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/iis/Admission.Tests.ps1",
+        "after": "tests/services/iis/Admission.Tests.ps1",
+        "added": 118,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/iis/Configuration.Tests.ps1",
+        "after": "tests/services/iis/Configuration.Tests.ps1",
+        "added": 84,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/iis/Invoke-Probe.ps1",
+        "after": "tests/services/iis/Invoke-Probe.ps1",
+        "added": 72,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/iis/Invoke-WorkerProbe.ps1",
+        "after": "tests/services/iis/Invoke-WorkerProbe.ps1",
+        "added": 84,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/iis/Probe.Tests.ps1",
+        "after": "tests/services/iis/Probe.Tests.ps1",
+        "added": 66,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/iis/Readiness.Tests.ps1",
+        "after": "tests/services/iis/Readiness.Tests.ps1",
+        "added": 47,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/iis/Runner.Tests.ps1",
+        "after": "tests/services/iis/Runner.Tests.ps1",
+        "added": 23,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/iis/Test-Configuration.ps1",
+        "after": "tests/services/iis/Test-Configuration.ps1",
+        "added": 53,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/iis/Test-Service.ps1",
+        "after": "tests/services/iis/Test-Service.ps1",
+        "added": 75,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/iis/Timing.Tests.ps1",
+        "after": "tests/services/iis/Timing.Tests.ps1",
+        "added": 22,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/nginx/test-service.sh",
+        "after": "tests/services/nginx/test-service.sh",
+        "added": 62,
+        "deleted": 0
+      },
+      {
+        "before": "tests/services/sql/Dockerfile",
+        "after": "tests/services/sql/Dockerfile",
+        "added": 7,
+        "deleted": 0
+      },
+      {
+        "before": "tests/sql_fixture.py",
+        "after": "tests/sql_fixture.py",
+        "added": 193,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/.terraform.lock.hcl",
+        "after": "tests/terraform/.terraform.lock.hcl",
+        "added": 45,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/backups.tftest.hcl",
+        "after": "tests/terraform/backups.tftest.hcl",
+        "added": 78,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/cluster.tftest.hcl",
+        "after": "tests/terraform/cluster.tftest.hcl",
+        "added": 118,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/crds/bundle.json",
+        "after": "tests/terraform/fixtures/crds/bundle.json",
+        "added": 20,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml",
+        "after": "tests/terraform/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml",
+        "after": "tests/terraform/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml",
+        "after": "tests/terraform/fixtures/crds/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/crds/files/crds.yaml",
+        "after": "tests/terraform/fixtures/crds/files/crds.yaml",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/extra-template/bundle.json",
+        "after": "tests/terraform/fixtures/extra-template/bundle.json",
+        "added": 20,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/extra-template/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml",
+        "after": "tests/terraform/fixtures/extra-template/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/extra-template/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml",
+        "after": "tests/terraform/fixtures/extra-template/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/extra-template/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml",
+        "after": "tests/terraform/fixtures/extra-template/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/extra-template/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/extra.yaml",
+        "after": "tests/terraform/fixtures/extra-template/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/extra.yaml",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/extra-template/files/crds.yaml",
+        "after": "tests/terraform/fixtures/extra-template/files/crds.yaml",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/template-drift/bundle.json",
+        "after": "tests/terraform/fixtures/template-drift/bundle.json",
+        "added": 20,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/template-drift/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml",
+        "after": "tests/terraform/fixtures/template-drift/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml",
+        "added": 4,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/template-drift/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml",
+        "after": "tests/terraform/fixtures/template-drift/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/template-drift/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml",
+        "after": "tests/terraform/fixtures/template-drift/charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml",
+        "added": 2,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/fixtures/template-drift/files/crds.yaml",
+        "after": "tests/terraform/fixtures/template-drift/files/crds.yaml",
+        "added": 19,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/platform.tftest.hcl",
+        "after": "tests/terraform/platform.tftest.hcl",
+        "added": 171,
+        "deleted": 0
+      },
+      {
+        "before": "tests/terraform/versions.tf",
+        "after": "tests/terraform/versions.tf",
+        "added": 14,
+        "deleted": 0
+      },
+      {
+        "before": "tests/test_coverage.py",
+        "after": "tests/test_coverage.py",
+        "added": 60,
+        "deleted": 0
+      },
+      {
+        "before": "tests/test_processes.py",
+        "after": "tests/test_processes.py",
+        "added": 50,
+        "deleted": 0
+      },
+      {
+        "before": "tests/test_security.py",
+        "after": "tests/test_security.py",
+        "added": 35,
+        "deleted": 0
+      },
+      {
+        "before": "tests/test_workflows.py",
+        "after": "tests/test_workflows.py",
+        "added": 149,
+        "deleted": 0
+      },
+      {
+        "before": "tests/unit/api.test.mjs",
+        "after": "tests/unit/api.test.mjs",
+        "added": 45,
+        "deleted": 0
+      },
+      {
+        "before": "tests/unit/iis-configuration.test.mjs",
+        "after": "tests/unit/iis-configuration.test.mjs",
+        "added": 46,
+        "deleted": 0
+      },
+      {
+        "before": "tests/model.test.mjs",
+        "after": "tests/unit/model.test.mjs",
+        "added": 4,
+        "deleted": 4
+      }
+    ],
+    "shares": [
+      {
+        "language": "YAML",
+        "added": 69687,
+        "deleted": 98
+      },
+      {
+        "language": "Python",
+        "added": 14336,
+        "deleted": 0
+      },
+      {
+        "language": "JSON",
+        "added": 11449,
+        "deleted": 249
+      },
+      {
+        "language": "TOML",
+        "added": 4212,
+        "deleted": 0
+      },
+      {
+        "language": "Markdown",
+        "added": 2625,
+        "deleted": 12
+      },
+      {
+        "language": "PowerShell",
+        "added": 1794,
+        "deleted": 0
+      },
+      {
+        "language": "Terraform",
+        "added": 1769,
+        "deleted": 0
+      },
+      {
+        "language": "C#",
+        "added": 1393,
+        "deleted": 0
+      },
+      {
+        "language": "Unknown",
+        "added": 1351,
+        "deleted": 8
+      },
+      {
+        "language": "JavaScript",
+        "added": 812,
+        "deleted": 41
+      },
+      {
+        "language": "Smarty",
+        "added": 133,
+        "deleted": 0
+      },
+      {
+        "language": "Docker",
+        "added": 119,
+        "deleted": 0
+      },
+      {
+        "language": "Bash",
+        "added": 62,
+        "deleted": 0
+      },
+      {
+        "language": "JSX",
+        "added": 49,
+        "deleted": 10
+      },
+      {
+        "language": "INI",
+        "added": 14,
+        "deleted": 0
+      },
+      {
+        "language": "HTML",
+        "added": 1,
+        "deleted": 1
+      }
+    ],
+    "excluded_root": ".github/review-evidence/"
+  },
+  "palette_sha256": "ea9101c5cfe886b99eb39afe3f51e828f35875cf1ef46ad6a59a0f6fc5d94f07",
+  "matplotlib": "3.11.2"
+}
