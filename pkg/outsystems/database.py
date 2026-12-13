@@ -14,7 +14,7 @@ import mssql_python
 from attrs import frozen
 
 from outsystems.exceptions import ConflictingWork, DependencyUnavailable
-from outsystems.models import Inventory, Order, Receipt, codec
+from outsystems.models import AdjustmentReceipt, Inventory, Order, Receipt, StockAdjustment, codec
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -60,13 +60,13 @@ class SqlStore:
         connection.timeout = 5
         return connection
 
-    def rows(self, name: str, parameters: tuple[str, ...] = ()) -> object:
+    def rows(self, name: str, parameters: tuple[str | int, ...] = ()) -> object:
         """
         Decode a SQL JSON result while preserving connection ownership.
 
         Args:
             name (str): Fixed SQL resource name.
-            parameters (tuple[str, ...]): Bound positional values.
+            parameters (tuple[str | int, ...]): Bound positional values.
 
         Returns:
             object: Decoded external JSON for typed validation.
@@ -77,7 +77,7 @@ class SqlStore:
         try:
             with closing(self.connection()) as connection:
                 cursor = connection.cursor()
-                cursor.execute(query(name), parameters)
+                cursor.execute((query("lookup-parameters.sql") if parameters else "") + query(name), parameters)
                 chunks: list[str] = []
                 for row in cursor.fetchall():
                     value: object = row[0]
@@ -139,6 +139,52 @@ class SqlStore:
             raise DependencyUnavailable("SQL completion remains pending")
         if receipt.item_id != order.item_id:
             raise ConflictingWork("The identity belongs to another item")
+        return receipt
+
+    def adjustment_receipt(self, request_id: UUID) -> AdjustmentReceipt | None:
+        """
+        Resolve an adjustment directly against its durable SQL receipt.
+
+        Args:
+            request_id (UUID): Selected operation identity.
+
+        Returns:
+            AdjustmentReceipt | None: Validated terminal decision or pending state.
+        """
+        rows = codec.structure(self.rows("adjustment-receipt.sql", (str(request_id),)), list[AdjustmentReceipt])
+        return rows[0] if rows else None
+
+    def adjust(self, adjustment: StockAdjustment) -> AdjustmentReceipt:
+        """
+        Reconcile correction delivery with its atomic SQL receipt.
+
+        Args:
+            adjustment (StockAdjustment): Original immutable correction.
+
+        Returns:
+            AdjustmentReceipt: Durable acceptance or stock-bound rejection.
+
+        Raises:
+            DependencyUnavailable: A durable decision remains unavailable.
+            ConflictingWork: A replay changes the original item or delta.
+        """
+        try:
+            with closing(self.connection()) as connection:
+                cursor = connection.cursor()
+                cursor.execute(
+                    query("adjustment-parameters.sql") + query("adjustment.sql"),
+                    (str(adjustment.request_id), adjustment.item_id, adjustment.delta),
+                )
+                while cursor.nextset():
+                    pass
+        except mssql_python.Error:
+            # Rejections commit their receipt before raising; uncertain commits use the same lookup.
+            pass
+        receipt = self.adjustment_receipt(adjustment.request_id)
+        if receipt is None:
+            raise DependencyUnavailable("SQL completion remains pending")
+        if (receipt.item_id, receipt.delta) != (adjustment.item_id, adjustment.delta):
+            raise ConflictingWork("The identity belongs to another adjustment")
         return receipt
 
     def ping(self) -> None:

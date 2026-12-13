@@ -13,6 +13,7 @@ integrated authentication.
 - [Ownership, credentials and cleanup](#ownership-credentials-and-cleanup)
 - [Local checks and deployment acceptance](#local-checks-and-deployment-acceptance)
 - [Upstream contracts](#upstream-contracts)
+- [Python API acceptance](#python-api-acceptance)
 <!-- toc:end -->
 
 ## Run on Windows
@@ -114,3 +115,13 @@ Gateway configuration, image identities, persistent volumes and scaling behavior
 - [Pinned Chocolatey package](https://community.chocolatey.org/packages/sql-server-express/2022.16.0.20260305).
 - [Vite proxy behavior](https://vite.dev/config/server-options#server-proxy).
 - [Playwright web-server lifecycle](https://playwright.dev/docs/test-webserver).
+
+## Python API acceptance
+
+CI installs `pkg/outsystems-client` in an isolated environment and passes its Python
+interpreter through `Test-EndToEnd.ps1 -ClientPython <interpreter>`. Before browser
+acceptance, the same disposable IIS/SQL fixture exercises stock corrections, orders,
+idempotent replay, durable rejection and thread/async catalog traffic. The sequence
+restores its starting stock so browser cases retain their existing baseline.
+The opt-in local entrypoint is `python -m pytest tests/client/test_live.py --live-api -q`
+with the fixture's `IIS_E2E_*_URL` environment inputs.

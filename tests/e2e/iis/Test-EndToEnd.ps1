@@ -1,6 +1,8 @@
 <#
 .SYNOPSIS
 Provision real SQL Server and separate IIS roles, run all live browser tests, then release owned resources.
+.PARAMETER ClientPython
+Optional Python interpreter with outsystems-client and pytest installed for direct API acceptance.
 .PARAMETER Image
 Locally built Windows LTSC 2022 IIS image.
 .PARAMETER SqlPort
@@ -19,6 +21,7 @@ this suite uses zero repository, registry, cloud or deployed-database credential
 #>
 [CmdletBinding()]
 param(
+    [string]$ClientPython = '',
     [string]$Image = 'relay-demo:iis',
     [ValidateRange(1024, 65535)][int]$SqlPort = 14333,
     [string]$GatewayAddress = '127.0.0.1',
@@ -29,6 +32,7 @@ param(
 function Invoke-TestEndToEndMain {
     [CmdletBinding()]
     param(
+        [string]$ClientPython = '',
         [string]$Image = 'relay-demo:iis',
         [ValidateRange(1024, 65535)][int]$SqlPort = 14333,
         [string]$GatewayAddress = '127.0.0.1',
@@ -119,6 +123,11 @@ function Invoke-TestEndToEndMain {
         }
         [Environment]::SetEnvironmentVariable('IIS_E2E_STATE', $statePath)
         [Environment]::SetEnvironmentVariable('IIS_E2E_GATEWAY_URL', ('http://' + $GatewayAddress + ':' + $GatewayPort))
+        if ($ClientPython) {
+            Write-Stage 'Python client direct API acceptance started'
+            & $ClientPython -m pytest tests/client/test_live.py --live-api -q --log-cli-level=INFO
+            if ($LASTEXITCODE -ne 0) { throw 'Python client direct API acceptance failed.' }
+        }
         Write-Stage 'Actual IIS roles are SQL-ready; starting four serialized browser/viewport projects'
         & npm.cmd run test:iis
         if ($LASTEXITCODE -ne 0) { throw 'The real SQL browser acceptance suite failed.' }

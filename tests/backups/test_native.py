@@ -5,25 +5,19 @@ Restore committed inserts, updates and deletes through actual SQL Server backup 
 from __future__ import annotations
 
 import logging
-import secrets
-import subprocess
-import time
 from contextlib import closing
 from pathlib import Path
 from threading import Event
-from uuid import uuid4
 
-import mssql_python
 import pytest
 from attrs import evolve
-from outsystems import env
 from outsystems.backups.manager import dump, restore
 from outsystems.backups.sql import NativeSql
 
 from tests.backups.support import StoreFixture, settings
+from tests.sql_fixture import instance
 
 LOGGER = logging.getLogger(__name__)
-IMAGE = "mcr.microsoft.com/mssql/server@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff"
 
 
 def test_real_sql_full_and_log_restore(tmp_path: Path, pytestconfig: pytest.Config) -> None:
@@ -39,57 +33,10 @@ def test_real_sql_full_and_log_restore(tmp_path: Path, pytestconfig: pytest.Conf
     """
     if not pytestconfig.getoption("native_sql"):
         pytest.skip("Use --native-sql on a Docker host with Linux/amd64 SQL support")
-    name = "sql-recovery-" + uuid4().hex[:12]
-    spool = tmp_path / "spool"
-    spool.mkdir(mode=0o777)
-    spool.chmod(0o777)
-    password = "Aa9!" + secrets.token_urlsafe(32)
-    child = dict(env, MSSQL_SA_PASSWORD=password)
-    configuration = evolve(settings(spool), password=password, trust_certificate=True, timeout=60)
-    LOGGER.info("Disposable SQL recovery fixture starting")
-    try:
-        subprocess.run(
-            [
-                "docker",
-                "run",
-                "--detach",
-                "--name",
-                name,
-                "--platform",
-                "linux/amd64",
-                "--cpus",
-                "2",
-                "--memory",
-                "2g",
-                "--env",
-                "ACCEPT_EULA=Y",
-                "--env",
-                "MSSQL_PID=Developer",
-                "--env",
-                "MSSQL_SA_PASSWORD",
-                "--publish",
-                "127.0.0.1::1433",
-                "--mount",
-                f"type=bind,source={spool},target={spool}",
-                IMAGE,
-            ],
-            check=True,
-            env=child,
-            stdout=subprocess.DEVNULL,
-            timeout=180,
+    with instance(tmp_path / "spool") as fixture:
+        configuration = evolve(
+            settings(tmp_path / "spool"), server=fixture.server, password=fixture.password, trust_certificate=True, timeout=60
         )
-        address = subprocess.check_output(["docker", "port", name, "1433/tcp"], text=True, timeout=15).strip()
-        configuration = evolve(configuration, server="127.0.0.1," + address.rsplit(":", 1)[1])
-        deadline = time.monotonic() + 120
-        while True:
-            try:
-                with closing(mssql_python.connect(configuration.connection_string(), autocommit=True, timeout=3)) as connection:
-                    connection.cursor().execute("SELECT 1").fetchone()
-                break
-            except mssql_python.Error:
-                if time.monotonic() >= deadline:
-                    pytest.fail("The disposable SQL instance failed its bounded readiness check")
-                Event().wait(1)
         store, cancel = StoreFixture(), Event()
         with closing(NativeSql(configuration, cancel)) as sql:
             sql.cursor.execute("CREATE DATABASE outsystems")
@@ -112,6 +59,3 @@ def test_real_sql_full_and_log_restore(tmp_path: Path, pytestconfig: pytest.Conf
             sql.cursor.execute("SELECT id, value FROM recovered.dbo.recovery_probe ORDER BY id")
             assert [tuple(row) for row in sql.cursor.fetchall()] == [(1, 11), (3, 30)]
         LOGGER.info("Native full/log recovery accepted: sets=3 committed_rows=2")
-    finally:
-        subprocess.run(["docker", "rm", "--force", name], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
-        LOGGER.info("Disposable SQL recovery fixture removed")

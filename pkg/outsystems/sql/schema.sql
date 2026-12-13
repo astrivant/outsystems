@@ -27,3 +27,15 @@ INSERT dbo.WorkReceipts (RequestId, ItemId, Accepted, Stock)
 SELECT old.RequestId, old.ItemId, 1, inventory.Stock
 FROM dbo.Orders AS old JOIN dbo.Inventory AS inventory ON inventory.Id = old.ItemId
 WHERE NOT EXISTS (SELECT 1 FROM dbo.WorkReceipts AS receipt WHERE receipt.RequestId = old.RequestId);
+
+-- Stock corrections have a separate idempotency scope and preserve rejected decisions.
+IF OBJECT_ID(N'dbo.InventoryAdjustments', N'U') IS NULL
+    CREATE TABLE dbo.InventoryAdjustments (
+        RequestId uniqueidentifier PRIMARY KEY,
+        ItemId nvarchar(32) NOT NULL REFERENCES dbo.Inventory(Id),
+        Delta int NOT NULL CHECK (Delta <> 0 AND Delta BETWEEN -1000000 AND 1000000),
+        Accepted bit NOT NULL,
+        Stock int NOT NULL CHECK (Stock >= 0)
+    );
+GRANT SELECT ON dbo.InventoryAdjustments TO relay_read;
+GRANT SELECT, INSERT ON dbo.InventoryAdjustments TO relay_write;

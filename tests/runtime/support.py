@@ -8,7 +8,7 @@ from uuid import UUID
 
 from attrs import define, field
 from outsystems.exceptions import DependencyUnavailable
-from outsystems.models import Inventory, Order, Receipt
+from outsystems.models import AdjustmentReceipt, Inventory, Order, Receipt, StockAdjustment
 from redis.exceptions import ConnectionError as CacheUnavailable
 
 
@@ -66,6 +66,33 @@ class MemoryStore:
             Receipt: Preconfigured terminal result.
         """
         return self.receipts[order.request_id]
+
+    def adjustment_receipt(self, request_id: UUID) -> AdjustmentReceipt | None:
+        """
+        Return the explicitly configured adjustment receipt.
+
+        Args:
+            request_id (UUID): Selected correction identity.
+
+        Returns:
+            AdjustmentReceipt | None: Terminal correction or pending state.
+        """
+        result = self.receipt(request_id)
+        return result if isinstance(result, AdjustmentReceipt) else None
+
+    def adjust(self, adjustment: StockAdjustment) -> AdjustmentReceipt:
+        """
+        Require a preconfigured terminal adjustment.
+
+        Args:
+            adjustment (StockAdjustment): Original correction.
+
+        Returns:
+            AdjustmentReceipt: Fixture-selected decision.
+        """
+        result = self.adjustment_receipt(adjustment.request_id)
+        assert result is not None
+        return result
 
     def ping(self) -> None:
         """

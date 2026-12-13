@@ -12,7 +12,7 @@ from attrs import frozen
 from confluent_kafka import Consumer, KafkaException, Message
 
 from outsystems.exceptions import ConflictingWork, DependencyUnavailable, InvalidWork
-from outsystems.models import Order, parse_order
+from outsystems.models import Order, StockAdjustment, parse_adjustment, parse_order
 
 if TYPE_CHECKING:
     from outsystems.configuration import Settings
@@ -40,7 +40,12 @@ def parse_record(body: object, key: object) -> Order:
     if not isinstance(body, bytes) or len(body) > 8192:
         raise InvalidWork("The envelope size or encoding is invalid")
     try:
-        order = parse_order(json.loads(body.decode("utf-8")))
+        order: Order
+        value = json.loads(body.decode("utf-8"))
+        if isinstance(value, dict) and value.get("operation") == "adjust-stock":
+            order = parse_adjustment({name: field for name, field in value.items() if name != "operation"})
+        else:
+            order = parse_order(value)
     except (json.JSONDecodeError, UnicodeDecodeError, RecursionError) as error:
         raise InvalidWork("The work encoding is invalid") from error
     if key != str(order.request_id).encode():
@@ -139,7 +144,7 @@ class Collector:
                 for attempt in range(6):
                     try:
                         with self.status.work.track_inprogress(), self.status.dependencies.labels("sql").time():
-                            result = self.store.apply(order)
+                            result = self.store.adjust(order) if isinstance(order, StockAdjustment) else self.store.apply(order)
                         self.status.ready = True
                         self.cache.invalidate()
                         consumer.commit(message=message, asynchronous=False)

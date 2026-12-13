@@ -10,6 +10,7 @@ Independent node groups make each tier's capacity and bottlenecks visible.
 
 - [Quick start](#quick-start)
 - [OutSystems architecture](#outsystems-architecture)
+- [Python API client](#python-api-client)
 - [Operations](#operations)
 - [Validation](#validation)
 - [Repository layout](#repository-layout)
@@ -49,11 +50,25 @@ registry access. This repository owns the cluster and independent role pools in
 and writer pools have separate autoscaler bounds. A readable replica requires
 configured replication and readiness evidence before traffic moves to it.
 
-The IIS surrogate exposes `GET /demo/read/items` and
-`POST /demo/write/orders`. The latter accepts a UUID retry identity and performs
-one atomic stock change. SQL logins have separate read and write grants. See
+The IIS surrogate exposes catalog reads, orders, stock adjustments and durable receipts.
+The [Python client](pkg/outsystems-client/README.md) provides pooled sync/async calls
+and bounded traffic generation. Writes accept UUID retry identities and perform
+atomic stock changes. See the [API contract](docs/api.md) for routes and outcomes. SQL logins have separate read and write grants. See
 [`services/iis`](services/iis) for the handlers, parameterized queries and bootstrap.
 Operational endpoints stay outside the public Gateway route allowlist.
+
+## Python API client
+
+With Python 3.14 or 3.15, install the standalone library from this checkout:
+
+```bash
+python -m pip install ./pkg/outsystems-client
+```
+
+Set `OUTSYSTEMS_BASE_URL` to your deployment, then use `Client.from_env()` or
+`AsyncClient.from_env()` to read inventory, place orders and correct stock. The
+[client guide](pkg/outsystems-client/README.md) covers durable completion, retry
+identities, split read/write endpoints and the thread/async load-test adapters.
 
 ## Operations
 

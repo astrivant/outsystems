@@ -15,7 +15,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, G
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 
 from outsystems.exceptions import ConflictingWork, DependencyUnavailable, InvalidWork
-from outsystems.models import codec, parse_order
+from outsystems.models import codec, parse_adjustment, parse_order
 
 if TYPE_CHECKING:
     from outsystems.contracts import CatalogCache, Publisher, Store
@@ -167,6 +167,45 @@ class ApiBuilder:
             expected = request.args.get("itemId")
             if expected is not None and expected != result.item_id:
                 raise ConflictingWork("The identity belongs to another item")
+            return jsonify(result.wire()), 200 if result.accepted else 409
+
+        @api.post("/demo/write/inventory-adjustments")
+        def adjust_stock() -> tuple[Response, int]:
+            """
+            Queue an idempotent correction while keeping the API SQL principal read-only.
+
+            Returns:
+                tuple[Response, int]: Broker-acknowledged admission with a receipt location.
+            """
+            work = parse_adjustment(request.get_json(silent=True))
+            with self.status.dependencies.labels("kafka").time():
+                self.publisher.publish(work)
+            response = jsonify({**work.wire(), "state": "queued"})
+            response.headers["Location"] = "/demo/read/inventory-adjustments/" + str(work.request_id)
+            return response, 202
+
+        @api.get("/demo/read/inventory-adjustments/<identity>")
+        def adjustment_receipt(identity: str) -> tuple[Response, int]:
+            """
+            Read a stock correction's durable outcome from the primary.
+
+            Args:
+                identity (str): Stable adjustment UUID.
+
+            Returns:
+                tuple[Response, int]: Pending, committed or rejected adjustment.
+
+            Raises:
+                InvalidWork: The identity is malformed.
+            """
+            try:
+                request_id = UUID(identity)
+            except ValueError as error:
+                raise InvalidWork("The request identity is invalid") from error
+            with self.status.work.track_inprogress(), self.status.dependencies.labels("sql").time():
+                result = self.store.adjustment_receipt(request_id)
+            if result is None:
+                return jsonify({"requestId": str(request_id), "state": "queued"}), 202
             return jsonify(result.wire()), 200 if result.accepted else 409
 
         if serving:

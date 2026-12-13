@@ -38,11 +38,35 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
     """
     LOGGER.info("Validation started: stage=%s", stage)
     if stage == "source":
-        run_tool([sys.executable, "-m", "ruff", "check", "scripts", "tests", "pkg/outsystems"], 60)
-        run_tool([sys.executable, "-m", "ruff", "format", "--check", "scripts", "tests", "pkg/outsystems"], 60)
-        run_tool([sys.executable, "-m", "mypy", "scripts", "tests", "pkg/outsystems"], 60)
-        run_tool([sys.executable, "-m", "pydocstyle", "scripts", "tests", "pkg/outsystems"], 60)
-        run_tool([str(Path(sys.executable).with_name("pydoclint")), "scripts", "tests", "pkg/outsystems"], 60)
+        run_tool(
+            [sys.executable, "-m", "ruff", "check", "scripts", "tests", "pkg/outsystems", "pkg/outsystems-client/outsystems_client"], 60
+        )
+        run_tool(
+            [
+                sys.executable,
+                "-m",
+                "ruff",
+                "format",
+                "--check",
+                "scripts",
+                "tests",
+                "pkg/outsystems",
+                "pkg/outsystems-client/outsystems_client",
+            ],
+            60,
+        )
+        run_tool([sys.executable, "-m", "mypy", "scripts", "tests", "pkg/outsystems", "pkg/outsystems-client/outsystems_client"], 60)
+        run_tool([sys.executable, "-m", "pydocstyle", "scripts", "tests", "pkg/outsystems", "pkg/outsystems-client/outsystems_client"], 60)
+        run_tool(
+            [
+                str(Path(sys.executable).with_name("pydoclint")),
+                "scripts",
+                "tests",
+                "pkg/outsystems",
+                "pkg/outsystems-client/outsystems_client",
+            ],
+            60,
+        )
         run_tool(
             [
                 sys.executable,
@@ -54,6 +78,7 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
                 "tests/schemas",
                 "tests/runtime",
                 "tests/backups",
+                "tests/client",
                 "-q",
             ],
             60,

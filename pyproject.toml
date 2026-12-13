@@ -37,6 +37,7 @@ types-psutil = "7.2.2.20261206"
 ruamel-yaml = "0.18.17"
 shellcheck-py = "0.11.0.1"
 shfmt-py = "4.3.0"
+outsystems-client = {path = "pkg/outsystems-client", develop = true}
 
 [tool.ruff]
 line-length = 140

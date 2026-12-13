@@ -118,6 +118,43 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
         return new SqlConnection(settings.ConnectionString);
     }
 
+    /// <summary>Return one primary-backed decision, preserving pending identities and commit-time stock.</summary>
+    /// <param name="context">Owned response destination.</param>
+    /// <param name="connection">Open role-scoped SQL session.</param>
+    /// <param name="identity">Stable work identity.</param>
+    /// <param name="adjustment">Select the correction receipt resource.</param>
+    /// <param name="cancel">Owned operation cancellation.</param>
+    /// <returns>Completion after closing the receipt reader.</returns>
+    private static async Task WriteReceipt(HttpContext context, SqlConnection connection, Guid identity,
+        bool adjustment, CancellationToken cancel)
+    {
+        using (var command = new SqlCommand(Query(adjustment ? "adjustment-receipt" : "receipt"), connection))
+        {
+            command.CommandTimeout = 3;
+            command.Parameters.Add("@request", SqlDbType.UniqueIdentifier).Value = identity;
+            var json = new System.Text.StringBuilder();
+            using (var reader = await command.ExecuteReaderAsync(cancel))
+                while (await reader.ReadAsync(cancel)) json.Append(reader.GetString(0));
+            var serializer = new JavaScriptSerializer();
+            var rows = serializer.Deserialize<System.Collections.Generic.Dictionary<string, object>[]>(json.ToString());
+            if (rows.Length == 0)
+            {
+                context.Response.StatusCode = 202;
+                context.Response.Write(serializer.Serialize(new { requestId = identity.ToString(), state = "queued" }));
+                return;
+            }
+            var row = rows[0];
+            bool accepted = Convert.ToBoolean(row["accepted"], CultureInfo.InvariantCulture);
+            var result = new System.Collections.Generic.Dictionary<string, object> {
+                { "requestId", row["request_id"] }, { "itemId", row["item_id"] },
+                { "state", accepted ? "complete" : "rejected" }, { "stock", row["stock"] }
+            };
+            if (adjustment) result["delta"] = row["delta"];
+            context.Response.StatusCode = accepted ? 200 : 409;
+            context.Response.Write(serializer.Serialize(result));
+        }
+    }
+
     /// <summary>Process only the fixed health, metric and role-specific API routes.</summary>
     /// <param name="context">IIS-owned HTTP request and response.</param>
     /// <returns>Completion after releasing SQL and admission resources.</returns>
@@ -150,8 +187,15 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
             }
             bool ready = path == "/readyz";
             bool read = path == "/demo/read/items" && context.Request.HttpMethod == "GET" && Role == "read";
-            bool write = path == "/demo/write/orders" && context.Request.HttpMethod == "POST" && Role == "write";
-            if (!ready && !read && !write) { context.Response.StatusCode = 404; return; }
+            bool adjustment = path == "/demo/write/inventory-adjustments";
+            bool write = (path == "/demo/write/orders" || adjustment) && context.Request.HttpMethod == "POST" && Role == "write";
+            bool adjustmentLookup = path.StartsWith("/demo/read/inventory-adjustments/", StringComparison.Ordinal);
+            bool lookup = (path.StartsWith("/demo/read/orders/", StringComparison.Ordinal) || adjustmentLookup)
+                && context.Request.HttpMethod == "GET" && Role == "read";
+            Guid receiptId;
+            if (lookup && !Guid.TryParse(path.Substring(path.LastIndexOf('/') + 1), out receiptId))
+            { context.Response.StatusCode = 400; return; }
+            if (!ready && !read && !write && !lookup) { context.Response.StatusCode = 404; return; }
             if (!await Admission.WaitAsync(100)) { context.Response.StatusCode = 429; return; }
             try
             {
@@ -159,7 +203,14 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                 using (var connection = Connection())
                 {
                     await connection.OpenAsync(timeout.Token);
-                    using (var command = new SqlCommand(Query(ready ? "ready" : read ? "items" : "order"), connection))
+                    if (lookup)
+                    {
+                        await WriteReceipt(context, connection, Guid.Parse(path.Substring(path.LastIndexOf('/') + 1)), adjustmentLookup, timeout.Token);
+                        return;
+                    }
+                    Order submitted = null;
+                    Guid submittedId = Guid.Empty;
+                    using (var command = new SqlCommand(Query(ready ? "ready" : read ? "items" : adjustment ? "adjustment" : "order"), connection))
                     {
                         command.CommandTimeout = 3;
                         if (write)
@@ -174,14 +225,36 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                                 body = new string(buffer, 0, length);
                             }
                             Order request;
-                            try { request = new JavaScriptSerializer().Deserialize<Order>(body); }
+                            try
+                            {
+                                var data = new JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string, object>>(body);
+                                object rawId, rawItem, rawDelta;
+                                if (data == null || !data.TryGetValue("requestId", out rawId) || !(rawId is string)
+                                    || !data.TryGetValue("itemId", out rawItem) || !(rawItem is string)
+                                    || data.Count != (adjustment ? 3 : 2))
+                                { context.Response.StatusCode = 400; return; }
+                                request = new Order { requestId = (string)rawId, itemId = (string)rawItem };
+                                if (adjustment)
+                                {
+                                    if (!data.TryGetValue("delta", out rawDelta) || !(rawDelta is int))
+                                    { context.Response.StatusCode = 400; return; }
+                                    request.delta = (int)rawDelta;
+                                }
+                            }
                             catch (ArgumentException) { context.Response.StatusCode = 400; return; }
+                            catch (InvalidOperationException) { context.Response.StatusCode = 400; return; }
                             Guid id;
                             if (request == null || !Guid.TryParse(request.requestId, out id)
                                 || (request.itemId != "airwave" && request.itemId != "link" && request.itemId != "field"))
                             { context.Response.StatusCode = 400; return; }
+                            if (adjustment && (!request.delta.HasValue || request.delta == 0 || request.delta < -1000000 || request.delta > 1000000))
+                            { context.Response.StatusCode = 400; return; }
+                            if (!adjustment && request.delta.HasValue) { context.Response.StatusCode = 400; return; }
+                            submitted = request;
+                            submittedId = id;
                             command.Parameters.Add("@request", SqlDbType.UniqueIdentifier).Value = id;
                             command.Parameters.Add("@item", SqlDbType.NVarChar, 32).Value = request.itemId;
+                            if (adjustment) command.Parameters.Add("@delta", SqlDbType.Int).Value = request.delta.Value;
                         }
                         if (read)
                         {
@@ -193,8 +266,14 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                         }
                         else
                         {
-                            var result = await command.ExecuteScalarAsync(timeout.Token);
-                            context.Response.Write(new JavaScriptSerializer().Serialize(new { stock = Convert.ToInt32(result) }));
+                            try { await command.ExecuteScalarAsync(timeout.Token); }
+                            catch (SqlException error)
+                            {
+                                // Business rejection has a committed receipt; payload conflicts retain their diagnostic status.
+                                if (error.Number != 50001 || submitted == null) throw;
+                            }
+                            if (submitted != null) await WriteReceipt(context, connection, submittedId, adjustment, timeout.Token);
+                            else context.Response.Write("{\"status\":\"ready\"}");
                         }
                     }
                 }
@@ -227,5 +306,6 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     {
         public string requestId { get; set; }
         public string itemId { get; set; }
+        public int? delta { get; set; }
     }
 }

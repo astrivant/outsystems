@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Protocol
 from uuid import UUID
 
-from outsystems.models import Inventory, Order, Receipt
+from outsystems.models import AdjustmentReceipt, Inventory, Order, Receipt, StockAdjustment
 
 
 class Store(Protocol):
@@ -46,6 +46,30 @@ class Store(Protocol):
 
         Returns:
             Receipt: Durable acceptance or inventory rejection.
+        """
+        ...
+
+    def adjustment_receipt(self, request_id: UUID) -> AdjustmentReceipt | None:
+        """
+        Look up an uncached durable inventory correction.
+
+        Args:
+            request_id (UUID): Stable adjustment identity.
+
+        Returns:
+            AdjustmentReceipt | None: Committed decision or pending state.
+        """
+        ...
+
+    def adjust(self, adjustment: StockAdjustment) -> AdjustmentReceipt:
+        """
+        Apply or replay one idempotent stock correction.
+
+        Args:
+            adjustment (StockAdjustment): Validated signed correction.
+
+        Returns:
+            AdjustmentReceipt: Durable acceptance or stock-bound rejection.
         """
         ...
 

@@ -26,3 +26,6 @@
 
 !services/backup/
 !services/backup/Dockerfile
+
+!pkg/outsystems-client/
+!pkg/outsystems-client/**

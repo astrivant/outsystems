@@ -7,6 +7,7 @@
 - [Kubernetes compatibility](#kubernetes-compatibility)
 - [Native Terraform plans](#native-terraform-plans)
 - [Container tests](#container-tests)
+- [Python client](#python-client)
 <!-- toc:end -->
 
 Tests are grouped by the behavior they exercise. The implementation stays under
@@ -80,3 +81,12 @@ PowerShell's `-Verbose` switch. Each smoke test owns and removes its disposable
 container. The [Windows SQL acceptance suite](e2e/iis/README.md) adds actual SQL
 transactions and four browser/viewport projects in native CI. Mixed-OS networking
 and the deployed Gateway receive separate GKE acceptance during the approved rollout.
+
+## Python client
+
+`poetry run pytest tests/client -q` covers sync and async clients, mixed traffic,
+queue-versus-completion accounting, replay identities and actual Flask routes.
+`poetry run pytest tests/client/test_native.py --native-sql -q --log-cli-level=INFO`
+uses a disposable SQL Server to test concurrent replays, stock bounds and client
+receipt polling. Docker and native SQL client libraries are prerequisites. The
+[client guide](../pkg/outsystems-client/README.md) describes runtime use.

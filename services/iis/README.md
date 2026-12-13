@@ -8,6 +8,7 @@
   - [Runtime inputs](#runtime-inputs)
   - [PowerShell development](#powershell-development)
   - [CPU, memory and worker processes](#cpu-memory-and-worker-processes)
+  - [Client and inventory API](#client-and-inventory-api)
 <!-- toc:end -->
 
 The Windows image serves the existing storefront and a bounded ASP.NET Framework
@@ -151,3 +152,11 @@ References: [IIS process model](https://learn.microsoft.com/en-us/iis/configurat
 and [Kubernetes resource-field inputs](https://kubernetes.io/docs/concepts/workloads/pods/downward-api/).
 
 The native smoke step has a seven-minute deadline and logs each container/probe/cleanup phase.
+
+## Client and inventory API
+
+The [standalone Python client](../../pkg/outsystems-client/README.md) supports this
+service's direct SQL responses and the queued Python API. Catalog and receipt reads
+run on the read tier. Orders and inventory corrections run on the write tier.
+The [API contract](../../docs/api.md) defines payloads, stable identities and status
+codes. Both services use the canonical SQL queries packaged from `pkg/outsystems/sql`.

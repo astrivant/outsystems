@@ -5,6 +5,7 @@ RUN python -m venv /opt/poetry \
 ENV VIRTUAL_ENV=/opt/runtime PATH="/opt/runtime/bin:$PATH"
 WORKDIR /build
 COPY pyproject.toml poetry.lock ./
+COPY pkg/outsystems-client/pyproject.toml pkg/outsystems-client/pyproject.toml
 RUN --mount=type=cache,target=/root/.cache/pypoetry /opt/poetry/bin/poetry install --only main --no-root
 COPY pkg/outsystems/ ./pkg/outsystems/
 RUN /opt/poetry/bin/poetry build --format wheel \

@@ -84,6 +84,16 @@ jobs:
         run: |
           docker build --isolation=process --file services/iis/Dockerfile --tag relay-demo:iis .
           if ($LASTEXITCODE -ne 0) { throw 'IIS image build failed.' }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
+      - name: Install the standalone Python API client
+        shell: powershell
+        run: |
+          python -m venv "$env:RUNNER_TEMP/outsystems-client"
+          if ($LASTEXITCODE -ne 0) { throw 'Client environment creation failed.' }
+          & "$env:RUNNER_TEMP/outsystems-client/Scripts/python.exe" -m pip install ./pkg/outsystems-client pytest==9.1.1
+          if ($LASTEXITCODE -ne 0) { throw 'Client installation failed.' }
       - name: Exercise the Windows service
         timeout-minutes: 7
         shell: pwsh
@@ -93,7 +103,7 @@ jobs:
       - name: Exercise browser to IIS to real SQL
         shell: powershell
         timeout-minutes: 20
-        run: ./tests/e2e/iis/Test-EndToEnd.ps1 -Image relay-demo:iis
+        run: ./tests/e2e/iis/Test-EndToEnd.ps1 -Image relay-demo:iis -ClientPython "$env:RUNNER_TEMP/outsystems-client/Scripts/python.exe"
       - name: Release owned Windows e2e resources
         if: always()
         timeout-minutes: 3

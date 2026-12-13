@@ -33,6 +33,14 @@ spec:
           path:
             type: Exact
             value: /demo/read/items
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /demo/read/orders
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /demo/read/inventory-adjustments
       backendRefs:
         - name: iis-read
           port: 80
@@ -41,6 +49,10 @@ spec:
           path:
             type: Exact
             value: /demo/write/orders
+        - method: POST
+          path:
+            type: Exact
+            value: /demo/write/inventory-adjustments
       backendRefs:
         - name: iis-write
           port: 80

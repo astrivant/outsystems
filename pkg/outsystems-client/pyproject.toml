@@ -1,0 +1,17 @@
+[tool.poetry]
+name = "outsystems-client"
+version = "0.1.0"
+description = "Typed synchronous and asynchronous OutSystems API and traffic client"
+readme = "README.md"
+packages = [{include = "outsystems_client"}]
+include = ["outsystems_client/py.typed"]
+
+[tool.poetry.dependencies]
+python = ">=3.14,<3.16"
+attrs = "25.4.0"
+cattrs = "26.2.1"
+httpx = "0.29.0"
+
+[build-system]
+requires = ["poetry-core==2.5.0"]
+build-backend = "poetry.core.masonry.api"

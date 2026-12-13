@@ -34,6 +34,24 @@ def nonnegative(value: object) -> int:
     return value
 
 
+def boolean(value: object) -> bool:
+    """
+    Keep JSON booleans distinct from integer stock in cattrs dispatch.
+
+    Args:
+        value (object): External acceptance flag.
+
+    Returns:
+        bool: Exact boolean decision.
+
+    Raises:
+        ValueError: The external value has another type.
+    """
+    if type(value) is not bool:
+        raise ValueError("Acceptance requires a boolean")
+    return value
+
+
 @frozen
 class Order:
     """
@@ -47,12 +65,12 @@ class Order:
     request_id: UUID
     item_id: str = field(validator=validators.in_(ITEMS))
 
-    def wire(self) -> dict[str, str]:
+    def wire(self) -> dict[str, str | int]:
         """
         Project the public HTTP and Kafka envelope.
 
         Returns:
-            dict[str, str]: Canonical request identity and item.
+            dict[str, str | int]: Canonical request identity and item.
         """
         return {"requestId": str(self.request_id), "itemId": self.item_id}
 
@@ -103,8 +121,75 @@ class Receipt:
         }
 
 
+def adjustment_delta(value: object) -> int:
+    """
+    Validate a bounded, signed stock correction.
+
+    Args:
+        value (object): External adjustment quantity.
+
+    Returns:
+        int: Nonzero signed quantity within one million units.
+
+    Raises:
+        ValueError: The quantity has another type or exceeds the admitted range.
+    """
+    if type(value) is not int or value == 0 or abs(value) > 1000000:
+        raise ValueError("Adjustments require a nonzero integer within one million units")
+    return value
+
+
+@frozen
+class StockAdjustment(Order):
+    """
+    Bind a stock correction to its own durable operation identity.
+
+    Attributes:
+        delta (int): Signed stock change for an existing catalog item.
+    """
+
+    delta: int = field(converter=adjustment_delta)
+
+    def wire(self) -> dict[str, str | int]:
+        """
+        Include an explicit broker discriminator alongside the adjustment payload.
+
+        Returns:
+            dict[str, str | int]: Stable adjustment envelope.
+        """
+        return {"requestId": str(self.request_id), "itemId": self.item_id, "delta": self.delta, "operation": "adjust-stock"}
+
+
+@frozen
+class AdjustmentReceipt(Receipt):
+    """
+    Preserve the exact signed correction with its commit-time outcome.
+
+    Attributes:
+        delta (int): Original adjustment, checked during idempotent replay.
+    """
+
+    delta: int = field(converter=adjustment_delta)
+
+    def wire(self) -> dict[str, str | int]:
+        """
+        Project the terminal stock correction receipt.
+
+        Returns:
+            dict[str, str | int]: Identity, delta, terminal state and stock.
+        """
+        return {
+            "requestId": str(self.request_id),
+            "itemId": self.item_id,
+            "delta": self.delta,
+            "state": "complete" if self.accepted else "rejected",
+            "stock": self.stock,
+        }
+
+
 codec = Converter(forbid_extra_keys=True)
 codec.register_structure_hook(int, lambda value, _: nonnegative(value))
+codec.register_structure_hook(bool, lambda value, _: boolean(value))
 codec.register_structure_hook(UUID, lambda value, _: UUID(value))
 codec.register_structure_hook(
     Order,
@@ -129,3 +214,38 @@ def parse_order(value: object) -> Order:
         return codec.structure(value, Order)
     except (ClassValidationError, ValueError, TypeError, AttributeError) as error:
         raise InvalidWork("The order envelope is invalid") from error
+
+
+codec.register_structure_hook(
+    StockAdjustment,
+    make_dict_structure_fn(
+        StockAdjustment,
+        codec,
+        request_id=override(rename="requestId"),
+        item_id=override(rename="itemId"),
+        delta=override(struct_hook=lambda value, _: adjustment_delta(value)),
+    ),
+)
+codec.register_structure_hook(
+    AdjustmentReceipt,
+    make_dict_structure_fn(AdjustmentReceipt, codec, delta=override(struct_hook=lambda value, _: adjustment_delta(value))),
+)
+
+
+def parse_adjustment(value: object) -> StockAdjustment:
+    """
+    Admit a strict adjustment envelope at the HTTP or Kafka boundary.
+
+    Args:
+        value (object): Decoded request with identity, item and signed delta.
+
+    Returns:
+        StockAdjustment: Validated immutable correction.
+
+    Raises:
+        InvalidWork: Fields are missing, extra, malformed or outside the catalog.
+    """
+    try:
+        return codec.structure(value, StockAdjustment)
+    except (ClassValidationError, ValueError, TypeError, AttributeError) as error:
+        raise InvalidWork("The stock adjustment envelope is invalid") from error
