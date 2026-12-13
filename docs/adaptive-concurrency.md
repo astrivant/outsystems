@@ -111,3 +111,6 @@ The native suite compiles the same C# core used by IIS, exercises finite PID bou
 overload handling, throughput rollback, FIFO ownership, cancellation and shutdown,
 and verifies that failed Pester discovery returns failure. Windows CI also compiles
 the ASP.NET integration and executes the disposable IIS/SQL fixture.
+
+The [load-study guide](load-studies.md) supplies PID/static and async/threaded comparisons,
+fixed-capacity trials, two-minute outer-autoscaling plateaus and the traffic-latency map.

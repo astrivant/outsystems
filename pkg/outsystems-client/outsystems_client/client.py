@@ -17,10 +17,11 @@ import httpx
 from outsystems_client.configuration import Configuration
 from outsystems_client.exceptions import ClientError, CompletionTimeout, ProtocolError, TransportError
 from outsystems_client.models import InventoryItem, Outcome, WorkRequest, parse_catalog, parse_outcome
+from outsystems_client.observations import HttpSample
 from outsystems_client.protocol import RETRY_STATUSES, decode, retry_delay
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
     from types import TracebackType
 
 LOGGER = logging.getLogger(__name__)
@@ -36,15 +37,23 @@ class Client:
 
     configuration: Configuration
 
-    def __init__(self, configuration: Configuration | str, *, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        configuration: Configuration | str,
+        *,
+        transport: httpx.BaseTransport | None = None,
+        observe: Callable[[HttpSample], None] | None = None,
+    ) -> None:
         """
         Construct a lazy pool whose transport closes with this client.
 
         Args:
             configuration (Configuration | str): Explicit configuration or primary API URL.
             transport (httpx.BaseTransport | None): Optional owned HTTPX transport for embedding or tests.
+            observe (Callable[[HttpSample], None] | None): Optional thread-safe synchronous sink; sink failures propagate to the caller.
         """
         self.configuration = Configuration(configuration) if isinstance(configuration, str) else configuration
+        self._observe = observe
         config = self.configuration
         self._http = httpx.Client(
             timeout=config.timeout,
@@ -123,6 +132,11 @@ class Client:
         config = self.configuration
         for attempt in range(config.attempts):
             delay: float | None = None
+            status: int | None = None
+            server_timing = ""
+            server_controller = ""
+            sql_budget = ""
+            attempt_started = clock.monotonic()
             try:
                 with self._http.stream(
                     "POST" if work else "GET",
@@ -131,6 +145,9 @@ class Client:
                     params={"fresh": "true"} if fresh else None,
                 ) as response:
                     status = response.status_code
+                    server_timing = response.headers.get("Server-Timing", "")[:2048]
+                    server_controller = response.headers.get("X-Outsystems-Controller", "")[:16]
+                    sql_budget = response.headers.get("X-Outsystems-Sql-Budget", "")[:64]
                     LOGGER.info("API response: operation=%s status=%s attempt=%s", work.operation if work else "read", status, attempt + 1)
                     if status in RETRY_STATUSES:
                         delay = retry_delay(config, attempt, response.headers.get("Retry-After"), datetime.now(UTC))
@@ -152,6 +169,19 @@ class Client:
                 delay = retry_delay(config, attempt, None, datetime.now(UTC))
                 if delay is None:
                     raise TransportError("API delivery remains uncertain", work=work) from None
+            finally:
+                if self._observe is not None:
+                    self._observe(
+                        HttpSample(
+                            "submit" if work else "catalog" if path == "demo/read/items" else "receipt",
+                            work is not None,
+                            clock.monotonic() - attempt_started,
+                            status,
+                            server_timing,
+                            server_controller,
+                            sql_budget,
+                        )
+                    )
             if delay is not None:
                 time.sleep(delay)
         raise TransportError("API delivery remains uncertain", work=work)

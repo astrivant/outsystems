@@ -1,0 +1,21 @@
+{
+  "name": "strong-write",
+  "question": "Does fixed durable correction work finish sooner as write capacity increases?",
+  "kind": "strong",
+  "requirements": [
+    "strong-scaling",
+    "durable-write-throughput",
+    "fixed-work"
+  ],
+  "stages": [
+    {
+      "name": "measure",
+      "requests": 1000,
+      "concurrency": 64,
+      "rate": 0,
+      "read_fraction": 0.0
+    }
+  ],
+  "max_failure_fraction": 0.01,
+  "max_p95_seconds": 2.0
+}

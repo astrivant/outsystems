@@ -1,0 +1,22 @@
+{
+  "name": "mixed-1000",
+  "question": "Can the configured service sustain 1000 scheduled units per second for one minute?",
+  "kind": "elastic",
+  "requirements": [
+    "1000-units-per-second",
+    "durable-completion",
+    "resource-efficiency",
+    "bounded-admission"
+  ],
+  "stages": [
+    {
+      "name": "sustained",
+      "requests": 60000,
+      "concurrency": 256,
+      "rate": 1000,
+      "read_fraction": 0.8
+    }
+  ],
+  "max_failure_fraction": 0.01,
+  "max_p95_seconds": 1.0
+}

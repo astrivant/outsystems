@@ -1,0 +1,35 @@
+# Apply to the existing workload release with its protected image and runtime values.
+# Set read.replicas, read.maxReplicas and load.capacity to the same measured point.
+# Supply load.image and load.configurationSecret explicitly.
+workloads:
+  enabled: true
+monitoring:
+  enabled: true
+iis:
+  surge: 0
+  connectionPool: 8
+  resources:
+    requests:
+      cpu: '1'
+      memory: 1Gi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  read:
+    replicas: 1
+    maxReplicas: 1
+  write:
+    replicas: 1
+    maxReplicas: 1
+  runtime:
+    admission:
+      mode: pid
+iisAutoscaling:
+  mode: hpa
+load:
+  enabled: true
+  profile: strong-read
+  studyId: read-capacity
+  controller: pid
+  target: iis
+  capacity: 1

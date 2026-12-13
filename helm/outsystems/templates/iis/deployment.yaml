@@ -17,7 +17,7 @@ spec:
     type: RollingUpdate
     rollingUpdate:
       maxSurge: {{ $.Values.iis.surge }}
-      maxUnavailable: 0
+      maxUnavailable: {{ ternary 1 0 (eq (int $.Values.iis.surge) 0) }}
   selector:
     matchLabels:
       app.kubernetes.io/name: iis
@@ -43,6 +43,8 @@ spec:
               value: {{ $.Values.iis.bindAddress | quote }}
             - name: IIS_PORT
               value: {{ $.Values.iis.port | quote }}
+            - name: SQL_TARGET_ROLE
+              value: {{ ternary "sql-read" "sql-write" (and (eq $role "read") (ne $.Values.iis.readServer "")) | quote }}
             - name: OUTSYSTEMS_ROLE
               value: {{ $role | quote }}
             - name: IIS_WORKER_PROCESSES

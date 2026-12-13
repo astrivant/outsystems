@@ -262,6 +262,87 @@
           }
         }
       }
+    },
+    "load": {
+      "properties": {
+        "image": {
+          "pattern": "^$|@sha256:[a-f0-9]{64}$"
+        },
+        "profile": {
+          "enum": [
+            "mixed-1000",
+            "orders-smoke",
+            "smoke",
+            "strong-cached-read",
+            "strong-read",
+            "strong-write",
+            "traffic-cycle",
+            "traffic-knee",
+            "weak-cached-read",
+            "weak-read",
+            "weak-write",
+            "outer-autoscaling"
+          ]
+        },
+        "studyId": {
+          "pattern": "^[a-z][a-z0-9-]{0,47}$"
+        },
+        "capacity": {
+          "minimum": 1,
+          "maximum": 16
+        },
+        "trial": {
+          "minimum": 1,
+          "maximum": 10
+        },
+        "controller": {
+          "enum": [
+            "pid",
+            "static"
+          ]
+        },
+        "client": {
+          "enum": [
+            "async",
+            "threads"
+          ]
+        },
+        "target": {
+          "enum": [
+            "gateway",
+            "iis",
+            "api"
+          ]
+        },
+        "metricsPort": {
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "holdSeconds": {
+          "minimum": 0,
+          "maximum": 120
+        },
+        "activeDeadlineSeconds": {
+          "minimum": 300,
+          "maximum": 7200
+        },
+        "ttlSecondsAfterFinished": {
+          "minimum": 60,
+          "maximum": 86400
+        },
+        "capacityUnit": {
+          "enum": [
+            "replicas",
+            "cpu-cores",
+            "memory-gib",
+            "nodes"
+          ]
+        },
+        "prometheusPort": {
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
     }
   }
 }

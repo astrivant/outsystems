@@ -28,7 +28,7 @@
     {
       "id": "repair",
       "kind": "branch",
-      "label": "Workload-owned GKE, resource-aware IIS and queued SQL",
+      "label": "Workload-owned GKE, adaptive IIS and measured scaling",
       "parent": "outsystems",
       "origin_project": "outsystems",
       "host": "github",

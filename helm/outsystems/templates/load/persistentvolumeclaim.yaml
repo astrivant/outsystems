@@ -1,0 +1,18 @@
+{{- if and .Values.load.enabled (empty .Values.load.reports.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: load-reports
+  namespace: {{ .Values.network.generatorNamespace }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- with .Values.load.reports.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.load.reports.size }}
+{{- end }}

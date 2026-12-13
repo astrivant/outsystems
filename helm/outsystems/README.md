@@ -22,6 +22,8 @@
   - [IIS custom-resource autoscaling](#iis-custom-resource-autoscaling)
   - [Observability resources](#observability-resources)
   - [Sealed bootstrap references](#sealed-bootstrap-references)
+  - [Manual load studies](#manual-load-studies)
+  - [Scaling and traffic dashboards](#scaling-and-traffic-dashboards)
 <!-- toc:end -->
 
 The chart separates Windows IIS read/write Deployments and HPAs from one persistent
@@ -265,4 +267,42 @@ acceptance work described in [the delivery guide](../../docs/delivery.md).
 | `secrets.bootstrapSealed.enabled`          | Render encrypted bootstrap SealedSecrets in the two owned namespaces | `false` |
 | `secrets.bootstrapSealed.sqlEncryptedData` | Namespace-bound encrypted token data for the SQL namespace           | `{}`    |
 | `secrets.bootstrapSealed.iisEncryptedData` | Namespace-bound encrypted token data for the IIS namespace           | `{}`    |
+
+### Manual load studies
+
+| Name                           | Description                                                                                  | Value      |
+| ------------------------------ | -------------------------------------------------------------------------------------------- | ---------- |
+| `load.enabled`                 | Create one explicitly selected, bounded benchmark Job and retained report storage            | `false`    |
+| `load.image`                   | Immutable private benchmark image including @sha256                                          | `""`       |
+| `load.profile`                 | Profile basename from files/load                                                             | `""`       |
+| `load.studyId`                 | Comparison family shared across capacity points and distinct across configurations           | `""`       |
+| `load.capacity`                | Declared capacity coordinate verified through the configured Prometheus query                | `1`        |
+| `load.trial`                   | Repeated-trial coordinate; a new study or trial creates a new Job identity                   | `1`        |
+| `load.controller`              | Expected static or pid server mode; observed headers verify the label                        | `""`       |
+| `load.client`                  | async or threads public SDK execution                                                        | `""`       |
+| `load.target`                  | Logical gateway, iis or api endpoint alias for measured edge attribution                     | `""`       |
+| `load.configurationSecret`     | Existing generator-namespace Secret with API endpoints, Prometheus URL and capacity query    | `""`       |
+| `load.allowWrites`             | Permit persistent positive inventory corrections against an isolated fixture                 | `false`    |
+| `load.seed`                    | Reproducible workload-shape seed                                                             | `20261213` |
+| `load.bindAddress`             | Metrics listener bind address                                                                | `""`       |
+| `load.metricsPort`             | Private metrics listener port                                                                | `9090`     |
+| `load.holdSeconds`             | Retain completed metrics for at least two scrape intervals before Job exit                   | `45`       |
+| `load.activeDeadlineSeconds`   | Hard Job lifetime budget including work, drain and final scrapes                             | `900`      |
+| `load.ttlSecondsAfterFinished` | Finished Job retention; raw reports use separate retained storage                            | `3600`     |
+| `load.reports.existingClaim`   | Existing report PVC; empty creates a retained claim                                          | `""`       |
+| `load.reports.storageClass`    | Storage class for a generated report claim                                                   | `""`       |
+| `load.reports.size`            | Requested report storage                                                                     | `""`       |
+| `load.resources`               | Bounded generator CPU and memory; inspect saturation before attributing limits to the target | `{}`       |
+
+### Scaling and traffic dashboards
+
+| Name                              | Description                                                                                     | Value   |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- | ------- |
+| `monitoring.dashboards.enabled`   | Provision source-generated scaling, pool-capacity and measured traffic-map dashboards           | `false` |
+| `monitoring.dashboards.namespace` | Grafana dashboard namespace; empty selects network.monitoringNamespace                          | `""`    |
+| `monitoring.dashboards.labels`    | Existing Grafana dashboard sidecar selection labels                                             | `{}`    |
+| `monitoring.rules.enabled`        | Install topology and cross-OS resource recording rules                                          | `false` |
+| `load.capacityUnit`               | replicas, cpu-cores, memory-gib or nodes; keep the same geometry throughout a comparison family | `""`    |
+| `load.prometheusPort`             | Private in-cluster Prometheus query port permitted by the generator NetworkPolicy               | `9090`  |
+| `monitoring.stack`                | Logical deployment scope shared by runtime and benchmark metrics                                | `""`    |
 

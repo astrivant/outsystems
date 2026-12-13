@@ -149,9 +149,10 @@ jobs:
         with:
           path: |
             .cache/go
+            .cache/tools/prometheus
             .cache/crd-licenses
             .cache/schemas/upstream
-          key: outsystems-schemas-${{ runner.os }}-${{ runner.arch }}-${{ matrix.kubernetes }}-${{ needs.versions.outputs.schema-revision }}-${{ hashFiles('.config/native-tools.json', '.config/crd-sources.lock.json', 'scripts/schemas/**', 'poetry.lock') }}
+          key: outsystems-schemas-${{ runner.os }}-${{ runner.arch }}-${{ matrix.kubernetes }}-${{ needs.versions.outputs.schema-revision }}-${{ hashFiles('.config/observability-tools.json', 'scripts/observability/native.py', '.config/native-tools.json', '.config/crd-sources.lock.json', 'scripts/schemas/**', 'poetry.lock') }}
       - name: Verify chart properties and all served CRD schemas
         # Both validators consume the same exact patch and frozen upstream schema commit.
         # GKE regional admission and mixed-OS runtime acceptance remain rollout checks.
@@ -199,20 +200,31 @@ jobs:
       - name: Verify committed SQL changes through full and log restore
         run: .venv/bin/python -m pytest tests/backups/test_native.py tests/client/test_native.py --native-sql -q --log-cli-level=INFO
   backup-image:
-    # Public Linux x64 standard runner: 4 vCPU / 16 GiB; ordinary Docker builds and help probes.
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [backup, load]
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB per role; independent native image and help probes.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Build and smoke both recovery image targets
+      - name: Build and smoke both Linux image targets
+        env:
+          IMAGE_ROLE: ${{ matrix.role }}
         run: |
           set -euo pipefail
-          docker build --progress=plain --file services/backup/Dockerfile --target production --tag outsystems-backup:verification .
-          docker run --rm --read-only --tmpfs /tmp outsystems-backup:verification database --help
-          docker build --progress=plain --file services/backup/Dockerfile --target development --tag outsystems-backup:development .
-          docker run --rm --read-only --tmpfs /tmp outsystems-backup:development
+          docker build --progress=plain --file "services/$IMAGE_ROLE/Dockerfile" --target production --tag "outsystems-$IMAGE_ROLE:verification" .
+          if [[ "$IMAGE_ROLE" == load ]]; then
+            docker run --rm --read-only --tmpfs /tmp "outsystems-$IMAGE_ROLE:verification" benchmark --help
+            docker run --rm --read-only --tmpfs /tmp --entrypoint python "outsystems-$IMAGE_ROLE:verification" -c 'import outsystems_client; assert "/build/" not in outsystems_client.__file__'
+          else
+            docker run --rm --read-only --tmpfs /tmp "outsystems-$IMAGE_ROLE:verification" database --help
+          fi
+          docker build --progress=plain --file "services/$IMAGE_ROLE/Dockerfile" --target development --tag "outsystems-$IMAGE_ROLE:development" .
+          docker run --rm --read-only --tmpfs /tmp "outsystems-$IMAGE_ROLE:development"
 
   client:
     # Public Linux x64 standard runner: 4 vCPU / 16 GiB; standalone wheels and credential-free SDK tests.

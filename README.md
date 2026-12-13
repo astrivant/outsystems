@@ -73,6 +73,7 @@ identities, split read/write endpoints and the thread/async load-test adapters.
 ## Operations
 
 - [PID-controlled IIS concurrency and outer autoscaling](docs/adaptive-concurrency.md).
+- [Load profiles, weak/strong scaling and the traffic-latency map](docs/load-studies.md).
 - [Bundled CRDs and values-controlled custom resources](docs/crd-bootstrap.md).
 - [Service images and native operating guides](services/README.md).
 - [Terraform ownership and rollout](terraform/README.md).
@@ -125,7 +126,7 @@ before changing the public application endpoint.
 | Path | Ownership |
 | --- | --- |
 | `pkg/frontend/`, `public/` | Frontend HTML, Vite configuration, behavior and static inputs |
-| `services/iis/`, `services/nginx/`, `services/backup/` | Service Dockerfiles, startup code and operating guides |
+| `services/iis/`, `services/nginx/`, `services/backup/`, `services/load/` | Service Dockerfiles, startup code and operating guides |
 | `tests/` | Unit, browser, native container, chart, compiler and Terraform suites |
 | `scripts/` | Maintained validation, compilation and documentation tools |
 | `terraform/` | Workload modules and separately admitted deployment roots |

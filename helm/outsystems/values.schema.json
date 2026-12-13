@@ -1224,6 +1224,11 @@
     "monitoring": {
       "type": "object",
       "properties": {
+        "stack": {
+          "type": "string",
+          "description": "Logical deployment scope shared by runtime and benchmark metrics",
+          "default": "outsystems"
+        },
         "enabled": {
           "type": "boolean",
           "description": "Render IIS ServiceMonitors after Prometheus operator CRDs are available",
@@ -1243,13 +1248,340 @@
           },
           "description": "Labels used by the existing Prometheus ServiceMonitor selector",
           "default": {}
+        },
+        "dashboards": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Provision source-generated scaling, pool-capacity and measured traffic-map dashboards",
+              "default": false
+            },
+            "namespace": {
+              "type": "string",
+              "description": "Grafana dashboard namespace; empty selects network.monitoringNamespace",
+              "default": ""
+            },
+            "labels": {
+              "type": "object",
+              "properties": {
+                "grafana_dashboard": {
+                  "type": "string",
+                  "default": "1"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Existing Grafana dashboard sidecar selection labels",
+              "default": {
+                "grafana_dashboard": "1"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": false,
+            "namespace": "",
+            "labels": {
+              "grafana_dashboard": "1"
+            }
+          }
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Install topology and cross-OS resource recording rules",
+              "default": false
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": false
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "stack": "outsystems",
+        "enabled": false,
+        "interval": "15s",
+        "labels": {},
+        "dashboards": {
+          "enabled": false,
+          "namespace": "",
+          "labels": {
+            "grafana_dashboard": "1"
+          }
+        },
+        "rules": {
+          "enabled": false
+        }
+      }
+    },
+    "load": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Create one explicitly selected, bounded benchmark Job and retained report storage",
+          "default": false
+        },
+        "image": {
+          "type": "string",
+          "description": "Immutable private benchmark image including @sha256",
+          "default": "",
+          "pattern": "^$|@sha256:[a-f0-9]{64}$"
+        },
+        "profile": {
+          "type": "string",
+          "description": "Profile basename from files/load",
+          "default": "smoke",
+          "enum": [
+            "mixed-1000",
+            "orders-smoke",
+            "smoke",
+            "strong-cached-read",
+            "strong-read",
+            "strong-write",
+            "traffic-cycle",
+            "traffic-knee",
+            "weak-cached-read",
+            "weak-read",
+            "weak-write",
+            "outer-autoscaling"
+          ]
+        },
+        "studyId": {
+          "type": "string",
+          "description": "Comparison family shared across capacity points and distinct across configurations",
+          "default": "local-study",
+          "pattern": "^[a-z][a-z0-9-]{0,47}$"
+        },
+        "capacity": {
+          "type": "integer",
+          "description": "Declared capacity coordinate verified through the configured Prometheus query",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 16
+        },
+        "capacityUnit": {
+          "type": "string",
+          "description": "replicas, cpu-cores, memory-gib or nodes; keep the same geometry throughout a comparison family",
+          "default": "replicas",
+          "enum": [
+            "replicas",
+            "cpu-cores",
+            "memory-gib",
+            "nodes"
+          ]
+        },
+        "prometheusPort": {
+          "type": "integer",
+          "description": "Private in-cluster Prometheus query port permitted by the generator NetworkPolicy",
+          "default": 9090,
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "trial": {
+          "type": "integer",
+          "description": "Repeated-trial coordinate; a new study or trial creates a new Job identity",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 10
+        },
+        "controller": {
+          "type": "string",
+          "description": "Expected static or pid server mode; observed headers verify the label",
+          "default": "pid",
+          "enum": [
+            "pid",
+            "static"
+          ]
+        },
+        "client": {
+          "type": "string",
+          "description": "async or threads public SDK execution",
+          "default": "async",
+          "enum": [
+            "async",
+            "threads"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "description": "Logical gateway, iis or api endpoint alias for measured edge attribution",
+          "default": "gateway",
+          "enum": [
+            "gateway",
+            "iis",
+            "api"
+          ]
+        },
+        "configurationSecret": {
+          "type": "string",
+          "description": "Existing generator-namespace Secret with API endpoints, Prometheus URL and capacity query",
+          "default": ""
+        },
+        "allowWrites": {
+          "type": "boolean",
+          "description": "Permit persistent positive inventory corrections against an isolated fixture",
+          "default": false
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Reproducible workload-shape seed",
+          "default": 20261213
+        },
+        "bindAddress": {
+          "type": "string",
+          "description": "Metrics listener bind address",
+          "default": "0.0.0.0"
+        },
+        "metricsPort": {
+          "type": "integer",
+          "description": "Private metrics listener port",
+          "default": 9090,
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "holdSeconds": {
+          "type": "integer",
+          "description": "Retain completed metrics for at least two scrape intervals before Job exit",
+          "default": 45,
+          "minimum": 0,
+          "maximum": 120
+        },
+        "activeDeadlineSeconds": {
+          "type": "integer",
+          "description": "Hard Job lifetime budget including work, drain and final scrapes",
+          "default": 900,
+          "minimum": 300,
+          "maximum": 7200
+        },
+        "ttlSecondsAfterFinished": {
+          "type": "integer",
+          "description": "Finished Job retention; raw reports use separate retained storage",
+          "default": 3600,
+          "minimum": 60,
+          "maximum": 86400
+        },
+        "reports": {
+          "type": "object",
+          "properties": {
+            "existingClaim": {
+              "type": "string",
+              "description": "Existing report PVC; empty creates a retained claim",
+              "default": ""
+            },
+            "storageClass": {
+              "type": "string",
+              "description": "Storage class for a generated report claim",
+              "default": ""
+            },
+            "size": {
+              "type": "string",
+              "description": "Requested report storage",
+              "default": "1Gi"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "existingClaim": "",
+            "storageClass": "",
+            "size": "1Gi"
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "250m"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "128Mi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "250m",
+                "memory": "128Mi"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "2"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "512Mi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "2",
+                "memory": "512Mi"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "Bounded generator CPU and memory; inspect saturation before attributing limits to the target",
+          "default": {
+            "requests": {
+              "cpu": "250m",
+              "memory": "128Mi"
+            },
+            "limits": {
+              "cpu": "2",
+              "memory": "512Mi"
+            }
+          }
         }
       },
       "additionalProperties": false,
       "default": {
         "enabled": false,
-        "interval": "15s",
-        "labels": {}
+        "image": "",
+        "profile": "smoke",
+        "studyId": "local-study",
+        "capacity": 1,
+        "capacityUnit": "replicas",
+        "prometheusPort": 9090,
+        "trial": 1,
+        "controller": "pid",
+        "client": "async",
+        "target": "gateway",
+        "configurationSecret": "",
+        "allowWrites": false,
+        "seed": 20261213,
+        "bindAddress": "0.0.0.0",
+        "metricsPort": 9090,
+        "holdSeconds": 45,
+        "activeDeadlineSeconds": 900,
+        "ttlSecondsAfterFinished": 3600,
+        "reports": {
+          "existingClaim": "",
+          "storageClass": "",
+          "size": "1Gi"
+        },
+        "resources": {
+          "requests": {
+            "cpu": "250m",
+            "memory": "128Mi"
+          },
+          "limits": {
+            "cpu": "2",
+            "memory": "512Mi"
+          }
+        }
       }
     }
   },
@@ -1448,9 +1780,56 @@
       }
     },
     "monitoring": {
+      "stack": "outsystems",
       "enabled": false,
       "interval": "15s",
-      "labels": {}
+      "labels": {},
+      "dashboards": {
+        "enabled": false,
+        "namespace": "",
+        "labels": {
+          "grafana_dashboard": "1"
+        }
+      },
+      "rules": {
+        "enabled": false
+      }
+    },
+    "load": {
+      "enabled": false,
+      "image": "",
+      "profile": "smoke",
+      "studyId": "local-study",
+      "capacity": 1,
+      "capacityUnit": "replicas",
+      "prometheusPort": 9090,
+      "trial": 1,
+      "controller": "pid",
+      "client": "async",
+      "target": "gateway",
+      "configurationSecret": "",
+      "allowWrites": false,
+      "seed": 20261213,
+      "bindAddress": "0.0.0.0",
+      "metricsPort": 9090,
+      "holdSeconds": 45,
+      "activeDeadlineSeconds": 900,
+      "ttlSecondsAfterFinished": 3600,
+      "reports": {
+        "existingClaim": "",
+        "storageClass": "",
+        "size": "1Gi"
+      },
+      "resources": {
+        "requests": {
+          "cpu": "250m",
+          "memory": "128Mi"
+        },
+        "limits": {
+          "cpu": "2",
+          "memory": "512Mi"
+        }
+      }
     }
   }
 }

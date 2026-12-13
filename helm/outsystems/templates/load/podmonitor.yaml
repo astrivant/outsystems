@@ -1,0 +1,23 @@
+{{- if and .Values.load.enabled .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: load-generator
+  namespace: {{ .Values.network.generatorNamespace }}
+  {{- with .Values.monitoring.labels }}
+  labels:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: load-generator
+  namespaceSelector:
+    matchNames:
+      - {{ .Values.network.generatorNamespace }}
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: {{ .Values.monitoring.interval }}
+      honorLabels: false
+{{- end }}

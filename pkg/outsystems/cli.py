@@ -45,8 +45,10 @@ def serve(role: Literal["api", "consumer"], settings: Settings) -> None:
     from outsystems.service import ApiBuilder, Status
 
     status = Status()
+    status.traffic.service = "api" if role == "api" else "collector"
+    status.traffic.stack = settings.stack
     store = SqlStore(settings)
-    cache = DragonflyCache.create(settings)
+    cache = DragonflyCache.create(settings, status.traffic)
     publisher = KafkaPublisher(settings)
     socket_map: dict[int, socket] = {}
     server = create_server(
@@ -129,13 +131,22 @@ def main() -> None:
     from outsystems.backups.cli import configure
 
     configure(commands.add_parser("database", help="Incremental database archives and explicit restores"))
+    benchmark = commands.add_parser("benchmark", help="Bounded load profiles and observed scaling studies")
+    from outsystems.benchmark.cli import configure as configure_benchmark
+
+    configure_benchmark(benchmark)
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO, format="%(levelname)s %(message)s")
     # The runtime owns bounded diagnostics; vendor payload logging stays outside this surface.
-    for name in ("mssql_python", "google", "urllib3"):
+    for name in ("mssql_python", "google", "urllib3", "httpx", "httpcore"):
         logging.getLogger(name).setLevel(logging.CRITICAL)
     try:
+        if args.role == "benchmark":
+            from outsystems.benchmark.cli import dispatch
+
+            dispatch(args, env)
+            return
         if args.role == "database":
             from outsystems.backups.cli import run
 

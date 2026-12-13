@@ -273,7 +273,13 @@ def test_optional_custom_resources_use_the_locked_served_contracts(compiled: Com
                 "writeQuery": "write_pressure",
             },
         },
-        "monitoring": {"enabled": True},
+        "monitoring": {"enabled": True, "rules": {"enabled": True}},
+        "load": {
+            "enabled": True,
+            "profile": "strong-read",
+            "image": "example.invalid/load@sha256:" + "b" * 64,
+            "configurationSecret": "fixture-load",
+        },
         "secrets": {
             "enabled": True,
             "vault": "synthetic-vault",
@@ -299,4 +305,4 @@ def test_optional_custom_resources_use_the_locked_served_contracts(compiled: Com
             found.add(row["kind"])
             status, report = checked(compiled, gvk, row)
             assert status == 0, report
-    assert found == {"ScaledObject", "ServiceMonitor", "SecretStore", "ExternalSecret", "SealedSecret"}
+    assert found == {"ScaledObject", "ServiceMonitor", "PodMonitor", "PrometheusRule", "SecretStore", "ExternalSecret", "SealedSecret"}

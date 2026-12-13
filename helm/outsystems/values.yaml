@@ -283,11 +283,82 @@ iisAutoscaling:
 ## @param monitoring.interval [string] Metrics scrape interval
 ## @param monitoring.labels [object] Labels used by the existing Prometheus ServiceMonitor selector
 monitoring:
+  stack: outsystems
   enabled: false
   interval: 15s
   labels: {}
+  dashboards:
+    enabled: false
+    namespace: ""
+    labels:
+      grafana_dashboard: "1"
+  rules:
+    enabled: false
 
 ## @section Sealed bootstrap references
 ## @param secrets.bootstrapSealed.enabled [boolean] Render encrypted bootstrap SealedSecrets in the two owned namespaces
 ## @param secrets.bootstrapSealed.sqlEncryptedData [object] Namespace-bound encrypted token data for the SQL namespace
 ## @param secrets.bootstrapSealed.iisEncryptedData [object] Namespace-bound encrypted token data for the IIS namespace
+
+## @section Manual load studies
+## @param load.enabled [boolean] Create one explicitly selected, bounded benchmark Job and retained report storage
+## @param load.image [string] Immutable private benchmark image including @sha256
+## @param load.profile [string] Profile basename from files/load
+## @param load.studyId [string] Comparison family shared across capacity points and distinct across configurations
+## @param load.capacity [integer] Declared capacity coordinate verified through the configured Prometheus query
+## @param load.trial [integer] Repeated-trial coordinate; a new study or trial creates a new Job identity
+## @param load.controller [string] Expected static or pid server mode; observed headers verify the label
+## @param load.client [string] async or threads public SDK execution
+## @param load.target [string] Logical gateway, iis or api endpoint alias for measured edge attribution
+## @param load.configurationSecret [string] Existing generator-namespace Secret with API endpoints, Prometheus URL and capacity query
+## @param load.allowWrites [boolean] Permit persistent positive inventory corrections against an isolated fixture
+## @param load.seed [integer] Reproducible workload-shape seed
+## @param load.bindAddress [string] Metrics listener bind address
+## @param load.metricsPort [integer] Private metrics listener port
+## @param load.holdSeconds [integer] Retain completed metrics for at least two scrape intervals before Job exit
+## @param load.activeDeadlineSeconds [integer] Hard Job lifetime budget including work, drain and final scrapes
+## @param load.ttlSecondsAfterFinished [integer] Finished Job retention; raw reports use separate retained storage
+## @param load.reports.existingClaim [string] Existing report PVC; empty creates a retained claim
+## @param load.reports.storageClass [string] Storage class for a generated report claim
+## @param load.reports.size [string] Requested report storage
+## @param load.resources [object] Bounded generator CPU and memory; inspect saturation before attributing limits to the target
+load:
+  enabled: false
+  image: ""
+  profile: smoke
+  studyId: local-study
+  capacity: 1
+  capacityUnit: replicas
+  prometheusPort: 9090
+  trial: 1
+  controller: pid
+  client: async
+  target: gateway
+  configurationSecret: ""
+  allowWrites: false
+  seed: 20261213
+  bindAddress: 0.0.0.0
+  metricsPort: 9090
+  holdSeconds: 45
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 3600
+  reports:
+    existingClaim: ""
+    storageClass: ""
+    size: 1Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 128Mi
+    limits:
+      cpu: '2'
+      memory: 512Mi
+
+## @section Scaling and traffic dashboards
+## @param monitoring.dashboards.enabled [boolean] Provision source-generated scaling, pool-capacity and measured traffic-map dashboards
+## @param monitoring.dashboards.namespace [string] Grafana dashboard namespace; empty selects network.monitoringNamespace
+## @param monitoring.dashboards.labels [object] Existing Grafana dashboard sidecar selection labels
+## @param monitoring.rules.enabled [boolean] Install topology and cross-OS resource recording rules
+## @param load.capacityUnit [string] replicas, cpu-cores, memory-gib or nodes; keep the same geometry throughout a comparison family
+## @param load.prometheusPort [integer] Private in-cluster Prometheus query port permitted by the generator NetworkPolicy
+## @param monitoring.stack [string] Logical deployment scope shared by runtime and benchmark metrics

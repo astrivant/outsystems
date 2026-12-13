@@ -33,7 +33,7 @@ def public_bytes(url: str, limit: int) -> bytes:
     parsed = urlsplit(url)
     if (
         parsed.scheme != "https"
-        or parsed.hostname not in {"raw.githubusercontent.com", "docs.cloud.google.com"}
+        or parsed.hostname not in {"raw.githubusercontent.com", "docs.cloud.google.com", "github.com"}
         or parsed.username
         or parsed.password
         or parsed.query

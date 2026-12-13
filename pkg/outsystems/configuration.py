@@ -4,6 +4,7 @@ Parse runtime inputs once and keep secret-bearing settings out of representation
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Literal
 
@@ -35,6 +36,7 @@ class Settings:
         port (int): HTTP listener port.
         threads (int): Bounded HTTP worker count.
         trust_sql_certificate (bool): Explicit fixture certificate trust switch.
+        stack (str): Logical telemetry deployment scope.
     """
 
     sql_server: str
@@ -56,6 +58,7 @@ class Settings:
     port: int = 8080
     threads: int = 2
     trust_sql_certificate: bool = False
+    stack: str = "outsystems"
 
     @classmethod
     def read(cls, source: Mapping[str, str], role: Literal["api", "consumer", "bootstrap"]) -> Settings:
@@ -100,11 +103,14 @@ class Settings:
             port=int(source.get("PORT", "8080")),
             threads=int(source.get("OUTSYSTEMS_HTTP_THREADS", "2")),
             trust_sql_certificate=source.get("SQL_TRUST_SERVER_CERTIFICATE", "false") == "true",
+            stack=source.get("OUTSYSTEMS_STACK", "outsystems"),
         )
         if not (
             1 <= result.port <= 65535 and 1 <= result.cache_port <= 65535 and 1 <= result.cache_ttl <= 30 and 1 <= result.threads <= 16
         ):
             raise ValueError("Listener, freshness or worker bounds are invalid")
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,47}", result.stack):
+            raise ValueError("The telemetry stack requires a bounded logical label")
         if role != "bootstrap" and security == "SSL" and not (result.kafka_ca and result.kafka_certificate and result.kafka_key):
             raise ValueError("Kafka SSL requires the role's CA, certificate and key")
         return result

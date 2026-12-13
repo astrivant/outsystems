@@ -1,0 +1,324 @@
+{
+  "node_groups": {
+    "linux-core-od": {
+      "class": "core",
+      "machine_type": "e2-standard-4",
+      "max": 3,
+      "min": 1,
+      "os": "linux",
+      "spot": false
+    },
+    "linux-default-od": {
+      "class": "default",
+      "machine_type": "e2-standard-2",
+      "max": 2,
+      "min": 1,
+      "os": "linux",
+      "spot": false
+    },
+    "linux-load-od": {
+      "class": "load",
+      "machine_type": "e2-standard-2",
+      "max": 3,
+      "min": 0,
+      "os": "linux",
+      "spot": false
+    },
+    "linux-load-spot": {
+      "class": "load",
+      "machine_type": "e2-standard-2",
+      "max": 3,
+      "min": 0,
+      "os": "linux",
+      "spot": true
+    },
+    "linux-observability-od": {
+      "class": "observability",
+      "machine_type": "e2-standard-4",
+      "max": 2,
+      "min": 0,
+      "os": "linux",
+      "spot": false
+    },
+    "linux-observability-spot": {
+      "class": "observability",
+      "machine_type": "e2-standard-4",
+      "max": 2,
+      "min": 0,
+      "os": "linux",
+      "spot": true
+    },
+    "linux-sql-read-od": {
+      "class": "sql-read",
+      "machine_type": "n2-standard-4",
+      "max": 4,
+      "min": 1,
+      "os": "linux",
+      "spot": false
+    },
+    "linux-sql-services-od": {
+      "class": "sql-services",
+      "machine_type": "e2-standard-2",
+      "max": 3,
+      "min": 0,
+      "os": "linux",
+      "spot": false
+    },
+    "linux-sql-services-spot": {
+      "class": "sql-services",
+      "machine_type": "e2-standard-2",
+      "max": 3,
+      "min": 0,
+      "os": "linux",
+      "spot": true
+    },
+    "linux-sql-write-od": {
+      "class": "sql-write",
+      "machine_type": "n2-standard-4",
+      "max": 2,
+      "min": 1,
+      "os": "linux",
+      "spot": false
+    },
+    "win-iis-read-od": {
+      "class": "iis-read",
+      "machine_type": "n2-standard-4",
+      "max": 4,
+      "min": 1,
+      "os": "windows",
+      "spot": false
+    },
+    "win-iis-write-od": {
+      "class": "iis-write",
+      "machine_type": "n2-standard-4",
+      "max": 4,
+      "min": 1,
+      "os": "windows",
+      "spot": false
+    },
+    "win-sql-read-od": {
+      "class": "sql-read",
+      "machine_type": "n2-standard-4",
+      "max": 4,
+      "min": 1,
+      "os": "windows",
+      "spot": false
+    },
+    "win-sql-write-od": {
+      "class": "sql-write",
+      "machine_type": "n2-standard-4",
+      "max": 2,
+      "min": 1,
+      "os": "windows",
+      "spot": false
+    }
+  },
+  "profiles": {
+    "mixed-1000": {
+      "kind": "elastic",
+      "question": "Can the configured service sustain 1000 scheduled units per second for one minute?",
+      "requirements": [
+        "1000-units-per-second",
+        "durable-completion",
+        "resource-efficiency",
+        "bounded-admission"
+      ]
+    },
+    "orders-smoke": {
+      "kind": "elastic",
+      "question": "Do ordinary orders reach durable receipts while preserving inventory decisions?",
+      "requirements": [
+        "orders",
+        "durable-receipts",
+        "stock-decisions"
+      ]
+    },
+    "outer-autoscaling": {
+      "kind": "elastic",
+      "question": "How do replica and node capacity respond during two-minute pressure and recovery plateaus?",
+      "requirements": [
+        "outer-autoscaling",
+        "node-group-capacity",
+        "pid-recovery",
+        "durable-receipts"
+      ]
+    },
+    "smoke": {
+      "kind": "elastic",
+      "question": "Do reads, durable stock corrections and timing evidence survive the complete route?",
+      "requirements": [
+        "read-write-routing",
+        "durable-receipts",
+        "sql-budget",
+        "timing-coverage"
+      ]
+    },
+    "strong-cached-read": {
+      "kind": "strong",
+      "question": "How does cache-backed read capacity scale under the same declared work geometry?",
+      "requirements": [
+        "strong-scaling",
+        "read-throughput",
+        "fixed-work",
+        "cache-backed-read"
+      ]
+    },
+    "strong-read": {
+      "kind": "strong",
+      "question": "Does a fixed catalog workload finish sooner as read capacity increases?",
+      "requirements": [
+        "strong-scaling",
+        "read-throughput",
+        "fixed-work"
+      ]
+    },
+    "strong-write": {
+      "kind": "strong",
+      "question": "Does fixed durable correction work finish sooner as write capacity increases?",
+      "requirements": [
+        "strong-scaling",
+        "durable-write-throughput",
+        "fixed-work"
+      ]
+    },
+    "traffic-cycle": {
+      "kind": "elastic",
+      "question": "How does adaptation track two complete demand cycles and recover after each peak?",
+      "requirements": [
+        "cyclical-load",
+        "pid-recovery",
+        "scaling-delay",
+        "latency-dispersion"
+      ]
+    },
+    "traffic-knee": {
+      "kind": "elastic",
+      "question": "Where do throughput, latency and shedding reveal the capacity knee?",
+      "requirements": [
+        "open-loop-pressure",
+        "pid-backoff",
+        "outer-autoscaling",
+        "resource-saturation"
+      ]
+    },
+    "weak-cached-read": {
+      "kind": "weak",
+      "question": "How does cache-backed read capacity scale under the same declared work geometry?",
+      "requirements": [
+        "weak-scaling",
+        "work-per-capacity-unit",
+        "cache-backed-read"
+      ]
+    },
+    "weak-read": {
+      "kind": "weak",
+      "question": "Does elapsed time stay stable when catalog work and read capacity grow together?",
+      "requirements": [
+        "weak-scaling",
+        "work-per-capacity-unit"
+      ]
+    },
+    "weak-write": {
+      "kind": "weak",
+      "question": "Does durable correction time stay stable at fixed work per write capacity unit?",
+      "requirements": [
+        "weak-scaling",
+        "durable-receipts",
+        "work-per-capacity-unit"
+      ]
+    }
+  },
+  "services": [
+    {
+      "class": "iis-read",
+      "delivery": "owned chart workload",
+      "name": "iis-read",
+      "scaling": "replicas"
+    },
+    {
+      "class": "iis-write",
+      "delivery": "owned chart workload",
+      "name": "iis-write",
+      "scaling": "replicas"
+    },
+    {
+      "class": "sql-write",
+      "delivery": "single-primary chart workload",
+      "name": "sql-write",
+      "scaling": "cpu-cores"
+    },
+    {
+      "class": "sql-read",
+      "delivery": "external readServer target",
+      "name": "sql-read",
+      "scaling": "replicas"
+    },
+    {
+      "class": "sql-services",
+      "delivery": "Python runtime; chart delivery pending",
+      "name": "api",
+      "scaling": "replicas"
+    },
+    {
+      "class": "sql-services",
+      "delivery": "Python runtime; chart delivery pending",
+      "name": "collector",
+      "scaling": "replicas"
+    },
+    {
+      "class": "sql-services",
+      "delivery": "external dependency; chart delivery pending",
+      "name": "kafka",
+      "scaling": "partitions"
+    },
+    {
+      "class": "sql-services",
+      "delivery": "external dependency; chart delivery pending",
+      "name": "dragonfly",
+      "scaling": "cpu-cores"
+    },
+    {
+      "class": "load",
+      "delivery": "manual chart Job",
+      "name": "load",
+      "scaling": "cpu-cores"
+    },
+    {
+      "class": "core",
+      "delivery": "locked controller dependency",
+      "name": "keda",
+      "scaling": "controller capacity"
+    },
+    {
+      "class": "core",
+      "delivery": "locked controller dependency",
+      "name": "external-secrets",
+      "scaling": "controller capacity"
+    },
+    {
+      "class": "core",
+      "delivery": "locked controller dependency",
+      "name": "sealed-secrets",
+      "scaling": "controller capacity"
+    },
+    {
+      "class": "observability",
+      "delivery": "locked monitoring dependency",
+      "name": "prometheus",
+      "scaling": "scrape capacity"
+    },
+    {
+      "class": "observability",
+      "delivery": "locked monitoring dependency",
+      "name": "grafana",
+      "scaling": "query capacity"
+    },
+    {
+      "class": "provider-managed",
+      "delivery": "GKE Gateway API",
+      "name": "gateway",
+      "scaling": "provider-managed"
+    }
+  ],
+  "version": 1
+}

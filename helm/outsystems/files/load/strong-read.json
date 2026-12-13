@@ -1,0 +1,21 @@
+{
+  "name": "strong-read",
+  "question": "Does a fixed catalog workload finish sooner as read capacity increases?",
+  "kind": "strong",
+  "requirements": [
+    "strong-scaling",
+    "read-throughput",
+    "fixed-work"
+  ],
+  "stages": [
+    {
+      "name": "measure",
+      "requests": 2000,
+      "concurrency": 64,
+      "rate": 0,
+      "read_fraction": 1.0
+    }
+  ],
+  "max_failure_fraction": 0.01,
+  "max_p95_seconds": 1.0
+}

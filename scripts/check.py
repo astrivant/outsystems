@@ -79,6 +79,7 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
                 "tests/runtime",
                 "tests/backups",
                 "tests/client",
+                "tests/benchmark",
                 "-q",
             ],
             60,
@@ -119,6 +120,7 @@ def check(stage: str, kubernetes_version: str | None = None) -> None:
         if any(version not in {target.kubernetes for target in manifest.targets} for version in versions):
             raise ValueError("Requested Kubernetes version is outside the frozen GKE matrix")
         run_tool([sys.executable, "-m", "scripts.crds", "--kubernetes-version", versions[0], "--check-chart"], 180)
+        run_tool([sys.executable, "-m", "scripts.observability", "--native"], 180)
         for version in versions:
             evidence = ROOT / ".cache/validation/helm" / version
             evidence.mkdir(parents=True, exist_ok=True)

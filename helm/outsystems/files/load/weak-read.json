@@ -1,0 +1,20 @@
+{
+  "name": "weak-read",
+  "question": "Does elapsed time stay stable when catalog work and read capacity grow together?",
+  "kind": "weak",
+  "requirements": [
+    "weak-scaling",
+    "work-per-capacity-unit"
+  ],
+  "stages": [
+    {
+      "name": "measure",
+      "requests": 500,
+      "concurrency": 8,
+      "rate": 0,
+      "read_fraction": 1.0
+    }
+  ],
+  "max_failure_fraction": 0.01,
+  "max_p95_seconds": 1.0
+}

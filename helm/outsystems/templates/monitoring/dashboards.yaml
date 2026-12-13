@@ -1,0 +1,14 @@
+{{- if and .Values.monitoring.enabled .Values.monitoring.dashboards.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: outsystems-dashboards
+  namespace: {{ default .Values.network.monitoringNamespace .Values.monitoring.dashboards.namespace }}
+  labels:
+    {{- toYaml .Values.monitoring.dashboards.labels | nindent 4 }}
+data:
+  {{- range $path, $_ := .Files.Glob "files/dashboards/*.json" }}
+  {{ base $path }}: |
+    {{- $.Files.Get $path | nindent 4 }}
+  {{- end }}
+{{- end }}

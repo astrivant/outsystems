@@ -37,6 +37,8 @@ types-psutil = "7.2.2.20261206"
 ruamel-yaml = "0.18.17"
 shellcheck-py = "0.11.0.1"
 shfmt-py = "4.3.0"
+grafana-foundation-sdk = "1769699998!10.1.0"
+[tool.poetry.group.benchmark.dependencies]
 outsystems-client = {path = "pkg/outsystems-client", develop = true}
 
 [tool.ruff]

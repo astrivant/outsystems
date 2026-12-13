@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import TYPE_CHECKING
 
 from attrs import frozen
@@ -120,9 +121,11 @@ class Collector:
             self.status.ready = True
             LOGGER.info("Kafka collector started")
             while not self.status.stop.is_set():
+                started = time.perf_counter()
                 message = poll(consumer)
                 if message is None:
                     continue
+                self.status.traffic.record("collector", "consumer-poll", time.perf_counter() - started, False, source="kafka")
                 try:
                     order = parse_record(message.value(), message.key())
                 except InvalidWork:
@@ -143,7 +146,11 @@ class Collector:
                     continue
                 for attempt in range(6):
                     try:
-                        with self.status.work.track_inprogress(), self.status.dependencies.labels("sql").time():
+                        with (
+                            self.status.work.track_inprogress(),
+                            self.status.dependencies.labels("sql").time(),
+                            self.status.traffic.scope("sql-write", "apply"),
+                        ):
                             result = self.store.adjust(order) if isinstance(order, StockAdjustment) else self.store.apply(order)
                         self.status.ready = True
                         self.cache.invalidate()

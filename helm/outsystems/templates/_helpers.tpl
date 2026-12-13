@@ -16,6 +16,7 @@ Validate the chart root's values before resource bodies, independent of template
 Input: the chart root with its merged Values. Output: empty text; invalid inputs abort rendering.
 */}}
 {{- define "outsystems.validate" -}}
+{{- include "outsystems.validateLoad" . }}
 {{- if .Values.workloads.enabled }}
 {{- if not (regexMatch "@sha256:[a-f0-9]{64}$" .Values.iis.image) }}
 {{- fail "iis.image requires an immutable published Windows image digest" }}
@@ -62,5 +63,22 @@ Input: the chart root with its merged Values. Output: empty text; invalid inputs
 {{- $_ := required "backups.image requires an immutable backup worker image" $backup.image }}
 {{- $_ := required "backups.storage.bucket requires the dedicated archive bucket" $backup.storage.bucket }}
 {{- $_ := required "backups.serviceAccount.gcpEmail requires the Terraform backup identity" $backup.serviceAccount.gcpEmail }}
+{{- end }}
+{{- end -}}
+
+{{- define "outsystems.validateLoad" -}}
+{{- if .Values.load.enabled }}
+{{- if not (regexMatch "@sha256:[a-f0-9]{64}$" .Values.load.image) }}
+{{- fail "load.image requires an immutable benchmark image digest" }}
+{{- end }}
+{{- $_ := required "load.configurationSecret requires explicit endpoint and capacity configuration" .Values.load.configurationSecret }}
+{{- $profile := .Files.Get (printf "files/load/%s.json" .Values.load.profile) }}
+{{- if empty $profile }}{{- fail "load.profile requires a bundled finite profile" }}{{- end }}
+{{- $parsed := fromJson $profile }}
+{{- range $parsed.stages }}
+{{- if and (lt (float64 .read_fraction) 1.0) (not $.Values.load.allowWrites) }}
+{{- fail "Write load requires load.allowWrites and an isolated fixture" }}
+{{- end }}
+{{- end }}
 {{- end }}
 {{- end -}}

@@ -1,0 +1,21 @@
+{
+  "name": "weak-write",
+  "question": "Does durable correction time stay stable at fixed work per write capacity unit?",
+  "kind": "weak",
+  "requirements": [
+    "weak-scaling",
+    "durable-receipts",
+    "work-per-capacity-unit"
+  ],
+  "stages": [
+    {
+      "name": "measure",
+      "requests": 250,
+      "concurrency": 8,
+      "rate": 0,
+      "read_fraction": 0.0
+    }
+  ],
+  "max_failure_fraction": 0.01,
+  "max_p95_seconds": 2.0
+}

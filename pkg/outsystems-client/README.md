@@ -14,6 +14,7 @@ stock corrections and durable receipts across the queued Python API and direct I
 - [Traffic for load tests](#traffic-for-load-tests)
 - [Configuration and operating bounds](#configuration-and-operating-bounds)
 - [Validation](#validation)
+- [Observe HTTP attempts](#observe-http-attempts)
 <!-- toc:end -->
 
 ## Install
@@ -26,7 +27,7 @@ python -c "from outsystems_client import Client, AsyncClient"
 ```
 
 For contributor tooling and the test framework, run `poetry sync` at the repository
-root. The client is an editable development dependency; its standalone wheel needs
+root. The client is an editable benchmark dependency; its standalone wheel needs
 HTTPX, attrs and cattrs. Server, SQL and Kubernetes dependencies stay in the application.
 
 ## Orders and inventory
@@ -180,3 +181,16 @@ bounded traffic, retry identity, response budgets and async cancellation. The se
 starts a disposable Linux/amd64 SQL Server on a Docker host and proves concurrent
 idempotency, stock corrections, durable rejection and end-to-end client receipts.
 Native Windows CI compiles the IIS handler and exercises its database-backed API.
+
+## Observe HTTP attempts
+
+Both constructors accept `observe=callback`. The callback receives an immutable
+`outsystems_client.observations.HttpSample` for every attempt, including HTTP refusal,
+transport failure and bounded-response violations. It contains operation, status,
+monotonic elapsed time and bounded timing/controller/budget headers. The callback runs
+synchronously in the calling thread, so a shared sink owns its thread safety. Callback
+failures propagate to its caller.
+
+The [chart load runner](../../docs/load-studies.md) turns those samples into measured
+service edges and retains missing header coverage. Application logging, metric registry
+ownership and endpoint configuration stay with the integrating service.

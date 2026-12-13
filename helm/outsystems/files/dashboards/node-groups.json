@@ -1,0 +1,1186 @@
+{
+  "annotations": {},
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "All declared groups are listed by the variable. An absent observation represents missing or undeployed capacity.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "outsystems:node_group:ready{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"}",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Which node groups have ready capacity?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Cross-OS kubelet /metrics/resource measurements, deduplicated per container and joined through pod/node metadata.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "cores"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "outsystems:node_group:cpu_used{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"}",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "How much CPU is consumed in each node group?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Missing resource metrics remain absent; requests and limits have separate meanings.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "percentunit"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "outsystems:node_group:cpu_used{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"} / outsystems:node_group:cpu_allocatable{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"}",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "How does CPU use compare with allocatable capacity?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Working set divided by node allocatable memory; control-plane and runtime overhead lie outside container totals.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "percentunit"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "outsystems:node_group:memory_used{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"} / outsystems:node_group:memory_allocatable{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"}",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "How much memory capacity is in use?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Includes every service pod with metadata, across default, core, observability, SQL, IIS and load classes.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "percentunit"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "outsystems:node_group:cpu_requested{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"} / outsystems:node_group:cpu_allocatable{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"}",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Are requested CPU slots constraining placement?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Expected inventory is configuration evidence. This panel reports missing observation rather than a measured throughput of zero.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "outsystems:expected_node_group:info unless on(node_group) outsystems:node_group:ready",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Which groups are planned but lack observed nodes?",
+      "transformations": [],
+      "transparent": false,
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "IIS and any supplied queued-service deployments. The managed SQL writer remains one StatefulSet replica.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 27
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "max by(namespace,deployment)(kube_deployment_status_replicas_available)",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "How are application replica counts changing?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Linux node-exporter disk observations. Windows/container I/O needs the corresponding exporter; absence is an explicit coverage gap.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "Bps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 27
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "outsystems:node_group:disk_bytes_per_second{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"}",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "How much disk traffic does each node group handle?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Observed pod labels identify every deployed service; undeployed entries remain in the separate expected inventory.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "cores"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 36
+      },
+      "id": 9,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "outsystems:service:cpu_used{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\",namespace=~\"${namespace:regex}\"}",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "How much CPU does each service use?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Container working sets summed by observed service, including platform controllers and the generator.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "bytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 36
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "outsystems:service:memory_used{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\",namespace=~\"${namespace:regex}\"}",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "How much memory does each service use?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "External dependencies, provider-managed Gateway and pending deployments remain explicitly visible.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 45
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "outsystems:expected_service:info unless on(service) outsystems:service:pod_info",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Which services are declared but lack matching observed pod labels?",
+      "transformations": [],
+      "transparent": false,
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Measured interface counters from Linux and the optional Windows exporter.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "Bps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 45
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "outsystems:node_group:network_bytes_per_second{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"}",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "How much network traffic crosses each node group?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Whole-pipeline completed units/s divided by each selected group's observed CPU cores. Read alongside generator shedding and service-specific capacity.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 54
+      },
+      "id": 13,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "sum by(cluster)(rate(outsystems_benchmark_work_total{outcome=~\"read|complete\"}[$__rate_interval])) / on(cluster) group_right() avg_over_time(outsystems:node_group:cpu_used{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"}[$__rate_interval])",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "How many completed pipeline units correspond to a used CPU core?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Whole-pipeline completed units/s divided by the selected group's observed working-set GiB.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*pid.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#285c4c",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*static.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#365974",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 54
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "expr": "sum by(cluster)(rate(outsystems_benchmark_work_total{outcome=~\"read|complete\"}[$__rate_interval])) / on(cluster) group_right() (avg_over_time(outsystems:node_group:memory_used{cluster=~\"${cluster:regex}\",node_group=~\"${node_group:regex}\",workload_class=~\"${workload_class:regex}\"}[$__rate_interval])/1073741824)",
+          "legendFormat": "{{node_group}} {{service}} {{source}} {{target}} {{capacity}} {{controller}} {{client}} {{outcome}} {{status}} {{coverage}}",
+          "refId": "A"
+        }
+      ],
+      "title": "How many completed pipeline units correspond to a used GiB?",
+      "transformations": [],
+      "transparent": false,
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "15s",
+  "schemaVersion": 41,
+  "style": "dark",
+  "tags": [
+    "outsystems",
+    "scaling"
+  ],
+  "templating": {
+    "list": [
+      {
+        "auto": false,
+        "auto_count": 30,
+        "auto_min": "10s",
+        "hide": 0,
+        "id": "00000000-0000-0000-0000-000000000000",
+        "includeAll": false,
+        "multi": false,
+        "name": "datasource",
+        "query": "prometheus",
+        "skipUrlSync": false,
+        "type": "datasource"
+      },
+      {
+        "allValue": ".*",
+        "auto": false,
+        "auto_count": 30,
+        "auto_min": "10s",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "hide": 0,
+        "id": "00000000-0000-0000-0000-000000000000",
+        "includeAll": true,
+        "label": "cluster",
+        "multi": true,
+        "name": "cluster",
+        "query": "label_values(outsystems:node_group:info,cluster)",
+        "refresh": 2,
+        "skipUrlSync": false,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "auto": false,
+        "auto_count": 30,
+        "auto_min": "10s",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "hide": 0,
+        "id": "00000000-0000-0000-0000-000000000000",
+        "includeAll": true,
+        "label": "namespace",
+        "multi": true,
+        "name": "namespace",
+        "query": "label_values(kube_pod_info,namespace)",
+        "refresh": 2,
+        "skipUrlSync": false,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "auto": false,
+        "auto_count": 30,
+        "auto_min": "10s",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "hide": 0,
+        "id": "00000000-0000-0000-0000-000000000000",
+        "includeAll": true,
+        "label": "node group",
+        "multi": true,
+        "name": "node_group",
+        "query": "label_values({__name__=~\"outsystems:(expected_node_group:info|node_group:info)\"},node_group)",
+        "refresh": 2,
+        "skipUrlSync": false,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "auto": false,
+        "auto_count": 30,
+        "auto_min": "10s",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "hide": 0,
+        "id": "00000000-0000-0000-0000-000000000000",
+        "includeAll": true,
+        "label": "workload class",
+        "multi": true,
+        "name": "workload_class",
+        "query": "label_values({__name__=~\"outsystems:(expected_node_group:info|node_group:info)\"},workload_class)",
+        "refresh": 2,
+        "skipUrlSync": false,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "OutSystems - Every node group and service",
+  "uid": "outsystems-node-groups",
+  "version": 1
+}

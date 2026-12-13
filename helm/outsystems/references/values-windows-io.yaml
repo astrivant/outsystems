@@ -1,0 +1,16 @@
+# Optional upstream HostProcess exporter. Apply to the existing monitoring release.
+# Its node-level privileges are separate from the unprivileged workload containers.
+kube-prometheus-stack:
+  windowsMonitoring:
+    enabled: true
+  prometheus-windows-exporter:
+    tolerations:
+      - key: outsystems.astrivant.com/class
+        operator: Exists
+        effect: NoSchedule
+    prometheus:
+      monitor:
+        relabelings:
+          - sourceLabels:
+              - __meta_kubernetes_pod_node_name
+            targetLabel: node

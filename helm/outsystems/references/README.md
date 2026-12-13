@@ -6,6 +6,7 @@
 - [Core controllers](#core-controllers)
 - [Owned workload properties](#owned-workload-properties)
 - [Adaptive IIS pools and replica scaling](#adaptive-iis-pools-and-replica-scaling)
+- [Observability and fixed-capacity studies](#observability-and-fixed-capacity-studies)
 <!-- toc:end -->
 
 These profiles select a supported phase while the parent chart keeps each
@@ -58,3 +59,20 @@ The active-slot ceiling remains each worker's share of the pod SQL budget.
 resource limits, metric scope and local verification commands, and
 [CRD bootstrap](../../../docs/crd-bootstrap.md) for definition ownership and the
 values switches that create custom resources.
+
+## Observability and fixed-capacity studies
+
+`values-observability.yaml` enables the locked monitoring dependency, generated
+dashboards and recording rules. Apply it through the existing monitoring release.
+`values-windows-io.yaml` optionally enables its upstream HostProcess exporter for
+Windows disk/network counters. Review those node privileges separately.
+
+`values-scaling-read.yaml` freezes the read tier for a measured point and enables
+one bounded Job. It preserves the SQL ceiling through four single-core read replicas
+by using eight connections per pod, one write replica and zero surge. Set read replicas,
+read maximum replicas and load capacity together. Supply the immutable image and
+configuration Secret through protected deployment values. For the fixed-pool comparison,
+select `static` in both runtime and load controller settings.
+
+The [load-study guide](../../../docs/load-studies.md) defines the twelve source profiles,
+weak/strong math, service/node-group coverage, safe write fixtures and manual commands.

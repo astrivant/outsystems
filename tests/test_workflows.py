@@ -125,8 +125,10 @@ def test_recovery_jobs_are_independent_and_native() -> None:
         job = workflow["jobs"][name]
         assert "needs" not in job and job["runs-on"] == "ubuntu-24.04"
         assert 1 <= job["timeout-minutes"] <= 15
+    assert workflow["jobs"]["backup-image"]["strategy"]["matrix"]["role"] == ["backup", "load"]
     recovery = workflow["jobs"]["recovery"]["steps"][-1]
     assert "test_native.py --native-sql" in recovery["run"]
     release = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     roles = release["jobs"]["publish"]["strategy"]["matrix"]["include"]
     assert any(role["role"] == "backup" and role["dockerfile"] == "services/backup/Dockerfile" for role in roles)
+    assert any(role["role"] == "load" and role["dockerfile"] == "services/load/Dockerfile" for role in roles)

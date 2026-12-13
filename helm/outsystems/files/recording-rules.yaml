@@ -1,0 +1,221 @@
+groups:
+- name: outsystems-pool-capacity
+  interval: 15s
+  rules:
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: linux-core-od
+      workload_class: core
+      os: linux
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: linux-default-od
+      workload_class: default
+      os: linux
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: linux-load-od
+      workload_class: load
+      os: linux
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: linux-load-spot
+      workload_class: load
+      os: linux
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: linux-observability-od
+      workload_class: observability
+      os: linux
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: linux-observability-spot
+      workload_class: observability
+      os: linux
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: linux-sql-read-od
+      workload_class: sql-read
+      os: linux
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: linux-sql-services-od
+      workload_class: sql-services
+      os: linux
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: linux-sql-services-spot
+      workload_class: sql-services
+      os: linux
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: linux-sql-write-od
+      workload_class: sql-write
+      os: linux
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: win-iis-read-od
+      workload_class: iis-read
+      os: windows
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: win-iis-write-od
+      workload_class: iis-write
+      os: windows
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: win-sql-read-od
+      workload_class: sql-read
+      os: windows
+  - record: outsystems:expected_node_group:info
+    expr: vector(1)
+    labels:
+      node_group: win-sql-write-od
+      workload_class: sql-write
+      os: windows
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: iis-read
+      workload_class: iis-read
+      delivery: owned chart workload
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: iis-write
+      workload_class: iis-write
+      delivery: owned chart workload
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: sql-write
+      workload_class: sql-write
+      delivery: single-primary chart workload
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: sql-read
+      workload_class: sql-read
+      delivery: external readServer target
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: api
+      workload_class: sql-services
+      delivery: Python runtime; chart delivery pending
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: collector
+      workload_class: sql-services
+      delivery: Python runtime; chart delivery pending
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: kafka
+      workload_class: sql-services
+      delivery: external dependency; chart delivery pending
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: dragonfly
+      workload_class: sql-services
+      delivery: external dependency; chart delivery pending
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: load
+      workload_class: load
+      delivery: manual chart Job
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: keda
+      workload_class: core
+      delivery: locked controller dependency
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: external-secrets
+      workload_class: core
+      delivery: locked controller dependency
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: sealed-secrets
+      workload_class: core
+      delivery: locked controller dependency
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: prometheus
+      workload_class: observability
+      delivery: locked monitoring dependency
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: grafana
+      workload_class: observability
+      delivery: locked monitoring dependency
+  - record: outsystems:expected_service:info
+    expr: vector(1)
+    labels:
+      service: gateway
+      workload_class: provider-managed
+      delivery: GKE Gateway API
+  - record: outsystems:node_group:info
+    expr: label_replace(label_replace(label_replace(max by(cluster,node,label_cloud_google_com_gke_nodepool,label_outsystems_astrivant_com_class,label_kubernetes_io_os)(kube_node_labels{label_cloud_google_com_gke_nodepool!=""}),"node_group","$1","label_cloud_google_com_gke_nodepool","(.+)"),"workload_class","$1","label_outsystems_astrivant_com_class","(.+)"),"os","$1","label_kubernetes_io_os","(.+)")
+  - record: outsystems:node_group:ready
+    expr: sum by(cluster,node_group,workload_class,os)((max by(cluster,node)(kube_node_status_condition{condition="Ready",status="true"}) == 1)
+      * on(cluster,node) group_left(node_group,workload_class,os) outsystems:node_group:info)
+  - record: outsystems:node_group:cpu_allocatable
+    expr: sum by(cluster,node_group,workload_class,os)(max by(cluster,node)(kube_node_status_allocatable{resource="cpu"}) * on(cluster,node) group_left(node_group,workload_class,os)
+      outsystems:node_group:info)
+  - record: outsystems:node_group:memory_allocatable
+    expr: sum by(cluster,node_group,workload_class,os)(max by(cluster,node)(kube_node_status_allocatable{resource="memory"}) * on(cluster,node)
+      group_left(node_group,workload_class,os) outsystems:node_group:info)
+  - record: outsystems:node_group:cpu_used
+    expr: sum by(cluster,node_group,workload_class,os)(max by(cluster,namespace,pod,container)(rate(container_cpu_usage_seconds_total{metrics_path="/metrics/resource",container!=""}[1m]))
+      * on(cluster,namespace,pod) group_left(node) max by(cluster,namespace,pod,node)(kube_pod_info) * on(cluster,node) group_left(node_group,workload_class,os)
+      outsystems:node_group:info)
+  - record: outsystems:node_group:memory_used
+    expr: sum by(cluster,node_group,workload_class,os)(max by(cluster,namespace,pod,container)(container_memory_working_set_bytes{metrics_path="/metrics/resource",container!=""})
+      * on(cluster,namespace,pod) group_left(node) max by(cluster,namespace,pod,node)(kube_pod_info) * on(cluster,node) group_left(node_group,workload_class,os)
+      outsystems:node_group:info)
+  - record: outsystems:node_group:cpu_requested
+    expr: sum by(cluster,node_group,workload_class,os)(max by(cluster,namespace,pod,container)(kube_pod_container_resource_requests{resource="cpu"})
+      * on(cluster,namespace,pod) group_left(node) max by(cluster,namespace,pod,node)(kube_pod_info) * on(cluster,node) group_left(node_group,workload_class,os)
+      outsystems:node_group:info)
+  - record: outsystems:service:pod_info
+    expr: ((label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name="iis"}),"service","iis-$1","label_app_kubernetes_io_component","(.+)"))
+      or (label_replace(max by(cluster,namespace,pod,label_app_kubernetes_io_name,label_app_kubernetes_io_component)(kube_pod_labels{label_app_kubernetes_io_name!="",label_app_kubernetes_io_name!="iis"}),"service","$1","label_app_kubernetes_io_name","(.+)")))
+      * on(cluster,namespace,pod) group_left(node) max by(cluster,namespace,pod,node)(kube_pod_info)
+  - record: outsystems:service:cpu_used
+    expr: sum by(cluster,namespace,service,node_group,workload_class,os)(max by(cluster,namespace,pod,container)(rate(container_cpu_usage_seconds_total{metrics_path="/metrics/resource",container!=""}[1m]))
+      * on(cluster,namespace,pod) group_left(service,node) outsystems:service:pod_info * on(cluster,node) group_left(node_group,workload_class,os)
+      outsystems:node_group:info)
+  - record: outsystems:service:memory_used
+    expr: sum by(cluster,namespace,service,node_group,workload_class,os)(max by(cluster,namespace,pod,container)(container_memory_working_set_bytes{metrics_path="/metrics/resource",container!=""})
+      * on(cluster,namespace,pod) group_left(service,node) outsystems:service:pod_info * on(cluster,node) group_left(node_group,workload_class,os)
+      outsystems:node_group:info)
+  - record: outsystems:node_group:disk_bytes_per_second
+    expr: sum by(cluster,node_group,workload_class,os)((sum by(cluster,node)(rate(node_disk_read_bytes_total[1m])+rate(node_disk_written_bytes_total[1m]))
+      or sum by(cluster,node)(rate(windows_logical_disk_read_bytes_total[1m])+rate(windows_logical_disk_write_bytes_total[1m]))) * on(cluster,node)
+      group_left(node_group,workload_class,os) outsystems:node_group:info)
+  - record: outsystems:node_group:network_bytes_per_second
+    expr: sum by(cluster,node_group,workload_class,os)((sum by(cluster,node)(rate(node_network_receive_bytes_total[1m])+rate(node_network_transmit_bytes_total[1m]))
+      or sum by(cluster,node)(rate(windows_net_bytes_received_total[1m])+rate(windows_net_bytes_sent_total[1m]))) * on(cluster,node) group_left(node_group,workload_class,os)
+      outsystems:node_group:info)

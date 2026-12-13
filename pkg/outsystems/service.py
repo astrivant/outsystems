@@ -5,20 +5,23 @@ Compose a stateless HTTP admission and read boundary with owned metrics.
 from __future__ import annotations
 
 import logging
+import time
 from threading import Event
 from typing import TYPE_CHECKING
 from uuid import UUID
 
 from attrs import define, field, frozen
-from flask import Blueprint, Flask, Response, jsonify, request
+from flask import Blueprint, Flask, Response, g, jsonify, request
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 
 from outsystems.exceptions import ConflictingWork, DependencyUnavailable, InvalidWork
 from outsystems.models import codec, parse_adjustment, parse_order
+from outsystems.telemetry import EdgeMetrics
 
 if TYPE_CHECKING:
     from outsystems.contracts import CatalogCache, Publisher, Store
+    from outsystems.models import Inventory
 
 LOGGER = logging.getLogger(__name__)
 
@@ -37,6 +40,7 @@ class Status:
         work (Gauge): Current owned work count.
         outcomes (Counter): Collector outcome classes.
         dependencies (Histogram): Local dependency operation timings.
+        traffic (EdgeMetrics): Measured inter-service boundaries.
     """
 
     stop: Event = field(factory=Event)
@@ -47,6 +51,7 @@ class Status:
     work: Gauge = field(init=False, repr=False)
     outcomes: Counter = field(init=False, repr=False)
     dependencies: Histogram = field(init=False, repr=False)
+    traffic: EdgeMetrics = field(init=False, repr=False)
 
     def __attrs_post_init__(self) -> None:
         """
@@ -55,6 +60,7 @@ class Status:
         Returns:
             None: All owned metric instruments are available.
         """
+        self.traffic = EdgeMetrics(self.registry, "api")
         self.requests = Counter("outsystems_requests_total", "Completed HTTP requests", ["outcome"], registry=self.registry)
         self.work = Gauge("outsystems_inflight", "Owned in-flight work", registry=self.registry)
         self.outcomes = Counter("outsystems_collector_total", "Durable or rejected collector outcomes", ["outcome"], registry=self.registry)
@@ -94,6 +100,18 @@ class ApiBuilder:
         app.config["MAX_CONTENT_LENGTH"] = 8192
         api = Blueprint("orders", __name__)
 
+        @app.before_request
+        def start_timing() -> None:
+            """
+            Start payload-free business timing outside operational scrape requests.
+
+            Returns:
+                None: The request-local monotonic start and dependency map are initialized.
+            """
+            if request.path.startswith("/demo/"):
+                g.request_started = time.perf_counter()
+                g.dependency_timings = {}
+
         @api.before_request
         def admit() -> None:
             """
@@ -120,7 +138,18 @@ class ApiBuilder:
                 Response: Validated inventory JSON.
             """
             with self.status.work.track_inprogress(), self.status.dependencies.labels("catalog").time():
-                rows = self.store.catalog() if request.args.get("fresh") == "true" else self.cache.catalog(self.store.catalog)
+
+                def fetch() -> list[Inventory]:
+                    """
+                    Observe the SQL fallback separately from cache traffic.
+
+                    Returns:
+                        list[Inventory]: Authoritative SQL catalog rows.
+                    """
+                    with self.status.traffic.scope("sql-write", "catalog"):
+                        return self.store.catalog()
+
+                rows = fetch() if request.args.get("fresh") == "true" else self.cache.catalog(fetch)
             response = jsonify(codec.unstructure(rows))
             response.headers["Cache-Control"] = "no-store"
             return response
@@ -135,7 +164,7 @@ class ApiBuilder:
 
             """
             order = parse_order(request.get_json(silent=True))
-            with self.status.dependencies.labels("kafka").time():
+            with self.status.dependencies.labels("kafka").time(), self.status.traffic.scope("kafka", "publish"):
                 self.publisher.publish(order)
             response = jsonify({**order.wire(), "state": "queued"})
             response.headers["Location"] = "/demo/read/orders/" + str(order.request_id)
@@ -160,7 +189,11 @@ class ApiBuilder:
                 request_id = UUID(identity)
             except ValueError as error:
                 raise InvalidWork("The request identity is invalid") from error
-            with self.status.work.track_inprogress(), self.status.dependencies.labels("sql").time():
+            with (
+                self.status.work.track_inprogress(),
+                self.status.dependencies.labels("sql").time(),
+                self.status.traffic.scope("sql-write", "receipt"),
+            ):
                 result = self.store.receipt(request_id)
             if result is None:
                 return jsonify({"requestId": str(request_id), "state": "queued"}), 202
@@ -178,7 +211,7 @@ class ApiBuilder:
                 tuple[Response, int]: Broker-acknowledged admission with a receipt location.
             """
             work = parse_adjustment(request.get_json(silent=True))
-            with self.status.dependencies.labels("kafka").time():
+            with self.status.dependencies.labels("kafka").time(), self.status.traffic.scope("kafka", "publish"):
                 self.publisher.publish(work)
             response = jsonify({**work.wire(), "state": "queued"})
             response.headers["Location"] = "/demo/read/inventory-adjustments/" + str(work.request_id)
@@ -202,7 +235,11 @@ class ApiBuilder:
                 request_id = UUID(identity)
             except ValueError as error:
                 raise InvalidWork("The request identity is invalid") from error
-            with self.status.work.track_inprogress(), self.status.dependencies.labels("sql").time():
+            with (
+                self.status.work.track_inprogress(),
+                self.status.dependencies.labels("sql").time(),
+                self.status.traffic.scope("sql-write", "receipt"),
+            ):
                 result = self.store.adjustment_receipt(request_id)
             if result is None:
                 return jsonify({"requestId": str(request_id), "state": "queued"}), 202
@@ -312,6 +349,14 @@ class ApiBuilder:
             Returns:
                 Response: The unchanged response.
             """
+            if "request_started" in g:
+                timings: dict[str, float] = g.get("dependency_timings", {})
+                total = time.perf_counter() - g.request_started
+                self.status.traffic.server_time.labels("api", "server", self.status.traffic.stack).observe(total)
+                response.headers["Server-Timing"] = ",".join(
+                    [f"api;dur={total * 1000:.3f}", *[f"{target};dur={seconds * 1000:.3f}" for target, seconds in sorted(timings.items())]]
+                )
+                response.headers["X-Outsystems-Controller"] = "static"
             self.status.requests.labels(str(response.status_code // 100) + "xx").inc()
             return response
 

@@ -16,7 +16,7 @@ from outsystems import env
 ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.parametrize("profile", ["definitions", "controllers"])
+@pytest.mark.parametrize("profile", ["definitions", "controllers", "observability"])
 def test_native_release_fits_secret_storage(profile: str, tmp_path: Path) -> None:
     """
     Use Helm's official memory storage and fake Kubernetes client to measure complete release bytes.
@@ -46,6 +46,8 @@ def test_native_release_fits_secret_storage(profile: str, tmp_path: Path) -> Non
     ]
     if profile == "controllers":
         args.extend(["-f", str(ROOT / "helm/outsystems/references/values-controllers.yaml")])
+    if profile == "observability":
+        args.extend(["-f", str(ROOT / "helm/outsystems/references/values-observability.yaml")])
     raw = subprocess.check_output(args, env=child, stderr=subprocess.PIPE, timeout=60)
     release = json.loads(raw)
     canonical = json.dumps(release, separators=(",", ":")).encode()

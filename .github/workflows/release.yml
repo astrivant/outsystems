@@ -61,6 +61,10 @@ jobs:
             dockerfile: services/nginx/Dockerfile
             platform: linux-amd64
           - runner: ubuntu-24.04
+            role: load
+            dockerfile: services/load/Dockerfile
+            platform: linux-amd64
+          - runner: ubuntu-24.04
             role: backup
             dockerfile: services/backup/Dockerfile
             platform: linux-amd64

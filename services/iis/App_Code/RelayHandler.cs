@@ -62,6 +62,7 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
         {
             "OUTSYSTEMS_ROLE",
             "SQL_SERVER",
+            "SQL_TARGET_ROLE",
             "SQL_PASSWORD",
             "SQL_MAX_POOL_SIZE",
             "IIS_WORKER_PROCESSES_EFFECTIVE",
@@ -364,13 +365,15 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
     /// <param name="identity">Stable work identity.</param>
     /// <param name="adjustment">Select the correction receipt resource.</param>
     /// <param name="cancel">Owned operation cancellation.</param>
+    /// <param name="timings">Request-owned SQL client duration accumulator.</param>
     /// <returns>Completion after closing the receipt reader.</returns>
     private static async Task WriteReceipt(
         HttpContext context,
         SqlConnection connection,
         Guid identity,
         bool adjustment,
-        CancellationToken cancel
+        CancellationToken cancel,
+        ServiceTiming timings
     )
     {
         using (var command = new SqlCommand(
@@ -384,8 +387,8 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                 SqlDbType.UniqueIdentifier
             ).Value = identity;
             var json = new System.Text.StringBuilder();
-            using (var reader = await command.ExecuteReaderAsync(cancel))
-                while (await reader.ReadAsync(cancel)) json.Append(reader.GetString(0));
+            using (var reader = await timings.Sql(() => command.ExecuteReaderAsync(cancel)))
+                while (await timings.Sql(() => reader.ReadAsync(cancel))) json.Append(reader.GetString(0));
             var serializer = new JavaScriptSerializer();
             var rows = serializer.Deserialize<System.Collections.Generic.Dictionary<string, object>[]>(json.ToString());
             if (rows.Length == 0)
@@ -484,13 +487,14 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                 return;
             }
             var serviceClock = Stopwatch.StartNew();
+            var timings = new ServiceTiming();
             bool dependencyFailed = false;
             try
             {
                 using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
                 using (var connection = Connection())
                 {
-                    await connection.OpenAsync(timeout.Token);
+                    await timings.Sql(() => connection.OpenAsync(timeout.Token));
                     if (lookup)
                     {
                         await WriteReceipt(
@@ -498,7 +502,8 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                             connection,
                             Guid.Parse(path.Substring(path.LastIndexOf('/') + 1)),
                             adjustmentLookup,
-                            timeout.Token
+                            timeout.Token,
+                            timings
                         );
                         return;
                     }
@@ -590,8 +595,8 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                         if (read)
                         {
                             var rows = new System.Collections.Generic.List<object>();
-                            using (var reader = await command.ExecuteReaderAsync(timeout.Token))
-                                while (await reader.ReadAsync(timeout.Token))
+                            using (var reader = await timings.Sql(() => command.ExecuteReaderAsync(timeout.Token)))
+                                while (await timings.Sql(() => reader.ReadAsync(timeout.Token)))
                                     rows.Add(new
                                     {
                                         id = reader.GetString(0),
@@ -601,7 +606,7 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                         }
                         else
                         {
-                            try { await command.ExecuteScalarAsync(timeout.Token); }
+                            try { await timings.Sql(() => command.ExecuteScalarAsync(timeout.Token)); }
                             catch (SqlException error)
                             {
                                 // Business rejection has a committed receipt; payload conflicts retain their diagnostic status.
@@ -612,7 +617,8 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
                                 connection,
                                 submittedId,
                                 adjustment,
-                                timeout.Token
+                                timeout.Token,
+                                timings
                             );
                             else context.Response.Write("{\"status\":\"ready\"}");
                         }
@@ -630,6 +636,12 @@ public sealed class RelayHandler : HttpTaskAsyncHandler
             {
                 try
                 {
+                    context.Response.Headers["Server-Timing"] = timings.Header(
+                        Role,
+                        Runtime["SQL_TARGET_ROLE"] ?? "sql"
+                    );
+                    context.Response.Headers["X-Outsystems-Controller"] = Runtime["IIS_ADMISSION_MODE"] ?? "pid";
+                    context.Response.Headers["X-Outsystems-Sql-Budget"] = WorkerProcesses + ":" + PoolSize + ":" + PodConnectionBudget;
                     if (!ready && (context.Response.StatusCode < 400 || context.Response.StatusCode == 409 || dependencyFailed)) Admission.Observe(
                         serviceClock.Elapsed.TotalMilliseconds,
                         dependencyFailed
