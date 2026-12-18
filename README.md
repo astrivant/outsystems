@@ -189,7 +189,33 @@ flowchart LR
     read -. configured readable replica .-> replica[Optional SQL reader]
     cloud[Cloud foundation] --> network[Shared VPC / separate generator NAT]
     network --> cluster[OutSystems-owned regional GKE]
+    click browser href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/load/job.yaml#L3-L21" "Load Job" _blank
+    click edge href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/gateway/gateway.yaml#L3-L21" "Gateway listener" _blank
+    click read href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/iis/deployment.yaml#L3-L15" "Read/write Deployment template" _blank
+    click write href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/iis/deployment.yaml#L30-L49" "Windows placement and role" _blank
+    click primary href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/sql/statefulset.yaml#L3-L13" "Single-writer StatefulSet" _blank
+    click replica href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/iis/deployment.yaml#L46-L49" "IIS selection of configured reader" _blank
+    click cloud href "https://github.com/astrivant/outsystems/blob/main/terraform/projects/outsystems/cluster/main.tf#L1-L15" "Foundation inputs at the Terraform boundary" _blank
+    click network href "https://github.com/astrivant/outsystems/blob/main/terraform/modules/cluster/main.tf#L115-L119" "Workload vs. generator subnet assignment" _blank
+    click cluster href "https://github.com/astrivant/outsystems/blob/main/terraform/modules/cluster/main.tf#L12-L42" "Regional GKE resource" _blank
 ```
+
+Click a node where Mermaid links are supported, or use these direct source links
+when your renderer disables diagram interactions. These links describe the GKE
+reference, not declarations for the licensed O11 blueprint above.
+
+| Diagram node | Declaration | Related source or ownership |
+| --- | --- | --- |
+| Browser or bounded load | [Load Job](helm/outsystems/templates/load/job.yaml#L3-L21) | [Preview runtime](pkg/frontend/static/runtime.json#L1-L3) |
+| Public HTTPS Gateway | [Gateway listener](helm/outsystems/templates/gateway/gateway.yaml#L3-L21) | [HTTPRoute rules and backends](helm/outsystems/templates/gateway/httproute.yaml#L3-L13) |
+| Windows IIS read tier | [Read/write Deployment template](helm/outsystems/templates/iis/deployment.yaml#L3-L15) | [Reader values](helm/outsystems/values.yaml#L50-L66) |
+| Windows IIS write tier | [Windows placement and role](helm/outsystems/templates/iis/deployment.yaml#L30-L49) | [Writer values](helm/outsystems/values.yaml#L50-L66) |
+| Persistent SQL writer | [Single-writer StatefulSet](helm/outsystems/templates/sql/statefulset.yaml#L3-L13) | [Persistent volume declaration](helm/outsystems/templates/sql/statefulset.yaml#L73-L82) |
+| Optional SQL reader | [IIS selection of configured reader](helm/outsystems/templates/iis/deployment.yaml#L46-L49) | [Optional reader pool](terraform/modules/cluster/main.tf#L3-L9); replication is configured separately |
+| Cloud foundation | [Foundation inputs at the Terraform boundary](terraform/projects/outsystems/cluster/main.tf#L1-L15) | Project, Shared VPC and NAT are owned upstream; this repo consumes them |
+| Shared VPC / separate generator NAT | [Workload vs. generator subnet assignment](terraform/modules/cluster/main.tf#L115-L119) | [Foundation network contract](terraform/README.md#foundation-network-contract) |
+| OutSystems-owned regional GKE | [Regional GKE resource](terraform/modules/cluster/main.tf#L12-L42) | [Independent role pools](terraform/modules/cluster/main.tf#L92-L108) |
+
 
 Cloud owns the project, state bucket, networking, node identities and scoped
 registry access. This repository owns the cluster and independent role pools in
