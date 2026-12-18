@@ -18,7 +18,7 @@ RUN /opt/poetry/bin/poetry build --format wheel \
 
 FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS production
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends tini=0.19.0-3+b8 \
+    && apt-get install --yes --no-install-recommends tini=0.19.0-3+b8 login.defs=1:4.17.5-0+deb13u1 passwd=1:4.17.5-0+deb13u1 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 load \
     && useradd --uid 10001 --gid load --create-home --shell /usr/sbin/nologin load
