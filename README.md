@@ -56,10 +56,10 @@ performance and sound operating practices, using Windows Server, IIS, SQL Server
 and OutSystems 11. This design selects **Google Cloud**. Relay Supply supplies the
 small, executable storefront used to test the application and infrastructure boundaries.
 
-| Channel | Daily visits | Average visits/second | Capacity implication |
-| --- | ---: | ---: | --- |
-| B2C shoppers | 500,000 | 5.79 | Catalog browsing, campaign peaks and inventory-consuming orders |
-| B2B retailers | 5,000 | 0.058 | Partner API calls, larger batches, durable retry identities and separate quotas |
+| Channel | Daily visits | Average visits/second | Average seconds between visits | Capacity implication |
+| --- | ---: | ---: | ---: | --- |
+| B2C shoppers | 500,000 | 5.79 | 0.173 | Catalog browsing, campaign peaks and inventory-consuming orders |
+| B2B retailers | 5,000 | 0.058 | 17.28 | Partner API calls, larger batches, durable retry identities and separate quotas |
 
 Visits and backend requests have different units. For daily visits $V$, measured
 backend calls per visit $r$, and peak-to-average factor $p$, size the offered rate as
@@ -119,33 +119,87 @@ spot-capacity options while preserving their availability floor.
 
 ### 3. Blueprint diagram
 
-This is the **recommended licensed O11 topology**. The following architecture
-section shows the **implemented GKE reference** and its deployment paths.
+- [O11 production versus Relay GKE evidence](#o11-production-versus-relay-gke-evidence)
+- [O11 release control](#o11-release-control)
+- [O11 high availability and disaster recovery](#o11-high-availability-and-disaster-recovery)
+
+#### O11 production versus Relay GKE evidence
+
+```mermaid
+flowchart LR
+    subgraph O11["Recommended: licensed OutSystems 11 on private Compute Engine VMs"]
+        OEdge["HTTPS load balancer"] --> OFarm["B2C and B2B Windows / IIS frontend farms"]
+        OFarm --> ODb["Licensed SQL Server with zonal HA"]
+        ORelease["LifeTime and Deployment Controller"] -.-> OFarm
+    end
+    subgraph Relay["Implemented reference: Relay Supply on GKE"]
+        REdge["External HTTPS Gateway"] --> RFarm["Handwritten Windows / IIS read and write APIs"]
+        RFarm --> RDb["SQL Server fixture: one writer"]
+        REdge --> RQueue["Optional Linux read cache and queued writes"]
+        RQueue --> RDb
+    end
+```
+
+Relay exercises routing, read/write isolation and durable order receipts.
+Its [hosted IIS/SQL acceptance test](tests/e2e/iis/README.md) does not install,
+publish to or fail over licensed O11. Browse the implemented
+[Terraform cluster root](terraform/projects/outsystems/cluster),
+[Helm chart](helm/outsystems/README.md) and
+[delivery acceptance](docs/delivery.md) for code and rollout status.
+
+#### O11 release control
+
+```mermaid
+flowchart LR
+    Life["LifeTime: dedicated management environment"]
+    Life -->|"Promote through Dev and QA to approved production release"| Control["Production Deployment Controller: one active role"]
+    Control -->|"Compile and deploy B2C modules"| Retail["B2C deployment zone: private Windows / IIS app farm"]
+    Control -->|"Compile and deploy B2B modules"| Trade["B2B deployment zone: private Windows / IIS app farm"]
+    Edge["Public HTTPS load balancer"] -->|"Shopper route"| Retail
+    Edge -->|"Authenticated partner route"| Trade
+```
+
+Solid arrows show direction, not a shared ingress path. LifeTime coordinates releases;
+each target environment has its own Deployment Controller. An O11 deployment zone
+selects the frontends that receive a module; a GCP availability zone is a physical
+failure domain. Spread each IIS farm across at least two availability zones and
+point each deployment-zone address to the correct farm. Keep release control off the
+public request path. See [O11 architecture and server roles](https://success.outsystems.com/documentation/11/setup_outsystems_infrastructure_and_platform/setting_up_outsystems/possible_setups_for_an_outsystems_infrastructure/infrastructure_architecture_and_deployment_options/)
+and [deployment-zone routing](https://success.outsystems.com/documentation/11/deploying_apps/selective_deployment_using_deployment_zones/recommended_network_architecture/).
+
+#### O11 high availability and disaster recovery
 
 ```mermaid
 flowchart TB
-    shoppers[B2C shoppers] --> edge[HTTPS load balancing]
-    partners[B2B partner clients] --> edge
-    subgraph serving[Private Windows Server and IIS frontend farms]
-        retail[B2C deployment zone - frontend pair across zones]
-        trade[B2B deployment zone - frontend pair across zones]
+    subgraph Primary["Primary region: two or more availability zones"]
+        LB["HTTPS load balancer: health checks and drain"] --> A["Zone A: B2C and B2B IIS frontends"]
+        LB --> B["Zone B: B2C and B2B IIS frontends"]
+        A --> Listener["Supported SQL listener / endpoint"]
+        B --> Listener
+        Listener --> SQLA["SQL writer - zone A"]
+        Listener -.->|"After authorized failover"| SQLB["SQL synchronous secondary - zone B"]
+        SQLA -->|"Synchronous replication; quorum governs promotion"| SQLB
+        Ctrl["Active Deployment Controller"] -.->|"Manual recovery and validation"| CtrlR["Recovery host: controller role inactive"]
     end
-    edge --> retail
-    edge --> trade
-    retail --> primary[SQL Server write primary]
-    trade --> primary
-    primary <-->|Synchronous replication and managed failover| secondary[Cross-zone SQL secondary]
-    primary --> archives[Full and log archives - separate recovery storage]
-    archives --> recovery[Regional recovery environment]
-    lifetime[LifeTime - dedicated management environment] -. Release control .-> controller[Deployment Controller - per application environment]
-    controller -. Deploy .-> retail
-    controller -. Deploy .-> trade
+    subgraph Recovery["Separate recovery region"]
+        Vault["Cloud Storage: verified full and log backups"]
+        Target["Restore SQL and O11 environment; validate app traffic"]
+        Cutover["Authorize traffic cutover"]
+        Vault --> Target --> Cutover
+    end
+    SQLA -->|"Export full and transaction-log backups"| Vault
+    Ctrl -.->|"Preserve platform release and configuration recovery inputs"| Target
 ```
 
-The design's failure domains are the serving instance, availability zone and region.
-A frontend replacement uses health checks and drain; database promotion uses its
-replication and quorum contract; regional recovery uses verified data and application
-restoration before traffic cutover. These are distinct operating procedures.
+The load balancer can keep traffic on healthy frontends; a controller outage can block
+new publishing without taking healthy frontends out of service. The controller is
+not an active-active tier: use the [OutSystems manual recovery procedure](https://success.outsystems.com/documentation/11/setup_outsystems_infrastructure_and_platform/designing_outsystems_infrastructures/disaster_recovery_and_high_availability_for_outsystems_platform_servers/).
+Implement the SQL topology only after checking edition, listener compatibility and
+quorum; [Google's SQL Server on Compute Engine design](https://docs.cloud.google.com/architecture/sql-server-alwayson-availability-group-compute-engine)
+covers zonal HA and off-region backup choices. Regional recovery is not automatic:
+set the backup cadence to meet RPO, then measure restore, application validation
+and traffic cutover against RTO. The [Relay recovery runbook](docs/database-recovery.md)
+exercises SQL backup and restore mechanics only.
 
 ### 4. Recommended tuning
 
