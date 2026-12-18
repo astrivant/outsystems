@@ -56,10 +56,10 @@ performance and sound operating practices, using Windows Server, IIS, SQL Server
 and OutSystems 11. This design selects **Google Cloud**. Relay Supply supplies the
 small, executable storefront used to test the application and infrastructure boundaries.
 
-| Channel | Daily visits | Average visits/second | Capacity implication |
-| --- | ---: | ---: | --- |
-| B2C shoppers | 500,000 | 5.79 | Catalog browsing, campaign peaks and inventory-consuming orders |
-| B2B retailers | 5,000 | 0.058 | Partner API calls, larger batches, durable retry identities and separate quotas |
+| Channel | Daily visits | Average visits/second | Average seconds between visits | Capacity implication |
+| --- | ---: | ---: | ---: | --- |
+| B2C shoppers | 500,000 | 5.79 | 0.173 | Catalog browsing, campaign peaks and inventory-consuming orders |
+| B2B retailers | 5,000 | 0.058 | 17.28 | Partner API calls, larger batches, durable retry identities and separate quotas |
 
 Visits and backend requests have different units. For daily visits $V$, measured
 backend calls per visit $r$, and peak-to-average factor $p$, size the offered rate as
