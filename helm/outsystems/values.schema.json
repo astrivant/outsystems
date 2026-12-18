@@ -1,0 +1,3126 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Chart Values",
+  "type": "object",
+  "properties": {
+    "workloads": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render workload resources after controllers and CRDs are ready",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false
+      }
+    },
+    "namespaces": {
+      "type": "object",
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "description": "Create retained application namespaces through the selected Helm owner",
+          "default": true
+        },
+        "includeGenerator": {
+          "type": "boolean",
+          "description": "Include the configured load namespace before manually running load Jobs",
+          "default": false
+        },
+        "iis": {
+          "type": "string",
+          "description": "Windows frontend and API namespace",
+          "default": "iis"
+        },
+        "sql": {
+          "type": "string",
+          "description": "Persistent SQL and runtime secret namespace",
+          "default": "sql-data"
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "create": true,
+        "includeGenerator": false,
+        "iis": "iis",
+        "sql": "sql-data"
+      }
+    },
+    "iis": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "Immutable private Windows image reference including @sha256",
+          "default": ""
+        },
+        "bindAddress": {
+          "type": "string",
+          "description": "Literal bind address or * for all pod interfaces",
+          "default": "*"
+        },
+        "port": {
+          "type": "integer",
+          "description": "IIS container listener port",
+          "default": 80,
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "read": {
+          "type": "object",
+          "properties": {
+            "replicas": {
+              "type": "integer",
+              "description": "Initial read replicas",
+              "default": 1,
+              "minimum": 1
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "description": "Read-only HPA ceiling",
+              "default": 2,
+              "minimum": 1
+            },
+            "targetLatencyMilliseconds": {
+              "type": "integer",
+              "description": "PID mean admitted read-latency objective in milliseconds",
+              "default": 250,
+              "minimum": 1,
+              "maximum": 30000
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "replicas": 1,
+            "maxReplicas": 2,
+            "targetLatencyMilliseconds": 250
+          }
+        },
+        "write": {
+          "type": "object",
+          "properties": {
+            "replicas": {
+              "type": "integer",
+              "description": "Initial write replicas",
+              "default": 1,
+              "minimum": 1
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "description": "Write-only HPA ceiling",
+              "default": 2,
+              "minimum": 1
+            },
+            "targetLatencyMilliseconds": {
+              "type": "integer",
+              "description": "PID mean admitted write-latency objective in milliseconds",
+              "default": 500,
+              "minimum": 1,
+              "maximum": 30000
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "replicas": 1,
+            "maxReplicas": 2,
+            "targetLatencyMilliseconds": 500
+          }
+        },
+        "runtime": {
+          "type": "object",
+          "properties": {
+            "workerProcesses": {
+              "type": "string",
+              "description": "auto derives the worker ceiling from CPU, memory and SQL budgets; a quoted integer selects a fixed ceiling",
+              "default": "auto",
+              "pattern": "^(auto|[1-9][0-9]?)$"
+            },
+            "maxWorkerProcesses": {
+              "type": "integer",
+              "description": "Absolute IIS worker-process ceiling",
+              "default": 64,
+              "minimum": 1,
+              "maximum": 64
+            },
+            "memoryReservePercent": {
+              "type": "integer",
+              "description": "Pod memory percentage retained outside worker private-memory watermarks",
+              "default": 25,
+              "minimum": 0,
+              "maximum": 90
+            },
+            "minimumWorkerMemoryMiB": {
+              "type": "integer",
+              "description": "Minimum private-memory allocation used when selecting a process count",
+              "default": 256,
+              "minimum": 1,
+              "maximum": 65536
+            },
+            "admission": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "description": "pid adjusts application request slots; static holds the configured initial slots",
+                  "default": "pid",
+                  "enum": [
+                    "pid",
+                    "static"
+                  ]
+                },
+                "minimum": {
+                  "type": "integer",
+                  "description": "Minimum request slots per worker, within its SQL share",
+                  "default": 1,
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "initial": {
+                  "type": "integer",
+                  "description": "Initial request-slot hint capped by the worker SQL share",
+                  "default": 2,
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "maximumStep": {
+                  "type": "integer",
+                  "description": "Maximum slot change per feedback window, capped by the SQL share",
+                  "default": 1,
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "queueLimit": {
+                  "type": "integer",
+                  "description": "Maximum owned FIFO waiters per worker",
+                  "default": 128,
+                  "minimum": 0,
+                  "maximum": 1024
+                },
+                "intervalSeconds": {
+                  "type": "number",
+                  "description": "Minimum feedback sample interval",
+                  "default": 1,
+                  "minimum": 0.1,
+                  "maximum": 60
+                },
+                "kp": {
+                  "type": "number",
+                  "description": "Proportional gain on normalized mean-latency error",
+                  "default": 0.8,
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "ki": {
+                  "type": "number",
+                  "description": "Integral gain per second with anti-windup",
+                  "default": 0.2,
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "kd": {
+                  "type": "number",
+                  "description": "Filtered measurement-derivative gain",
+                  "default": 0.05,
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "deadband": {
+                  "type": "number",
+                  "description": "Normalized latency-error range held steady",
+                  "default": 0.05,
+                  "minimum": 0,
+                  "maximum": 0.5
+                },
+                "cpuCeiling": {
+                  "type": "number",
+                  "description": "Effective CPU-share fraction triggering conservative backoff",
+                  "default": 0.9,
+                  "minimum": 0.1,
+                  "maximum": 1
+                },
+                "memoryCeiling": {
+                  "type": "number",
+                  "description": "Private-memory-share fraction triggering conservative backoff",
+                  "default": 0.9,
+                  "minimum": 0.1,
+                  "maximum": 1
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "mode": "pid",
+                "minimum": 1,
+                "initial": 2,
+                "maximumStep": 1,
+                "queueLimit": 128,
+                "intervalSeconds": 1,
+                "kp": 0.8,
+                "ki": 0.2,
+                "kd": 0.05,
+                "deadband": 0.05,
+                "cpuCeiling": 0.9,
+                "memoryCeiling": 0.9
+              }
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "workerProcesses": "auto",
+            "maxWorkerProcesses": 64,
+            "memoryReservePercent": 25,
+            "minimumWorkerMemoryMiB": 256,
+            "admission": {
+              "mode": "pid",
+              "minimum": 1,
+              "initial": 2,
+              "maximumStep": 1,
+              "queueLimit": 128,
+              "intervalSeconds": 1,
+              "kp": 0.8,
+              "ki": 0.2,
+              "kd": 0.05,
+              "deadband": 0.05,
+              "cpuCeiling": 0.9,
+              "memoryCeiling": 0.9
+            }
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "500m"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "1Gi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "500m",
+                "memory": "1Gi"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "2"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "2Gi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "2",
+                "memory": "2Gi"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "Per-pod requests and limits",
+          "default": {
+            "requests": {
+              "cpu": "500m",
+              "memory": "1Gi"
+            },
+            "limits": {
+              "cpu": "2",
+              "memory": "2Gi"
+            }
+          }
+        },
+        "cpuPercent": {
+          "type": "integer",
+          "description": "CPU utilization target",
+          "default": 65,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "memoryPercent": {
+          "type": "integer",
+          "description": "Memory utilization target",
+          "default": 75,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "connectionPool": {
+          "type": "integer",
+          "description": "Total SQL connection budget shared across the pod worker processes",
+          "default": 8,
+          "minimum": 1,
+          "maximum": 64
+        },
+        "sqlSecret": {
+          "type": "string",
+          "description": "Existing per-role runtime credentials in the IIS namespace",
+          "default": "iis-runtime"
+        },
+        "readServer": {
+          "type": "string",
+          "description": "Read-only SQL endpoint; empty uses the single writer",
+          "default": ""
+        },
+        "surge": {
+          "type": "integer",
+          "description": "Maximum rollout surge per tier",
+          "default": 1,
+          "minimum": 0,
+          "maximum": 2
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "image": "",
+        "bindAddress": "*",
+        "port": 80,
+        "read": {
+          "replicas": 1,
+          "maxReplicas": 2,
+          "targetLatencyMilliseconds": 250
+        },
+        "write": {
+          "replicas": 1,
+          "maxReplicas": 2,
+          "targetLatencyMilliseconds": 500
+        },
+        "runtime": {
+          "workerProcesses": "auto",
+          "maxWorkerProcesses": 64,
+          "memoryReservePercent": 25,
+          "minimumWorkerMemoryMiB": 256,
+          "admission": {
+            "mode": "pid",
+            "minimum": 1,
+            "initial": 2,
+            "maximumStep": 1,
+            "queueLimit": 128,
+            "intervalSeconds": 1,
+            "kp": 0.8,
+            "ki": 0.2,
+            "kd": 0.05,
+            "deadband": 0.05,
+            "cpuCeiling": 0.9,
+            "memoryCeiling": 0.9
+          }
+        },
+        "resources": {
+          "requests": {
+            "cpu": "500m",
+            "memory": "1Gi"
+          },
+          "limits": {
+            "cpu": "2",
+            "memory": "2Gi"
+          }
+        },
+        "cpuPercent": 65,
+        "memoryPercent": 75,
+        "connectionPool": 8,
+        "sqlSecret": "iis-runtime",
+        "readServer": "",
+        "surge": 1
+      }
+    },
+    "sql": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install the persistent single-writer SQL service",
+          "default": false
+        },
+        "bootstrap": {
+          "type": "boolean",
+          "description": "Run the bounded synthetic schema and role initialization Job",
+          "default": false
+        },
+        "image": {
+          "type": "string",
+          "description": "Immutable Linux x86-64 SQL Server image including @sha256",
+          "default": "mcr.microsoft.com/mssql/server@sha256:aae5822b8217fb1d232c961528e30bdde30e08bc486995d90448b437db830450"
+        },
+        "credentialsSecret": {
+          "type": "string",
+          "description": "Existing ESO-owned Secret containing sa-password",
+          "default": "sql-runtime"
+        },
+        "acceptEula": {
+          "type": "boolean",
+          "description": "Explicit operator acceptance of Microsoft's SQL Server EULA",
+          "default": false
+        },
+        "connectionBudget": {
+          "type": "integer",
+          "description": "Reviewed database connection ceiling",
+          "default": 80,
+          "minimum": 1
+        },
+        "reservedConnections": {
+          "type": "integer",
+          "description": "Administration and worker connection reserve",
+          "default": 16,
+          "minimum": 0
+        },
+        "storageClass": {
+          "type": "string",
+          "description": "Regional or zonally compatible CSI StorageClass",
+          "default": "standard-rwo"
+        },
+        "storage": {
+          "type": "string",
+          "description": "Persistent writer disk size",
+          "default": "20Gi"
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "2"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "4Gi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "2",
+                "memory": "4Gi"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "4"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "8Gi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "4",
+                "memory": "8Gi"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "Single-writer requests and limits",
+          "default": {
+            "requests": {
+              "cpu": "2",
+              "memory": "4Gi"
+            },
+            "limits": {
+              "cpu": "4",
+              "memory": "8Gi"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "bootstrap": false,
+        "image": "mcr.microsoft.com/mssql/server@sha256:aae5822b8217fb1d232c961528e30bdde30e08bc486995d90448b437db830450",
+        "credentialsSecret": "sql-runtime",
+        "acceptEula": false,
+        "connectionBudget": 80,
+        "reservedConnections": 16,
+        "storageClass": "standard-rwo",
+        "storage": "20Gi",
+        "resources": {
+          "requests": {
+            "cpu": "2",
+            "memory": "4Gi"
+          },
+          "limits": {
+            "cpu": "4",
+            "memory": "8Gi"
+          }
+        }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render namespaced ESO runtime references",
+          "default": false
+        },
+        "vault": {
+          "type": "string",
+          "description": "Dedicated demo vault identifier supplied through protected configuration",
+          "default": ""
+        },
+        "bootstrapSecret": {
+          "type": "string",
+          "description": "Out-of-band bootstrap token Secret",
+          "default": "onepassword-bootstrap"
+        },
+        "targetSecret": {
+          "type": "string",
+          "description": "ESO runtime target; separate from the bootstrap Secret",
+          "default": "sql-runtime"
+        },
+        "sqlPasswordRef": {
+          "type": "string",
+          "description": "Vault item/field reference for the SQL password",
+          "default": ""
+        },
+        "readPasswordRef": {
+          "type": "string",
+          "description": "Vault item/field for the read-only SQL login",
+          "default": ""
+        },
+        "writePasswordRef": {
+          "type": "string",
+          "description": "Vault item/field for the write SQL login",
+          "default": ""
+        },
+        "bootstrapSealed": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Render encrypted bootstrap SealedSecrets in the two owned namespaces",
+              "default": false
+            },
+            "sqlEncryptedData": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Namespace-bound encrypted token data for the SQL namespace",
+              "default": {}
+            },
+            "iisEncryptedData": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Namespace-bound encrypted token data for the IIS namespace",
+              "default": {}
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": false,
+            "sqlEncryptedData": {},
+            "iisEncryptedData": {}
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "vault": "",
+        "bootstrapSecret": "onepassword-bootstrap",
+        "targetSecret": "sql-runtime",
+        "sqlPasswordRef": "",
+        "readPasswordRef": "",
+        "writePasswordRef": "",
+        "bootstrapSealed": {
+          "enabled": false,
+          "sqlEncryptedData": {},
+          "iisEncryptedData": {}
+        }
+      }
+    },
+    "gateway": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render GKE-managed Gateway API routing",
+          "default": false
+        },
+        "hostname": {
+          "type": "string",
+          "description": "Delegated public hostname supplied through protected configuration",
+          "default": ""
+        },
+        "certificateMap": {
+          "type": "string",
+          "description": "Existing Certificate Manager map name",
+          "default": ""
+        },
+        "addressName": {
+          "type": "string",
+          "description": "Existing global static address name",
+          "default": ""
+        },
+        "securityPolicy": {
+          "type": "string",
+          "description": "Existing Cloud Armor security policy name",
+          "default": ""
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "hostname": "",
+        "certificateMap": "",
+        "addressName": "",
+        "securityPolicy": ""
+      }
+    },
+    "keda": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install pinned KEDA in the controller phase",
+          "default": false
+        },
+        "crds": {
+          "type": "object",
+          "properties": {
+            "install": {
+              "type": "boolean",
+              "description": "Keep false; definitions ship in this chart or the separately owned Terraform bootstrap",
+              "default": false
+            }
+          },
+          "additionalProperties": true,
+          "default": {
+            "install": false
+          }
+        }
+      },
+      "additionalProperties": true,
+      "default": {
+        "enabled": false,
+        "crds": {
+          "install": false
+        }
+      }
+    },
+    "external-secrets": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install pinned ESO in the controller phase",
+          "default": false
+        },
+        "installCRDs": {
+          "type": "boolean",
+          "description": "Keep false; native chart definitions have one owner",
+          "default": false
+        },
+        "replicaCount": {
+          "type": "integer",
+          "description": "ESO controller replicas",
+          "default": 2
+        },
+        "leaderElect": {
+          "type": "boolean",
+          "description": "Elect the active ESO controller",
+          "default": true
+        },
+        "webhook": {
+          "type": "object",
+          "properties": {
+            "replicaCount": {
+              "type": "integer",
+              "description": "ESO admission webhook replicas",
+              "default": 2
+            }
+          },
+          "additionalProperties": true,
+          "default": {
+            "replicaCount": 2
+          }
+        },
+        "certController": {
+          "type": "object",
+          "properties": {
+            "replicaCount": {
+              "type": "integer",
+              "description": "ESO certificate controller replicas",
+              "default": 2
+            }
+          },
+          "additionalProperties": true,
+          "default": {
+            "replicaCount": 2
+          }
+        }
+      },
+      "additionalProperties": true,
+      "default": {
+        "enabled": false,
+        "installCRDs": false,
+        "replicaCount": 2,
+        "leaderElect": true,
+        "webhook": {
+          "replicaCount": 2
+        },
+        "certController": {
+          "replicaCount": 2
+        }
+      }
+    },
+    "sealed-secrets": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install pinned Sealed Secrets in the controller phase",
+          "default": false
+        }
+      },
+      "additionalProperties": true,
+      "default": {
+        "enabled": false
+      }
+    },
+    "kube-prometheus-stack": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install pinned monitoring in its own release phase",
+          "default": false
+        },
+        "crds": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Keep false; native chart definitions have one owner",
+              "default": false
+            }
+          },
+          "additionalProperties": true,
+          "default": {
+            "enabled": false
+          }
+        }
+      },
+      "additionalProperties": true,
+      "default": {
+        "enabled": false,
+        "crds": {
+          "enabled": false
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Isolate IIS, SQL and generator namespaces with default-deny policies",
+          "default": true
+        },
+        "gatewaySources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Reviewed Google frontend and health-check source CIDRs",
+          "default": [
+            "130.211.0.0/22",
+            "35.191.0.0/16"
+          ]
+        },
+        "extraDnsSources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F:./]+$"
+          },
+          "description": "Optional node-local DNS addresses as explicit CIDRs",
+          "default": []
+        },
+        "monitoringNamespace": {
+          "type": "string",
+          "description": "Namespace permitted to scrape private application metrics",
+          "default": "observability"
+        },
+        "generatorNamespace": {
+          "type": "string",
+          "description": "Isolated manually controlled traffic-generator namespace",
+          "default": "demo-load"
+        },
+        "generatorVip": {
+          "type": "string",
+          "description": "Approved public HTTPS VIP as a /32 CIDR; empty admits zero generator HTTP egress",
+          "default": "",
+          "pattern": "^$|^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}/32$"
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": true,
+        "gatewaySources": [
+          "130.211.0.0/22",
+          "35.191.0.0/16"
+        ],
+        "extraDnsSources": [],
+        "monitoringNamespace": "observability",
+        "generatorNamespace": "demo-load",
+        "generatorVip": ""
+      }
+    },
+    "backups": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable the scheduled exporter whenever the managed SQL instance is enabled",
+          "default": true
+        },
+        "suspend": {
+          "type": "boolean",
+          "description": "Suspend scheduling while preserving staging and identity resources for maintenance",
+          "default": false
+        },
+        "schedule": {
+          "type": "string",
+          "description": "Kubernetes cron schedule; defaults to every six hours",
+          "default": "0 */6 * * *"
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "IANA timezone used to interpret the schedule",
+          "default": "Etc/UTC"
+        },
+        "image": {
+          "type": "string",
+          "description": "Immutable private backup worker image including @sha256",
+          "default": "",
+          "pattern": "^$|^.+@sha256:[a-f0-9]{64}$"
+        },
+        "startingDeadlineSeconds": {
+          "type": "integer",
+          "description": "Maximum delayed scheduling window",
+          "default": 1800,
+          "minimum": 1,
+          "maximum": 21600
+        },
+        "activeDeadlineSeconds": {
+          "type": "integer",
+          "description": "Maximum duration of one export Job",
+          "default": 14400,
+          "minimum": 60,
+          "maximum": 86400
+        },
+        "sqlTimeoutSeconds": {
+          "type": "integer",
+          "description": "Native SQL statement deadline",
+          "default": 3600,
+          "minimum": 1,
+          "maximum": 14400
+        },
+        "maxBytes": {
+          "type": "integer",
+          "description": "Maximum admitted native file or complete restore-chain size",
+          "default": 34359738368,
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "storage": {
+          "type": "object",
+          "properties": {
+            "bucket": {
+              "type": "string",
+              "description": "Dedicated Terraform-created private archive bucket",
+              "default": ""
+            },
+            "prefix": {
+              "type": "string",
+              "description": "Isolated recovery-chain prefix; choose a fresh prefix after restoring the source",
+              "default": "database",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9/_-]{0,180}$"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "bucket": "",
+            "prefix": "database"
+          }
+        },
+        "serviceAccount": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Kubernetes dumper identity bound by Terraform",
+              "default": "sql-backup"
+            },
+            "gcpEmail": {
+              "type": "string",
+              "description": "Keyless Google service-account identity from Terraform",
+              "default": ""
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "name": "sql-backup",
+            "gcpEmail": ""
+          }
+        },
+        "staging": {
+          "type": "object",
+          "properties": {
+            "claimName": {
+              "type": "string",
+              "description": "Retained shared native backup staging claim",
+              "default": "sql-backup-staging"
+            },
+            "storageClass": {
+              "type": "string",
+              "description": "Empty selects the SQL storage class",
+              "default": ""
+            },
+            "size": {
+              "type": "string",
+              "description": "Persistent native staging capacity",
+              "default": "40Gi"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "claimName": "sql-backup-staging",
+            "storageClass": "",
+            "size": "40Gi"
+          }
+        },
+        "database": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Source database in FULL recovery mode",
+              "default": "outsystems"
+            },
+            "server": {
+              "type": "string",
+              "description": "Empty selects the managed SQL service; override for an equivalent mounted target",
+              "default": ""
+            },
+            "username": {
+              "type": "string",
+              "description": "SQL administrator used for native backup verification",
+              "default": "sa"
+            },
+            "credentialsSecret": {
+              "type": "string",
+              "description": "Empty selects sql.credentialsSecret",
+              "default": ""
+            },
+            "passwordKey": {
+              "type": "string",
+              "description": "Existing Secret key containing the SQL credential",
+              "default": "sa-password"
+            },
+            "trustServerCertificate": {
+              "type": "boolean",
+              "description": "Explicit development trust override for the SQL server certificate",
+              "default": false
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "name": "outsystems",
+            "server": "",
+            "username": "sa",
+            "credentialsSecret": "",
+            "passwordKey": "sa-password",
+            "trustServerCertificate": false
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "250m"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "256Mi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "250m",
+                "memory": "256Mi"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "1"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "1Gi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "1",
+                "memory": "1Gi"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "Bounded archive worker CPU and memory resources",
+          "default": {
+            "requests": {
+              "cpu": "250m",
+              "memory": "256Mi"
+            },
+            "limits": {
+              "cpu": "1",
+              "memory": "1Gi"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": true,
+        "suspend": false,
+        "schedule": "0 */6 * * *",
+        "timeZone": "Etc/UTC",
+        "image": "",
+        "startingDeadlineSeconds": 1800,
+        "activeDeadlineSeconds": 14400,
+        "sqlTimeoutSeconds": 3600,
+        "maxBytes": 34359738368,
+        "storage": {
+          "bucket": "",
+          "prefix": "database"
+        },
+        "serviceAccount": {
+          "name": "sql-backup",
+          "gcpEmail": ""
+        },
+        "staging": {
+          "claimName": "sql-backup-staging",
+          "storageClass": "",
+          "size": "40Gi"
+        },
+        "database": {
+          "name": "outsystems",
+          "server": "",
+          "username": "sa",
+          "credentialsSecret": "",
+          "passwordKey": "sa-password",
+          "trustServerCertificate": false
+        },
+        "resources": {
+          "requests": {
+            "cpu": "250m",
+            "memory": "256Mi"
+          },
+          "limits": {
+            "cpu": "1",
+            "memory": "1Gi"
+          }
+        }
+      }
+    },
+    "iisAutoscaling": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "hpa uses native resource scaling; keda renders mutually exclusive ScaledObjects",
+          "default": "hpa",
+          "enum": [
+            "hpa",
+            "keda"
+          ]
+        },
+        "pollingInterval": {
+          "type": "integer",
+          "description": "KEDA observation interval in seconds",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 300
+        },
+        "cooldownPeriod": {
+          "type": "integer",
+          "description": "KEDA idle cooldown in seconds",
+          "default": 300,
+          "minimum": 0,
+          "maximum": 3600
+        },
+        "prometheus": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Add an independently measured external traffic-pressure signal",
+              "default": false
+            },
+            "serverAddress": {
+              "type": "string",
+              "description": "Operator-supplied Prometheus endpoint",
+              "default": ""
+            },
+            "readQuery": {
+              "type": "string",
+              "description": "PromQL returning one read-tier pressure value",
+              "default": ""
+            },
+            "writeQuery": {
+              "type": "string",
+              "description": "PromQL returning one write-tier pressure value",
+              "default": ""
+            },
+            "threshold": {
+              "type": "string",
+              "description": "Positive pressure target per replica",
+              "default": "100",
+              "pattern": "^[0-9]+(?:\\.[0-9]+)?$"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": false,
+            "serverAddress": "",
+            "readQuery": "",
+            "writeQuery": "",
+            "threshold": "100"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "mode": "hpa",
+        "pollingInterval": 30,
+        "cooldownPeriod": 300,
+        "prometheus": {
+          "enabled": false,
+          "serverAddress": "",
+          "readQuery": "",
+          "writeQuery": "",
+          "threshold": "100"
+        }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "properties": {
+        "stack": {
+          "type": "string",
+          "description": "Logical deployment scope shared by runtime and benchmark metrics",
+          "default": "outsystems"
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Render IIS ServiceMonitors after Prometheus operator CRDs are available",
+          "default": false
+        },
+        "interval": {
+          "type": "string",
+          "description": "Metrics scrape interval",
+          "default": "15s",
+          "pattern": "^[1-9][0-9]*(ms|s|m|h)$"
+        },
+        "labels": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Labels used by the existing Prometheus ServiceMonitor selector",
+          "default": {}
+        },
+        "dashboards": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Provision source-generated scaling, pool-capacity and measured traffic-map dashboards",
+              "default": false
+            },
+            "namespace": {
+              "type": "string",
+              "description": "Grafana dashboard namespace; empty selects network.monitoringNamespace",
+              "default": ""
+            },
+            "labels": {
+              "type": "object",
+              "properties": {
+                "grafana_dashboard": {
+                  "type": "string",
+                  "default": "1"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Existing Grafana dashboard sidecar selection labels",
+              "default": {
+                "grafana_dashboard": "1"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": false,
+            "namespace": "",
+            "labels": {
+              "grafana_dashboard": "1"
+            }
+          }
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Install topology and cross-OS resource recording rules",
+              "default": false
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": false
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "stack": "outsystems",
+        "enabled": false,
+        "interval": "15s",
+        "labels": {},
+        "dashboards": {
+          "enabled": false,
+          "namespace": "",
+          "labels": {
+            "grafana_dashboard": "1"
+          }
+        },
+        "rules": {
+          "enabled": false
+        }
+      }
+    },
+    "load": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Create one explicitly selected, bounded benchmark Job and retained report storage",
+          "default": false
+        },
+        "image": {
+          "type": "string",
+          "description": "Immutable private benchmark image including @sha256",
+          "default": "",
+          "pattern": "^$|@sha256:[a-f0-9]{64}$"
+        },
+        "profile": {
+          "type": "string",
+          "description": "Profile basename from files/load",
+          "default": "smoke",
+          "enum": [
+            "mixed-1000",
+            "orders-smoke",
+            "smoke",
+            "strong-cached-read",
+            "strong-read",
+            "strong-write",
+            "traffic-cycle",
+            "traffic-knee",
+            "weak-cached-read",
+            "weak-read",
+            "weak-write",
+            "outer-autoscaling"
+          ]
+        },
+        "studyId": {
+          "type": "string",
+          "description": "Comparison family shared across capacity points and distinct across configurations",
+          "default": "local-study",
+          "pattern": "^[a-z][a-z0-9-]{0,47}$"
+        },
+        "capacity": {
+          "type": "integer",
+          "description": "Declared capacity coordinate verified through the configured Prometheus query",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 16
+        },
+        "capacityUnit": {
+          "type": "string",
+          "description": "replicas, cpu-cores, memory-gib or nodes; keep the same geometry throughout a comparison family",
+          "default": "replicas",
+          "enum": [
+            "replicas",
+            "cpu-cores",
+            "memory-gib",
+            "nodes"
+          ]
+        },
+        "prometheusPort": {
+          "type": "integer",
+          "description": "Private in-cluster Prometheus query port permitted by the generator NetworkPolicy",
+          "default": 9090,
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "trial": {
+          "type": "integer",
+          "description": "Repeated-trial coordinate; a new study or trial creates a new Job identity",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 10
+        },
+        "controller": {
+          "type": "string",
+          "description": "Expected static or pid server mode; observed headers verify the label",
+          "default": "pid",
+          "enum": [
+            "pid",
+            "static"
+          ]
+        },
+        "client": {
+          "type": "string",
+          "description": "async or threads public SDK execution",
+          "default": "async",
+          "enum": [
+            "async",
+            "threads"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "description": "Logical gateway, iis or api endpoint alias for measured edge attribution",
+          "default": "gateway",
+          "enum": [
+            "gateway",
+            "iis",
+            "api"
+          ]
+        },
+        "configurationSecret": {
+          "type": "string",
+          "description": "Existing generator-namespace Secret with API endpoints, Prometheus URL and capacity query",
+          "default": ""
+        },
+        "allowWrites": {
+          "type": "boolean",
+          "description": "Permit persistent positive inventory corrections against an isolated fixture",
+          "default": false
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Reproducible workload-shape seed",
+          "default": 20261213
+        },
+        "bindAddress": {
+          "type": "string",
+          "description": "Metrics listener bind address",
+          "default": "0.0.0.0"
+        },
+        "metricsPort": {
+          "type": "integer",
+          "description": "Private metrics listener port",
+          "default": 9090,
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "holdSeconds": {
+          "type": "integer",
+          "description": "Retain completed metrics for at least two scrape intervals before Job exit",
+          "default": 45,
+          "minimum": 0,
+          "maximum": 120
+        },
+        "activeDeadlineSeconds": {
+          "type": "integer",
+          "description": "Hard Job lifetime budget including work, drain and final scrapes",
+          "default": 900,
+          "minimum": 300,
+          "maximum": 7200
+        },
+        "ttlSecondsAfterFinished": {
+          "type": "integer",
+          "description": "Finished Job retention; raw reports use separate retained storage",
+          "default": 3600,
+          "minimum": 60,
+          "maximum": 86400
+        },
+        "reports": {
+          "type": "object",
+          "properties": {
+            "existingClaim": {
+              "type": "string",
+              "description": "Existing report PVC; empty creates a retained claim",
+              "default": ""
+            },
+            "storageClass": {
+              "type": "string",
+              "description": "Storage class for a generated report claim",
+              "default": ""
+            },
+            "size": {
+              "type": "string",
+              "description": "Requested report storage",
+              "default": "1Gi"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "existingClaim": "",
+            "storageClass": "",
+            "size": "1Gi"
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "250m"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "128Mi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "250m",
+                "memory": "128Mi"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "2"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "512Mi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "2",
+                "memory": "512Mi"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "Bounded generator CPU and memory; inspect saturation before attributing limits to the target",
+          "default": {
+            "requests": {
+              "cpu": "250m",
+              "memory": "128Mi"
+            },
+            "limits": {
+              "cpu": "2",
+              "memory": "512Mi"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "image": "",
+        "profile": "smoke",
+        "studyId": "local-study",
+        "capacity": 1,
+        "capacityUnit": "replicas",
+        "prometheusPort": 9090,
+        "trial": 1,
+        "controller": "pid",
+        "client": "async",
+        "target": "gateway",
+        "configurationSecret": "",
+        "allowWrites": false,
+        "seed": 20261213,
+        "bindAddress": "0.0.0.0",
+        "metricsPort": 9090,
+        "holdSeconds": 45,
+        "activeDeadlineSeconds": 900,
+        "ttlSecondsAfterFinished": 3600,
+        "reports": {
+          "existingClaim": "",
+          "storageClass": "",
+          "size": "1Gi"
+        },
+        "resources": {
+          "requests": {
+            "cpu": "250m",
+            "memory": "128Mi"
+          },
+          "limits": {
+            "cpu": "2",
+            "memory": "512Mi"
+          }
+        }
+      }
+    },
+    "queued": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable Linux Kafka admission, cached reads and collectors alongside the IIS static frontend",
+          "default": false
+        },
+        "image": {
+          "type": "string",
+          "description": "Immutable services/api image including @sha256, shared by API and collector commands",
+          "default": "",
+          "pattern": "^$|@sha256:[a-f0-9]{64}$"
+        },
+        "routeTraffic": {
+          "type": "boolean",
+          "description": "Route the public business API allowlist through the queued services",
+          "default": false
+        },
+        "port": {
+          "type": "integer",
+          "description": "Private API and collector operational listener",
+          "default": 8080,
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "bindAddress": {
+          "type": "string",
+          "description": "Pod listener interface, independently overrideable",
+          "default": "0.0.0.0"
+        },
+        "surge": {
+          "type": "integer",
+          "description": "Maximum extra replicas per role during rollout",
+          "default": 1,
+          "minimum": 0,
+          "maximum": 2
+        },
+        "terminationSeconds": {
+          "type": "integer",
+          "description": "Grace budget covering bounded SQL, Kafka drain and owned HTTP threads",
+          "default": 90,
+          "minimum": 60,
+          "maximum": 180
+        },
+        "read": {
+          "type": "object",
+          "properties": {
+            "secret": {
+              "type": "string",
+              "description": "Existing namespaced Secret containing complete Settings inputs for the read API",
+              "default": ""
+            },
+            "replicas": {
+              "type": "integer",
+              "description": "Initial read API count",
+              "default": 1,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "description": "KEDA read ceiling, included in SQL admission",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "threads": {
+              "type": "integer",
+              "description": "HTTP threads and SQL connection ceiling per read API pod",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 16
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "secret": "",
+            "replicas": 1,
+            "maxReplicas": 2,
+            "threads": 2
+          }
+        },
+        "write": {
+          "type": "object",
+          "properties": {
+            "secret": {
+              "type": "string",
+              "description": "Existing namespaced Secret containing complete Settings inputs for Kafka write admission",
+              "default": ""
+            },
+            "replicas": {
+              "type": "integer",
+              "description": "Initial write API count",
+              "default": 1,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "description": "KEDA write-admission ceiling, included in SQL admission",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "threads": {
+              "type": "integer",
+              "description": "HTTP threads and SQL connection ceiling per write API pod",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 16
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "secret": "",
+            "replicas": 1,
+            "maxReplicas": 2,
+            "threads": 2
+          }
+        },
+        "collector": {
+          "type": "object",
+          "properties": {
+            "secret": {
+              "type": "string",
+              "description": "Existing namespaced Secret containing complete Settings inputs for durable consumers",
+              "default": ""
+            },
+            "replicas": {
+              "type": "integer",
+              "description": "Initial collector count",
+              "default": 1,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "maxReplicas": {
+              "type": "integer",
+              "description": "Collector ceiling, bounded by topic partitions and the SQL budget",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "threads": {
+              "type": "integer",
+              "description": "Operational HTTP threads; the serial SQL consumer reserves one additional connection",
+              "default": 1,
+              "minimum": 1,
+              "maximum": 16
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "secret": "",
+            "replicas": 1,
+            "maxReplicas": 2,
+            "threads": 1
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "250m"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "256Mi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "250m",
+                "memory": "256Mi"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "default": "1"
+                },
+                "memory": {
+                  "type": "string",
+                  "default": "512Mi"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "cpu": "1",
+                "memory": "512Mi"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "CPU and memory for each API or collector pod",
+          "default": {
+            "requests": {
+              "cpu": "250m",
+              "memory": "256Mi"
+            },
+            "limits": {
+              "cpu": "1",
+              "memory": "512Mi"
+            }
+          },
+          "required": [
+            "requests",
+            "limits"
+          ]
+        },
+        "dependencyEgress": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "to",
+              "ports"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "ports": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "protocol",
+                    "port"
+                  ],
+                  "properties": {
+                    "protocol": {
+                      "type": "string",
+                      "enum": [
+                        "TCP"
+                      ]
+                    },
+                    "port": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "description": "Explicit NetworkPolicy egress entries for configured SQL, Kafka and Dragonfly targets",
+          "default": [],
+          "maxItems": 16
+        },
+        "autoscaling": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Use KEDA as the sole replica owner for all queued roles",
+              "default": true
+            },
+            "cpuPercent": {
+              "type": "integer",
+              "description": "CPU utilization target",
+              "default": 65,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "memoryPercent": {
+              "type": "integer",
+              "description": "Memory utilization target",
+              "default": 75,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "prometheus": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Add a reviewed traffic, connection or consumer-lag metric to resource triggers",
+                  "default": false
+                },
+                "serverAddress": {
+                  "type": "string",
+                  "description": "Prometheus endpoint supplied by deployment configuration",
+                  "default": ""
+                },
+                "readQuery": {
+                  "type": "string",
+                  "description": "Scalar read-pressure query scoped to this deployment",
+                  "default": ""
+                },
+                "writeQuery": {
+                  "type": "string",
+                  "description": "Scalar write-admission query scoped to this deployment",
+                  "default": ""
+                },
+                "collectorQuery": {
+                  "type": "string",
+                  "description": "Scalar retained-lag query scoped to this consumer group",
+                  "default": ""
+                },
+                "threshold": {
+                  "type": "string",
+                  "description": "Positive average pressure target per replica",
+                  "default": "10",
+                  "pattern": "^[0-9]+(\\.[0-9]+)?$"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "enabled": false,
+                "serverAddress": "",
+                "readQuery": "",
+                "writeQuery": "",
+                "collectorQuery": "",
+                "threshold": "10"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": true,
+            "cpuPercent": 65,
+            "memoryPercent": 75,
+            "prometheus": {
+              "enabled": false,
+              "serverAddress": "",
+              "readQuery": "",
+              "writeQuery": "",
+              "collectorQuery": "",
+              "threshold": "10"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "image": "",
+        "routeTraffic": false,
+        "port": 8080,
+        "bindAddress": "0.0.0.0",
+        "surge": 1,
+        "terminationSeconds": 90,
+        "read": {
+          "secret": "",
+          "replicas": 1,
+          "maxReplicas": 2,
+          "threads": 2
+        },
+        "write": {
+          "secret": "",
+          "replicas": 1,
+          "maxReplicas": 2,
+          "threads": 2
+        },
+        "collector": {
+          "secret": "",
+          "replicas": 1,
+          "maxReplicas": 2,
+          "threads": 1
+        },
+        "resources": {
+          "requests": {
+            "cpu": "250m",
+            "memory": "256Mi"
+          },
+          "limits": {
+            "cpu": "1",
+            "memory": "512Mi"
+          }
+        },
+        "dependencyEgress": [],
+        "autoscaling": {
+          "enabled": true,
+          "cpuPercent": 65,
+          "memoryPercent": 75,
+          "prometheus": {
+            "enabled": false,
+            "serverAddress": "",
+            "readQuery": "",
+            "writeQuery": "",
+            "collectorQuery": "",
+            "threshold": "10"
+          }
+        }
+      }
+    },
+    "backing": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Render operator-managed Kafka and Dragonfly alongside queued services",
+          "default": false
+        },
+        "controllerNamespace": {
+          "type": "string",
+          "description": "Namespace hosting the selected backing operators",
+          "default": "platform-system"
+        },
+        "controlPlaneEgress": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "to",
+              "ports"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "ports": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "protocol",
+                    "port"
+                  ],
+                  "properties": {
+                    "protocol": {
+                      "type": "string",
+                      "enum": [
+                        "TCP"
+                      ]
+                    },
+                    "port": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "description": "Explicit Kubernetes API egress rules for the Kafka entity operators",
+          "default": [],
+          "maxItems": 16
+        },
+        "kafka": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Deploy a three-member combined Kafka controller and broker quorum",
+              "default": true
+            },
+            "name": {
+              "type": "string",
+              "description": "Kafka cluster identity and bootstrap DNS prefix",
+              "default": "orders",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            },
+            "version": {
+              "type": "string",
+              "description": "Kafka version supported by the pinned Strimzi operator",
+              "default": "4.3.2",
+              "enum": [
+                "4.3.2"
+              ]
+            },
+            "image": {
+              "type": "string",
+              "description": "Reviewed immutable Strimzi Kafka image including @sha256",
+              "default": "",
+              "pattern": "^$|@sha256:[a-f0-9]{64}$"
+            },
+            "replicas": {
+              "type": "integer",
+              "description": "Combined broker/controller replicas, with a minimum of three",
+              "default": 3,
+              "minimum": 3
+            },
+            "storage": {
+              "type": "string",
+              "description": "Persistent volume size for each quorum member",
+              "default": "20Gi"
+            },
+            "storageClass": {
+              "type": "string",
+              "description": "CSI storage class for broker log volumes",
+              "default": "standard-rwo"
+            },
+            "resources": {
+              "type": "object",
+              "properties": {
+                "requests": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "1"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "2Gi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "1",
+                    "memory": "2Gi"
+                  }
+                },
+                "limits": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "2"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "4Gi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "2",
+                    "memory": "4Gi"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "description": "Per-broker requests and limits",
+              "default": {
+                "requests": {
+                  "cpu": "1",
+                  "memory": "2Gi"
+                },
+                "limits": {
+                  "cpu": "2",
+                  "memory": "4Gi"
+                }
+              }
+            },
+            "topic": {
+              "type": "string",
+              "description": "Durable order topic consumed by the SQL writers",
+              "default": "orders"
+            },
+            "deadLetterTopic": {
+              "type": "string",
+              "description": "Invalid-order topic retained for diagnosis",
+              "default": "orders-invalid"
+            },
+            "consumerGroup": {
+              "type": "string",
+              "description": "Collector consumer group and exact Kafka ACL scope",
+              "default": "outsystems-collectors"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": true,
+            "name": "orders",
+            "version": "4.3.2",
+            "image": "",
+            "replicas": 3,
+            "storage": "20Gi",
+            "storageClass": "standard-rwo",
+            "resources": {
+              "requests": {
+                "cpu": "1",
+                "memory": "2Gi"
+              },
+              "limits": {
+                "cpu": "2",
+                "memory": "4Gi"
+              }
+            },
+            "topic": "orders",
+            "deadLetterTopic": "orders-invalid",
+            "consumerGroup": "outsystems-collectors"
+          }
+        },
+        "cache": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Deploy the Dragonfly primary and asynchronous replica",
+              "default": true
+            },
+            "name": {
+              "type": "string",
+              "description": "Dragonfly custom resource and primary-following Service name",
+              "default": "dragonfly",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            },
+            "image": {
+              "type": "string",
+              "description": "Reviewed immutable Dragonfly server image including @sha256",
+              "default": "",
+              "pattern": "^$|@sha256:[a-f0-9]{64}$"
+            },
+            "replicas": {
+              "type": "integer",
+              "description": "Total cache pods, including one primary and at least one replica",
+              "default": 2,
+              "minimum": 2
+            },
+            "passwordSecret": {
+              "type": "string",
+              "description": "Existing same-namespace Secret containing the cache credential",
+              "default": "cache-runtime"
+            },
+            "passwordKey": {
+              "type": "string",
+              "description": "Password field in the existing cache Secret",
+              "default": "password"
+            },
+            "maxMemory": {
+              "type": "string",
+              "description": "Dragonfly maxmemory bound below the container memory limit",
+              "default": "1536mb"
+            },
+            "resources": {
+              "type": "object",
+              "properties": {
+                "requests": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "500m"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "2Gi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "500m",
+                    "memory": "2Gi"
+                  }
+                },
+                "limits": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "1"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "2Gi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "1",
+                    "memory": "2Gi"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "description": "Per-cache-pod requests and limits",
+              "default": {
+                "requests": {
+                  "cpu": "500m",
+                  "memory": "2Gi"
+                },
+                "limits": {
+                  "cpu": "1",
+                  "memory": "2Gi"
+                }
+              }
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "enabled": true,
+            "name": "dragonfly",
+            "image": "",
+            "replicas": 2,
+            "passwordSecret": "cache-runtime",
+            "passwordKey": "password",
+            "maxMemory": "1536mb",
+            "resources": {
+              "requests": {
+                "cpu": "500m",
+                "memory": "2Gi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "2Gi"
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "controllerNamespace": "platform-system",
+        "controlPlaneEgress": [],
+        "kafka": {
+          "enabled": true,
+          "name": "orders",
+          "version": "4.3.2",
+          "image": "",
+          "replicas": 3,
+          "storage": "20Gi",
+          "storageClass": "standard-rwo",
+          "resources": {
+            "requests": {
+              "cpu": "1",
+              "memory": "2Gi"
+            },
+            "limits": {
+              "cpu": "2",
+              "memory": "4Gi"
+            }
+          },
+          "topic": "orders",
+          "deadLetterTopic": "orders-invalid",
+          "consumerGroup": "outsystems-collectors"
+        },
+        "cache": {
+          "enabled": true,
+          "name": "dragonfly",
+          "image": "",
+          "replicas": 2,
+          "passwordSecret": "cache-runtime",
+          "passwordKey": "password",
+          "maxMemory": "1536mb",
+          "resources": {
+            "requests": {
+              "cpu": "500m",
+              "memory": "2Gi"
+            },
+            "limits": {
+              "cpu": "1",
+              "memory": "2Gi"
+            }
+          }
+        }
+      }
+    },
+    "strimzi-kafka-operator": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install the pinned Kafka operator during the controller phase",
+          "default": false
+        },
+        "replicas": {
+          "type": "integer",
+          "description": "Kafka operator replicas with leader election",
+          "default": 2
+        },
+        "watchNamespaces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Explicit application namespaces containing managed Kafka resources",
+          "default": [
+            "iis"
+          ]
+        },
+        "createAggregateRoles": {
+          "type": "boolean",
+          "description": "Keep aggregate user roles outside the operator installation",
+          "default": false
+        },
+        "nodeSelector": {
+          "type": "object",
+          "properties": {
+            "kubernetes.io/os": {
+              "type": "string",
+              "default": "linux"
+            },
+            "outsystems.astrivant.com/class": {
+              "type": "string",
+              "default": "core"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Core Linux placement for the Kafka operator",
+          "default": {
+            "kubernetes.io/os": "linux",
+            "outsystems.astrivant.com/class": "core"
+          }
+        },
+        "tolerations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "operator": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "effect": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Core-node tolerations for the Kafka operator",
+          "default": [
+            {
+              "key": "outsystems.astrivant.com/class",
+              "operator": "Equal",
+              "value": "core",
+              "effect": "NoSchedule"
+            }
+          ]
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "minAvailable": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          "additionalProperties": false,
+          "description": "Preserve one Kafka operator during voluntary disruption",
+          "default": {
+            "enabled": true,
+            "minAvailable": 1
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "replicas": 2,
+        "watchNamespaces": [
+          "iis"
+        ],
+        "createAggregateRoles": false,
+        "nodeSelector": {
+          "kubernetes.io/os": "linux",
+          "outsystems.astrivant.com/class": "core"
+        },
+        "tolerations": [
+          {
+            "key": "outsystems.astrivant.com/class",
+            "operator": "Equal",
+            "value": "core",
+            "effect": "NoSchedule"
+          }
+        ],
+        "podDisruptionBudget": {
+          "enabled": true,
+          "minAvailable": 1
+        }
+      }
+    },
+    "dragonfly-operator": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Install the pinned Dragonfly operator during the controller phase",
+          "default": false
+        },
+        "replicaCount": {
+          "type": "integer",
+          "description": "Cache operator replicas with leader election",
+          "default": 2
+        },
+        "crds": {
+          "type": "object",
+          "properties": {
+            "install": {
+              "type": "boolean",
+              "description": "Keep false; compiled native CRDs have a separate owner",
+              "default": false
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "install": false
+          }
+        },
+        "watchNamespaces": {
+          "type": "string",
+          "description": "Comma-separated explicit application namespaces watched by the operator",
+          "default": "iis"
+        },
+        "createAggregateRoles": {
+          "type": "boolean",
+          "description": "Keep aggregate user roles outside the cache operator installation",
+          "default": false
+        },
+        "manager": {
+          "type": "object",
+          "properties": {
+            "nodeSelector": {
+              "type": "object",
+              "properties": {
+                "kubernetes.io/os": {
+                  "type": "string",
+                  "default": "linux"
+                },
+                "outsystems.astrivant.com/class": {
+                  "type": "string",
+                  "default": "core"
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "kubernetes.io/os": "linux",
+                "outsystems.astrivant.com/class": "core"
+              }
+            },
+            "tolerations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "operator": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "effect": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "default": [
+                {
+                  "key": "outsystems.astrivant.com/class",
+                  "operator": "Equal",
+                  "value": "core",
+                  "effect": "NoSchedule"
+                }
+              ]
+            },
+            "resources": {
+              "type": "object",
+              "properties": {
+                "requests": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "100m"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "128Mi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "100m",
+                    "memory": "128Mi"
+                  }
+                },
+                "limits": {
+                  "type": "object",
+                  "properties": {
+                    "cpu": {
+                      "type": "string",
+                      "default": "500m"
+                    },
+                    "memory": {
+                      "type": "string",
+                      "default": "256Mi"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "default": {
+                    "cpu": "500m",
+                    "memory": "256Mi"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "default": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "128Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "256Mi"
+                }
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "Bounded core Linux placement and resources for the cache controller",
+          "default": {
+            "nodeSelector": {
+              "kubernetes.io/os": "linux",
+              "outsystems.astrivant.com/class": "core"
+            },
+            "tolerations": [
+              {
+                "key": "outsystems.astrivant.com/class",
+                "operator": "Equal",
+                "value": "core",
+                "effect": "NoSchedule"
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              },
+              "limits": {
+                "cpu": "500m",
+                "memory": "256Mi"
+              }
+            }
+          }
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "minAvailable": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          "additionalProperties": false,
+          "description": "Preserve one cache operator during voluntary disruption",
+          "default": {
+            "enabled": true,
+            "minAvailable": 1
+          }
+        }
+      },
+      "additionalProperties": false,
+      "default": {
+        "enabled": false,
+        "replicaCount": 2,
+        "crds": {
+          "install": false
+        },
+        "watchNamespaces": "iis",
+        "createAggregateRoles": false,
+        "manager": {
+          "nodeSelector": {
+            "kubernetes.io/os": "linux",
+            "outsystems.astrivant.com/class": "core"
+          },
+          "tolerations": [
+            {
+              "key": "outsystems.astrivant.com/class",
+              "operator": "Equal",
+              "value": "core",
+              "effect": "NoSchedule"
+            }
+          ],
+          "resources": {
+            "requests": {
+              "cpu": "100m",
+              "memory": "128Mi"
+            },
+            "limits": {
+              "cpu": "500m",
+              "memory": "256Mi"
+            }
+          }
+        },
+        "podDisruptionBudget": {
+          "enabled": true,
+          "minAvailable": 1
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "default": {
+    "workloads": {
+      "enabled": false
+    },
+    "namespaces": {
+      "create": true,
+      "includeGenerator": false,
+      "iis": "iis",
+      "sql": "sql-data"
+    },
+    "iis": {
+      "image": "",
+      "bindAddress": "*",
+      "port": 80,
+      "read": {
+        "replicas": 1,
+        "maxReplicas": 2,
+        "targetLatencyMilliseconds": 250
+      },
+      "write": {
+        "replicas": 1,
+        "maxReplicas": 2,
+        "targetLatencyMilliseconds": 500
+      },
+      "runtime": {
+        "workerProcesses": "auto",
+        "maxWorkerProcesses": 64,
+        "memoryReservePercent": 25,
+        "minimumWorkerMemoryMiB": 256,
+        "admission": {
+          "mode": "pid",
+          "minimum": 1,
+          "initial": 2,
+          "maximumStep": 1,
+          "queueLimit": 128,
+          "intervalSeconds": 1,
+          "kp": 0.8,
+          "ki": 0.2,
+          "kd": 0.05,
+          "deadband": 0.05,
+          "cpuCeiling": 0.9,
+          "memoryCeiling": 0.9
+        }
+      },
+      "resources": {
+        "requests": {
+          "cpu": "500m",
+          "memory": "1Gi"
+        },
+        "limits": {
+          "cpu": "2",
+          "memory": "2Gi"
+        }
+      },
+      "cpuPercent": 65,
+      "memoryPercent": 75,
+      "connectionPool": 8,
+      "sqlSecret": "iis-runtime",
+      "readServer": "",
+      "surge": 1
+    },
+    "sql": {
+      "enabled": false,
+      "bootstrap": false,
+      "image": "mcr.microsoft.com/mssql/server@sha256:aae5822b8217fb1d232c961528e30bdde30e08bc486995d90448b437db830450",
+      "credentialsSecret": "sql-runtime",
+      "acceptEula": false,
+      "connectionBudget": 80,
+      "reservedConnections": 16,
+      "storageClass": "standard-rwo",
+      "storage": "20Gi",
+      "resources": {
+        "requests": {
+          "cpu": "2",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "4",
+          "memory": "8Gi"
+        }
+      }
+    },
+    "secrets": {
+      "enabled": false,
+      "vault": "",
+      "bootstrapSecret": "onepassword-bootstrap",
+      "targetSecret": "sql-runtime",
+      "sqlPasswordRef": "",
+      "readPasswordRef": "",
+      "writePasswordRef": "",
+      "bootstrapSealed": {
+        "enabled": false,
+        "sqlEncryptedData": {},
+        "iisEncryptedData": {}
+      }
+    },
+    "gateway": {
+      "enabled": false,
+      "hostname": "",
+      "certificateMap": "",
+      "addressName": "",
+      "securityPolicy": ""
+    },
+    "keda": {
+      "enabled": false,
+      "crds": {
+        "install": false
+      }
+    },
+    "external-secrets": {
+      "enabled": false,
+      "installCRDs": false,
+      "replicaCount": 2,
+      "leaderElect": true,
+      "webhook": {
+        "replicaCount": 2
+      },
+      "certController": {
+        "replicaCount": 2
+      }
+    },
+    "sealed-secrets": {
+      "enabled": false
+    },
+    "kube-prometheus-stack": {
+      "enabled": false,
+      "crds": {
+        "enabled": false
+      }
+    },
+    "network": {
+      "enabled": true,
+      "gatewaySources": [
+        "130.211.0.0/22",
+        "35.191.0.0/16"
+      ],
+      "extraDnsSources": [],
+      "monitoringNamespace": "observability",
+      "generatorNamespace": "demo-load",
+      "generatorVip": ""
+    },
+    "backups": {
+      "enabled": true,
+      "suspend": false,
+      "schedule": "0 */6 * * *",
+      "timeZone": "Etc/UTC",
+      "image": "",
+      "startingDeadlineSeconds": 1800,
+      "activeDeadlineSeconds": 14400,
+      "sqlTimeoutSeconds": 3600,
+      "maxBytes": 34359738368,
+      "storage": {
+        "bucket": "",
+        "prefix": "database"
+      },
+      "serviceAccount": {
+        "name": "sql-backup",
+        "gcpEmail": ""
+      },
+      "staging": {
+        "claimName": "sql-backup-staging",
+        "storageClass": "",
+        "size": "40Gi"
+      },
+      "database": {
+        "name": "outsystems",
+        "server": "",
+        "username": "sa",
+        "credentialsSecret": "",
+        "passwordKey": "sa-password",
+        "trustServerCertificate": false
+      },
+      "resources": {
+        "requests": {
+          "cpu": "250m",
+          "memory": "256Mi"
+        },
+        "limits": {
+          "cpu": "1",
+          "memory": "1Gi"
+        }
+      }
+    },
+    "iisAutoscaling": {
+      "mode": "hpa",
+      "pollingInterval": 30,
+      "cooldownPeriod": 300,
+      "prometheus": {
+        "enabled": false,
+        "serverAddress": "",
+        "readQuery": "",
+        "writeQuery": "",
+        "threshold": "100"
+      }
+    },
+    "monitoring": {
+      "stack": "outsystems",
+      "enabled": false,
+      "interval": "15s",
+      "labels": {},
+      "dashboards": {
+        "enabled": false,
+        "namespace": "",
+        "labels": {
+          "grafana_dashboard": "1"
+        }
+      },
+      "rules": {
+        "enabled": false
+      }
+    },
+    "load": {
+      "enabled": false,
+      "image": "",
+      "profile": "smoke",
+      "studyId": "local-study",
+      "capacity": 1,
+      "capacityUnit": "replicas",
+      "prometheusPort": 9090,
+      "trial": 1,
+      "controller": "pid",
+      "client": "async",
+      "target": "gateway",
+      "configurationSecret": "",
+      "allowWrites": false,
+      "seed": 20261213,
+      "bindAddress": "0.0.0.0",
+      "metricsPort": 9090,
+      "holdSeconds": 45,
+      "activeDeadlineSeconds": 900,
+      "ttlSecondsAfterFinished": 3600,
+      "reports": {
+        "existingClaim": "",
+        "storageClass": "",
+        "size": "1Gi"
+      },
+      "resources": {
+        "requests": {
+          "cpu": "250m",
+          "memory": "128Mi"
+        },
+        "limits": {
+          "cpu": "2",
+          "memory": "512Mi"
+        }
+      }
+    },
+    "queued": {
+      "enabled": false,
+      "image": "",
+      "routeTraffic": false,
+      "port": 8080,
+      "bindAddress": "0.0.0.0",
+      "surge": 1,
+      "terminationSeconds": 90,
+      "read": {
+        "secret": "",
+        "replicas": 1,
+        "maxReplicas": 2,
+        "threads": 2
+      },
+      "write": {
+        "secret": "",
+        "replicas": 1,
+        "maxReplicas": 2,
+        "threads": 2
+      },
+      "collector": {
+        "secret": "",
+        "replicas": 1,
+        "maxReplicas": 2,
+        "threads": 1
+      },
+      "resources": {
+        "requests": {
+          "cpu": "250m",
+          "memory": "256Mi"
+        },
+        "limits": {
+          "cpu": "1",
+          "memory": "512Mi"
+        }
+      },
+      "dependencyEgress": [],
+      "autoscaling": {
+        "enabled": true,
+        "cpuPercent": 65,
+        "memoryPercent": 75,
+        "prometheus": {
+          "enabled": false,
+          "serverAddress": "",
+          "readQuery": "",
+          "writeQuery": "",
+          "collectorQuery": "",
+          "threshold": "10"
+        }
+      }
+    },
+    "backing": {
+      "enabled": false,
+      "controllerNamespace": "platform-system",
+      "controlPlaneEgress": [],
+      "kafka": {
+        "enabled": true,
+        "name": "orders",
+        "version": "4.3.2",
+        "image": "",
+        "replicas": 3,
+        "storage": "20Gi",
+        "storageClass": "standard-rwo",
+        "resources": {
+          "requests": {
+            "cpu": "1",
+            "memory": "2Gi"
+          },
+          "limits": {
+            "cpu": "2",
+            "memory": "4Gi"
+          }
+        },
+        "topic": "orders",
+        "deadLetterTopic": "orders-invalid",
+        "consumerGroup": "outsystems-collectors"
+      },
+      "cache": {
+        "enabled": true,
+        "name": "dragonfly",
+        "image": "",
+        "replicas": 2,
+        "passwordSecret": "cache-runtime",
+        "passwordKey": "password",
+        "maxMemory": "1536mb",
+        "resources": {
+          "requests": {
+            "cpu": "500m",
+            "memory": "2Gi"
+          },
+          "limits": {
+            "cpu": "1",
+            "memory": "2Gi"
+          }
+        }
+      }
+    },
+    "strimzi-kafka-operator": {
+      "enabled": false,
+      "replicas": 2,
+      "watchNamespaces": [
+        "iis"
+      ],
+      "createAggregateRoles": false,
+      "nodeSelector": {
+        "kubernetes.io/os": "linux",
+        "outsystems.astrivant.com/class": "core"
+      },
+      "tolerations": [
+        {
+          "key": "outsystems.astrivant.com/class",
+          "operator": "Equal",
+          "value": "core",
+          "effect": "NoSchedule"
+        }
+      ],
+      "podDisruptionBudget": {
+        "enabled": true,
+        "minAvailable": 1
+      }
+    },
+    "dragonfly-operator": {
+      "enabled": false,
+      "replicaCount": 2,
+      "crds": {
+        "install": false
+      },
+      "watchNamespaces": "iis",
+      "createAggregateRoles": false,
+      "manager": {
+        "nodeSelector": {
+          "kubernetes.io/os": "linux",
+          "outsystems.astrivant.com/class": "core"
+        },
+        "tolerations": [
+          {
+            "key": "outsystems.astrivant.com/class",
+            "operator": "Equal",
+            "value": "core",
+            "effect": "NoSchedule"
+          }
+        ],
+        "resources": {
+          "requests": {
+            "cpu": "100m",
+            "memory": "128Mi"
+          },
+          "limits": {
+            "cpu": "500m",
+            "memory": "256Mi"
+          }
+        }
+      },
+      "podDisruptionBudget": {
+        "enabled": true,
+        "minAvailable": 1
+      }
+    }
+  }
+}

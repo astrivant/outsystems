@@ -1,0 +1,6 @@
+{
+  "sql_package": "sql-server-express",
+  "sql_version": "2022.16.0.20260305",
+  "script_analyzer_version": "1.25.0",
+  "pester_version": "5.9.2"
+}

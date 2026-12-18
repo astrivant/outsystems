@@ -1,0 +1,36 @@
+{
+  "name": "outer-autoscaling",
+  "question": "How do replica and node capacity respond during two-minute pressure and recovery plateaus?",
+  "kind": "elastic",
+  "requirements": [
+    "outer-autoscaling",
+    "node-group-capacity",
+    "pid-recovery",
+    "durable-receipts"
+  ],
+  "stages": [
+    {
+      "name": "baseline",
+      "requests": 12000,
+      "concurrency": 128,
+      "rate": 100,
+      "read_fraction": 0.8
+    },
+    {
+      "name": "pressure",
+      "requests": 60000,
+      "concurrency": 128,
+      "rate": 500,
+      "read_fraction": 0.8
+    },
+    {
+      "name": "recovery",
+      "requests": 12000,
+      "concurrency": 128,
+      "rate": 100,
+      "read_fraction": 0.8
+    }
+  ],
+  "max_failure_fraction": 0.01,
+  "max_p95_seconds": 2.0
+}

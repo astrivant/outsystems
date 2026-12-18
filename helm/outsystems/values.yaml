@@ -1,0 +1,562 @@
+## @section Application lifecycle
+## @param workloads.enabled [boolean] Render workload resources after controllers and CRDs are ready
+workloads:
+  enabled: false
+
+## @section Namespace ownership
+## @param namespaces.create [boolean] Create retained application namespaces through the selected Helm owner
+## @param namespaces.includeGenerator [boolean] Include the configured load namespace before manually running load Jobs
+## @param namespaces.iis [string] Windows frontend and API namespace
+## @param namespaces.sql [string] Persistent SQL and runtime secret namespace
+namespaces:
+  create: true
+  includeGenerator: false
+  iis: iis
+  sql: sql-data
+
+## @section IIS role services
+## @param iis.image [string] Immutable private Windows image reference including @sha256
+## @param iis.bindAddress [string] Literal bind address or * for all pod interfaces
+## @param iis.port [integer] IIS container listener port
+## @param iis.read.replicas [integer] Initial read replicas
+## @param iis.read.targetLatencyMilliseconds [integer] PID mean admitted read-latency objective in milliseconds
+## @param iis.read.maxReplicas [integer] Read-only HPA ceiling
+## @param iis.write.replicas [integer] Initial write replicas
+## @param iis.write.targetLatencyMilliseconds [integer] PID mean admitted write-latency objective in milliseconds
+## @param iis.write.maxReplicas [integer] Write-only HPA ceiling
+## @param iis.runtime.workerProcesses [string] auto derives the worker ceiling from CPU, memory and SQL budgets; a quoted integer selects a fixed ceiling
+## @param iis.runtime.maxWorkerProcesses [integer] Absolute IIS worker-process ceiling
+## @param iis.runtime.minimumWorkerMemoryMiB [integer] Minimum private-memory allocation used when selecting a process count
+## @param iis.runtime.memoryReservePercent [integer] Pod memory percentage retained outside worker private-memory watermarks
+## @param iis.runtime.admission.mode [string] pid adjusts application request slots; static holds the configured initial slots
+## @param iis.runtime.admission.minimum [integer] Minimum request slots per worker, within its SQL share
+## @param iis.runtime.admission.initial [integer] Initial request-slot hint capped by the worker SQL share
+## @param iis.runtime.admission.maximumStep [integer] Maximum slot change per feedback window, capped by the SQL share
+## @param iis.runtime.admission.queueLimit [integer] Maximum owned FIFO waiters per worker
+## @param iis.runtime.admission.intervalSeconds [number] Minimum feedback sample interval
+## @param iis.runtime.admission.kp [number] Proportional gain on normalized mean-latency error
+## @param iis.runtime.admission.ki [number] Integral gain per second with anti-windup
+## @param iis.runtime.admission.kd [number] Filtered measurement-derivative gain
+## @param iis.runtime.admission.deadband [number] Normalized latency-error range held steady
+## @param iis.runtime.admission.cpuCeiling [number] Effective CPU-share fraction triggering conservative backoff
+## @param iis.runtime.admission.memoryCeiling [number] Private-memory-share fraction triggering conservative backoff
+## @param iis.resources [object] Per-pod requests and limits
+## @param iis.cpuPercent [integer] CPU utilization target
+## @param iis.memoryPercent [integer] Memory utilization target
+## @param iis.connectionPool [integer] Total SQL connection budget shared across the pod worker processes
+## @param iis.sqlSecret [string] Existing per-role runtime credentials in the IIS namespace
+## @param iis.readServer [string] Read-only SQL endpoint; empty uses the single writer
+## @param iis.surge [integer] Maximum rollout surge per tier
+iis:
+  image: ""
+  bindAddress: "*"
+  port: 80
+  read:
+    replicas: 1
+    maxReplicas: 2
+    targetLatencyMilliseconds: 250
+  write:
+    replicas: 1
+    maxReplicas: 2
+    targetLatencyMilliseconds: 500
+  runtime:
+    workerProcesses: auto
+    maxWorkerProcesses: 64
+    memoryReservePercent: 25
+    minimumWorkerMemoryMiB: 256
+    admission:
+      mode: pid
+      minimum: 1
+      initial: 2
+      maximumStep: 1
+      queueLimit: 128
+      intervalSeconds: 1
+      kp: 0.8
+      ki: 0.2
+      kd: 0.05
+      deadband: 0.05
+      cpuCeiling: 0.9
+      memoryCeiling: 0.9
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  cpuPercent: 65
+  memoryPercent: 75
+  connectionPool: 8
+  sqlSecret: iis-runtime
+  readServer: ""
+  surge: 1
+
+## @section SQL data ownership
+## @param sql.enabled [boolean] Install the persistent single-writer SQL service
+## @param sql.image [string] Immutable Linux x86-64 SQL Server image including @sha256
+## @param sql.credentialsSecret [string] Existing ESO-owned Secret containing sa-password
+## @param sql.acceptEula [boolean] Explicit operator acceptance of Microsoft's SQL Server EULA
+## @param sql.connectionBudget [integer] Reviewed database connection ceiling
+## @param sql.reservedConnections [integer] Administration and worker connection reserve
+## @param sql.storageClass [string] Regional or zonally compatible CSI StorageClass
+## @param sql.storage [string] Persistent writer disk size
+## @param sql.bootstrap [boolean] Run the bounded synthetic schema and role initialization Job
+## @param sql.resources [object] Single-writer requests and limits
+sql:
+  enabled: false
+  bootstrap: false
+  image: mcr.microsoft.com/mssql/server@sha256:aae5822b8217fb1d232c961528e30bdde30e08bc486995d90448b437db830450
+  credentialsSecret: sql-runtime
+  acceptEula: false
+  connectionBudget: 80
+  reservedConnections: 16
+  storageClass: standard-rwo
+  storage: 20Gi
+  resources:
+    requests:
+      cpu: '2'
+      memory: 4Gi
+    limits:
+      cpu: '4'
+      memory: 8Gi
+
+## @section Runtime credential synchronization
+## @param secrets.enabled [boolean] Render namespaced ESO runtime references
+## @param secrets.vault [string] Dedicated demo vault identifier supplied through protected configuration
+## @param secrets.bootstrapSecret [string] Out-of-band bootstrap token Secret
+## @param secrets.targetSecret [string] ESO runtime target; separate from the bootstrap Secret
+## @param secrets.readPasswordRef [string] Vault item/field for the read-only SQL login
+## @param secrets.writePasswordRef [string] Vault item/field for the write SQL login
+## @param secrets.sqlPasswordRef [string] Vault item/field reference for the SQL password
+secrets:
+  enabled: false
+  vault: ""
+  bootstrapSecret: onepassword-bootstrap
+  targetSecret: sql-runtime
+  sqlPasswordRef: ""
+  readPasswordRef: ""
+  writePasswordRef: ""
+  bootstrapSealed:
+    enabled: false
+    sqlEncryptedData: {}
+    iisEncryptedData: {}
+
+## @section Public HTTPS boundary
+## @param gateway.enabled [boolean] Render GKE-managed Gateway API routing
+## @param gateway.hostname [string] Delegated public hostname supplied through protected configuration
+## @param gateway.certificateMap [string] Existing Certificate Manager map name
+## @param gateway.addressName [string] Existing global static address name
+## @param gateway.securityPolicy [string] Existing Cloud Armor security policy name
+gateway:
+  enabled: false
+  hostname: ""
+  certificateMap: ""
+  addressName: ""
+  securityPolicy: ""
+
+## @section Controller release switches
+## @param keda.enabled [boolean] Install pinned KEDA in the controller phase
+## @param external-secrets.enabled [boolean] Install pinned ESO in the controller phase
+## @param sealed-secrets.enabled [boolean] Install pinned Sealed Secrets in the controller phase
+## @param kube-prometheus-stack.enabled [boolean] Install pinned monitoring in its own release phase
+## @param keda.crds.install [boolean] Keep false; definitions ship in this chart or the separately owned Terraform bootstrap
+## @param external-secrets.installCRDs [boolean] Keep false; native chart definitions have one owner
+## @param external-secrets.replicaCount [integer] ESO controller replicas
+## @param external-secrets.leaderElect [boolean] Elect the active ESO controller
+## @param external-secrets.webhook.replicaCount [integer] ESO admission webhook replicas
+## @param external-secrets.certController.replicaCount [integer] ESO certificate controller replicas
+## @param kube-prometheus-stack.crds.enabled [boolean] Keep false; native chart definitions have one owner
+keda:
+  enabled: false
+  crds:
+    install: false
+external-secrets:
+  enabled: false
+  installCRDs: false
+  replicaCount: 2
+  leaderElect: true
+  webhook:
+    replicaCount: 2
+  certController:
+    replicaCount: 2
+sealed-secrets:
+  enabled: false
+kube-prometheus-stack:
+  enabled: false
+  crds:
+    enabled: false
+
+## @section Namespace traffic boundaries
+## @param network.enabled [boolean] Isolate IIS, SQL and generator namespaces with default-deny policies
+## @param network.gatewaySources [array] Reviewed Google frontend and health-check source CIDRs
+## @param network.extraDnsSources [array] Optional node-local DNS addresses as explicit CIDRs
+## @param network.monitoringNamespace [string] Namespace permitted to scrape private application metrics
+## @param network.generatorNamespace [string] Isolated manually controlled traffic-generator namespace
+## @param network.generatorVip [string] Approved public HTTPS VIP as a /32 CIDR; empty admits zero generator HTTP egress
+network:
+  enabled: true
+  gatewaySources:
+    - 130.211.0.0/22
+    - 35.191.0.0/16
+  extraDnsSources: []
+  monitoringNamespace: observability
+  generatorNamespace: demo-load
+  generatorVip: ""
+
+## @section Scheduled database recovery archives
+## @param backups.enabled [boolean] Enable the scheduled exporter whenever the managed SQL instance is enabled
+## @param backups.suspend [boolean] Suspend scheduling while preserving staging and identity resources for maintenance
+## @param backups.schedule [string] Kubernetes cron schedule; defaults to every six hours
+## @param backups.timeZone [string] IANA timezone used to interpret the schedule
+## @param backups.image [string] Immutable private backup worker image including @sha256
+## @param backups.startingDeadlineSeconds [integer] Maximum delayed scheduling window
+## @param backups.activeDeadlineSeconds [integer] Maximum duration of one export Job
+## @param backups.sqlTimeoutSeconds [integer] Native SQL statement deadline
+## @param backups.maxBytes [integer] Maximum admitted native file or complete restore-chain size
+## @param backups.storage.bucket [string] Dedicated Terraform-created private archive bucket
+## @param backups.storage.prefix [string] Isolated recovery-chain prefix; choose a fresh prefix after restoring the source
+## @param backups.serviceAccount.name [string] Kubernetes dumper identity bound by Terraform
+## @param backups.serviceAccount.gcpEmail [string] Keyless Google service-account identity from Terraform
+## @param backups.staging.claimName [string] Retained shared native backup staging claim
+## @param backups.staging.storageClass [string] Empty selects the SQL storage class
+## @param backups.staging.size [string] Persistent native staging capacity
+## @param backups.database.name [string] Source database in FULL recovery mode
+## @param backups.database.server [string] Empty selects the managed SQL service; override for an equivalent mounted target
+## @param backups.database.username [string] SQL administrator used for native backup verification
+## @param backups.database.credentialsSecret [string] Empty selects sql.credentialsSecret
+## @param backups.database.passwordKey [string] Existing Secret key containing the SQL credential
+## @param backups.database.trustServerCertificate [boolean] Explicit development trust override for the SQL server certificate
+## @param backups.resources [object] Bounded archive worker CPU and memory resources
+backups:
+  enabled: true
+  suspend: false
+  schedule: "0 */6 * * *"
+  timeZone: Etc/UTC
+  image: ""
+  startingDeadlineSeconds: 1800
+  activeDeadlineSeconds: 14400
+  sqlTimeoutSeconds: 3600
+  maxBytes: 34359738368
+  storage:
+    bucket: ""
+    prefix: database
+  serviceAccount:
+    name: sql-backup
+    gcpEmail: ""
+  staging:
+    claimName: sql-backup-staging
+    storageClass: ""
+    size: 40Gi
+  database:
+    name: outsystems
+    server: ""
+    username: sa
+    credentialsSecret: ""
+    passwordKey: sa-password
+    trustServerCertificate: false
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+
+## @section IIS custom-resource autoscaling
+## @param iisAutoscaling.mode [string] hpa uses native resource scaling; keda renders mutually exclusive ScaledObjects
+## @param iisAutoscaling.pollingInterval [integer] KEDA observation interval in seconds
+## @param iisAutoscaling.cooldownPeriod [integer] KEDA idle cooldown in seconds
+## @param iisAutoscaling.prometheus.enabled [boolean] Add an independently measured external traffic-pressure signal
+## @param iisAutoscaling.prometheus.serverAddress [string] Operator-supplied Prometheus endpoint
+## @param iisAutoscaling.prometheus.readQuery [string] PromQL returning one read-tier pressure value
+## @param iisAutoscaling.prometheus.writeQuery [string] PromQL returning one write-tier pressure value
+## @param iisAutoscaling.prometheus.threshold [string] Positive pressure target per replica
+iisAutoscaling:
+  mode: hpa
+  pollingInterval: 30
+  cooldownPeriod: 300
+  prometheus:
+    enabled: false
+    serverAddress: ""
+    readQuery: ""
+    writeQuery: ""
+    threshold: "100"
+
+## @section Observability resources
+## @param monitoring.enabled [boolean] Render IIS ServiceMonitors after Prometheus operator CRDs are available
+## @param monitoring.interval [string] Metrics scrape interval
+## @param monitoring.labels [object] Labels used by the existing Prometheus ServiceMonitor selector
+monitoring:
+  stack: outsystems
+  enabled: false
+  interval: 15s
+  labels: {}
+  dashboards:
+    enabled: false
+    namespace: ""
+    labels:
+      grafana_dashboard: "1"
+  rules:
+    enabled: false
+
+## @section Sealed bootstrap references
+## @param secrets.bootstrapSealed.enabled [boolean] Render encrypted bootstrap SealedSecrets in the two owned namespaces
+## @param secrets.bootstrapSealed.sqlEncryptedData [object] Namespace-bound encrypted token data for the SQL namespace
+## @param secrets.bootstrapSealed.iisEncryptedData [object] Namespace-bound encrypted token data for the IIS namespace
+
+## @section Manual load studies
+## @param load.enabled [boolean] Create one explicitly selected, bounded benchmark Job and retained report storage
+## @param load.image [string] Immutable private benchmark image including @sha256
+## @param load.profile [string] Profile basename from files/load
+## @param load.studyId [string] Comparison family shared across capacity points and distinct across configurations
+## @param load.capacity [integer] Declared capacity coordinate verified through the configured Prometheus query
+## @param load.trial [integer] Repeated-trial coordinate; a new study or trial creates a new Job identity
+## @param load.controller [string] Expected static or pid server mode; observed headers verify the label
+## @param load.client [string] async or threads public SDK execution
+## @param load.target [string] Logical gateway, iis or api endpoint alias for measured edge attribution
+## @param load.configurationSecret [string] Existing generator-namespace Secret with API endpoints, Prometheus URL and capacity query
+## @param load.allowWrites [boolean] Permit persistent positive inventory corrections against an isolated fixture
+## @param load.seed [integer] Reproducible workload-shape seed
+## @param load.bindAddress [string] Metrics listener bind address
+## @param load.metricsPort [integer] Private metrics listener port
+## @param load.holdSeconds [integer] Retain completed metrics for at least two scrape intervals before Job exit
+## @param load.activeDeadlineSeconds [integer] Hard Job lifetime budget including work, drain and final scrapes
+## @param load.ttlSecondsAfterFinished [integer] Finished Job retention; raw reports use separate retained storage
+## @param load.reports.existingClaim [string] Existing report PVC; empty creates a retained claim
+## @param load.reports.storageClass [string] Storage class for a generated report claim
+## @param load.reports.size [string] Requested report storage
+## @param load.resources [object] Bounded generator CPU and memory; inspect saturation before attributing limits to the target
+load:
+  enabled: false
+  image: ""
+  profile: smoke
+  studyId: local-study
+  capacity: 1
+  capacityUnit: replicas
+  prometheusPort: 9090
+  trial: 1
+  controller: pid
+  client: async
+  target: gateway
+  configurationSecret: ""
+  allowWrites: false
+  seed: 20261213
+  bindAddress: 0.0.0.0
+  metricsPort: 9090
+  holdSeconds: 45
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 3600
+  reports:
+    existingClaim: ""
+    storageClass: ""
+    size: 1Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 128Mi
+    limits:
+      cpu: '2'
+      memory: 512Mi
+
+## @section Scaling and traffic dashboards
+## @param monitoring.dashboards.enabled [boolean] Provision source-generated scaling, pool-capacity and measured traffic-map dashboards
+## @param monitoring.dashboards.namespace [string] Grafana dashboard namespace; empty selects network.monitoringNamespace
+## @param monitoring.dashboards.labels [object] Existing Grafana dashboard sidecar selection labels
+## @param monitoring.rules.enabled [boolean] Install topology and cross-OS resource recording rules
+## @param load.capacityUnit [string] replicas, cpu-cores, memory-gib or nodes; keep the same geometry throughout a comparison family
+## @param load.prometheusPort [integer] Private in-cluster Prometheus query port permitted by the generator NetworkPolicy
+## @param monitoring.stack [string] Logical deployment scope shared by runtime and benchmark metrics
+
+## @section Queued API and collector services
+## @param queued.enabled [boolean] Enable Linux Kafka admission, cached reads and collectors alongside the IIS static frontend
+## @param queued.image [string] Immutable services/api image including @sha256, shared by API and collector commands
+## @param queued.routeTraffic [boolean] Route the public business API allowlist through the queued services
+## @param queued.port [integer] Private API and collector operational listener
+## @param queued.bindAddress [string] Pod listener interface, independently overrideable
+## @param queued.surge [integer] Maximum extra replicas per role during rollout
+## @param queued.terminationSeconds [integer] Grace budget covering bounded SQL, Kafka drain and owned HTTP threads
+## @param queued.read.secret [string] Existing namespaced Secret containing complete Settings inputs for the read API
+## @param queued.read.replicas [integer] Initial read API count
+## @param queued.read.maxReplicas [integer] KEDA read ceiling, included in SQL admission
+## @param queued.read.threads [integer] HTTP threads and SQL connection ceiling per read API pod
+## @param queued.write.secret [string] Existing namespaced Secret containing complete Settings inputs for Kafka write admission
+## @param queued.write.replicas [integer] Initial write API count
+## @param queued.write.maxReplicas [integer] KEDA write-admission ceiling, included in SQL admission
+## @param queued.write.threads [integer] HTTP threads and SQL connection ceiling per write API pod
+## @param queued.collector.secret [string] Existing namespaced Secret containing complete Settings inputs for durable consumers
+## @param queued.collector.replicas [integer] Initial collector count
+## @param queued.collector.maxReplicas [integer] Collector ceiling, bounded by topic partitions and the SQL budget
+## @param queued.collector.threads [integer] Operational HTTP threads; the serial SQL consumer reserves one additional connection
+## @param queued.resources [object] CPU and memory for each API or collector pod
+## @param queued.dependencyEgress [array] Explicit NetworkPolicy egress entries for configured SQL, Kafka and Dragonfly targets
+## @param queued.autoscaling.enabled [boolean] Use KEDA as the sole replica owner for all queued roles
+## @param queued.autoscaling.cpuPercent [integer] CPU utilization target
+## @param queued.autoscaling.memoryPercent [integer] Memory utilization target
+## @param queued.autoscaling.prometheus.enabled [boolean] Add a reviewed traffic, connection or consumer-lag metric to resource triggers
+## @param queued.autoscaling.prometheus.serverAddress [string] Prometheus endpoint supplied by deployment configuration
+## @param queued.autoscaling.prometheus.readQuery [string] Scalar read-pressure query scoped to this deployment
+## @param queued.autoscaling.prometheus.writeQuery [string] Scalar write-admission query scoped to this deployment
+## @param queued.autoscaling.prometheus.collectorQuery [string] Scalar retained-lag query scoped to this consumer group
+## @param queued.autoscaling.prometheus.threshold [string] Positive average pressure target per replica
+queued:
+  enabled: false
+  image: ""
+  routeTraffic: false
+  port: 8080
+  bindAddress: 0.0.0.0
+  surge: 1
+  terminationSeconds: 90
+  read:
+    secret: ""
+    replicas: 1
+    maxReplicas: 2
+    threads: 2
+  write:
+    secret: ""
+    replicas: 1
+    maxReplicas: 2
+    threads: 2
+  collector:
+    secret: ""
+    replicas: 1
+    maxReplicas: 2
+    threads: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 512Mi
+  dependencyEgress: []
+  autoscaling:
+    enabled: true
+    cpuPercent: 65
+    memoryPercent: 75
+    prometheus:
+      enabled: false
+      serverAddress: ""
+      readQuery: ""
+      writeQuery: ""
+      collectorQuery: ""
+      threshold: '10'
+
+## @section Optional queued backing services
+## @param backing.enabled [boolean] Render operator-managed Kafka and Dragonfly alongside queued services
+## @param backing.controllerNamespace [string] Namespace hosting the selected backing operators
+## @param backing.controlPlaneEgress [array] Explicit Kubernetes API egress rules for the Kafka entity operators
+## @param backing.kafka.enabled [boolean] Deploy a three-member combined Kafka controller and broker quorum
+## @param backing.kafka.name [string] Kafka cluster identity and bootstrap DNS prefix
+## @param backing.kafka.version [string] Kafka version supported by the pinned Strimzi operator
+## @param backing.kafka.image [string] Reviewed immutable Strimzi Kafka image including @sha256
+## @param backing.kafka.replicas [integer] Combined broker/controller replicas, with a minimum of three
+## @param backing.kafka.storage [string] Persistent volume size for each quorum member
+## @param backing.kafka.storageClass [string] CSI storage class for broker log volumes
+## @param backing.kafka.resources [object] Per-broker requests and limits
+## @param backing.kafka.topic [string] Durable order topic consumed by the SQL writers
+## @param backing.kafka.deadLetterTopic [string] Invalid-order topic retained for diagnosis
+## @param backing.kafka.consumerGroup [string] Collector consumer group and exact Kafka ACL scope
+## @param backing.cache.enabled [boolean] Deploy the Dragonfly primary and asynchronous replica
+## @param backing.cache.name [string] Dragonfly custom resource and primary-following Service name
+## @param backing.cache.image [string] Reviewed immutable Dragonfly server image including @sha256
+## @param backing.cache.replicas [integer] Total cache pods, including one primary and at least one replica
+## @param backing.cache.passwordSecret [string] Existing same-namespace Secret containing the cache credential
+## @param backing.cache.passwordKey [string] Password field in the existing cache Secret
+## @param backing.cache.maxMemory [string] Dragonfly maxmemory bound below the container memory limit
+## @param backing.cache.resources [object] Per-cache-pod requests and limits
+backing:
+  enabled: false
+  controllerNamespace: platform-system
+  controlPlaneEgress: []
+  kafka:
+    enabled: true
+    name: orders
+    version: 4.3.2
+    image: ""
+    replicas: 3
+    storage: 20Gi
+    storageClass: standard-rwo
+    resources:
+      requests:
+        cpu: '1'
+        memory: 2Gi
+      limits:
+        cpu: '2'
+        memory: 4Gi
+    topic: orders
+    deadLetterTopic: orders-invalid
+    consumerGroup: outsystems-collectors
+  cache:
+    enabled: true
+    name: dragonfly
+    image: ""
+    replicas: 2
+    passwordSecret: cache-runtime
+    passwordKey: password
+    maxMemory: 1536mb
+    resources:
+      requests:
+        cpu: 500m
+        memory: 2Gi
+      limits:
+        cpu: '1'
+        memory: 2Gi
+
+## @section Queued backing controller switches
+## @param strimzi-kafka-operator.enabled [boolean] Install the pinned Kafka operator during the controller phase
+## @param strimzi-kafka-operator.createAggregateRoles [boolean] Keep aggregate user roles outside the operator installation
+## @param strimzi-kafka-operator.nodeSelector [object] Core Linux placement for the Kafka operator
+## @param strimzi-kafka-operator.tolerations [array] Core-node tolerations for the Kafka operator
+## @param strimzi-kafka-operator.podDisruptionBudget [object] Preserve one Kafka operator during voluntary disruption
+## @param strimzi-kafka-operator.replicas [integer] Kafka operator replicas with leader election
+## @param strimzi-kafka-operator.watchNamespaces [array] Explicit application namespaces containing managed Kafka resources
+## @param dragonfly-operator.enabled [boolean] Install the pinned Dragonfly operator during the controller phase
+## @param dragonfly-operator.createAggregateRoles [boolean] Keep aggregate user roles outside the cache operator installation
+## @param dragonfly-operator.manager [object] Bounded core Linux placement and resources for the cache controller
+## @param dragonfly-operator.podDisruptionBudget [object] Preserve one cache operator during voluntary disruption
+## @param dragonfly-operator.replicaCount [integer] Cache operator replicas with leader election
+## @param dragonfly-operator.crds.install [boolean] Keep false; compiled native CRDs have a separate owner
+## @param dragonfly-operator.watchNamespaces [string] Comma-separated explicit application namespaces watched by the operator
+strimzi-kafka-operator:
+  enabled: false
+  replicas: 2
+  watchNamespaces:
+    - iis
+  createAggregateRoles: false
+  nodeSelector:
+    kubernetes.io/os: linux
+    outsystems.astrivant.com/class: core
+  tolerations:
+    - key: outsystems.astrivant.com/class
+      operator: Equal
+      value: core
+      effect: NoSchedule
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+dragonfly-operator:
+  enabled: false
+  replicaCount: 2
+  crds:
+    install: false
+  watchNamespaces: iis
+  createAggregateRoles: false
+  manager:
+    nodeSelector:
+      kubernetes.io/os: linux
+      outsystems.astrivant.com/class: core
+    tolerations:
+      - key: outsystems.astrivant.com/class
+        operator: Equal
+        value: core
+        effect: NoSchedule
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1

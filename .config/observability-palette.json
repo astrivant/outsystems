@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "source": "pkg/frontend/style.css",
+  "source_sha256": "154ecde0efc2d1a693cbf2a3c40f4185890f8bfea833bd3382f28645e6c3ab6c",
+  "colors": {
+    "read": "#285c4c",
+    "write": "#813d2f",
+    "control": "#365974",
+    "foreground": "#173a35",
+    "background": "#f8f7f1"
+  }
+}

@@ -1,0 +1,45 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.backing.enabled .Values.backing.kafka.enabled }}
+{{- range $role := list "api" "collector" }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: {{ printf "%s-%s" $.Values.backing.kafka.name $role | quote }}
+  namespace: {{ $.Values.namespaces.iis | quote }}
+  labels:
+    strimzi.io/cluster: {{ $.Values.backing.kafka.name | quote }}
+spec:
+  authentication:
+    type: tls
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: {{ $.Values.backing.kafka.topic | quote }}
+          patternType: literal
+        operations:
+          - Describe
+          {{- if eq $role "collector" }}
+          - Read
+          {{- else }}
+          - Write
+          {{- end }}
+      {{- if eq $role "collector" }}
+      - resource:
+          type: topic
+          name: {{ $.Values.backing.kafka.deadLetterTopic | quote }}
+          patternType: literal
+        operations:
+          - Describe
+          - Write
+      - resource:
+          type: group
+          name: {{ $.Values.backing.kafka.consumerGroup | quote }}
+          patternType: literal
+        operations:
+          - Read
+      {{- end }}
+{{- end }}
+{{- end }}

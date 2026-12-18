@@ -1,0 +1,6 @@
+# Repository metadata mirrors the existing public development project.
+repository:
+  name: outsystems
+  description: Windows IIS and SQL Server reference architecture with queued writes, adaptive capacity, and measurable recovery.
+  homepage: https://astrivant.github.io/outsystems/
+  private: false

@@ -1,0 +1,64 @@
+## @section Queued backing services
+## @param workloads.enabled [boolean] Render application and backing resources after the controller phase
+## @param iis.image [string] Synthetic immutable IIS image for source rendering
+## @param sql.connectionBudget [integer] Reviewed ceiling shared by all application SQL users
+## @param queued.enabled [boolean] Install queued APIs and collectors
+## @param queued.image [string] Synthetic immutable queued-runtime image
+## @param queued.read.secret [string] Existing protected read-runtime configuration Secret
+## @param queued.write.secret [string] Existing protected write-runtime configuration Secret
+## @param queued.collector.secret [string] Existing protected collector configuration Secret
+## @param queued.dependencyEgress [array] Explicit same-namespace broker/cache and SQL network destinations
+## @param backing.enabled [boolean] Install the operator-managed quorum and primary/replica cache
+## @param backing.kafka.image [string] Replace the synthetic digest with a reviewed Strimzi Kafka image
+## @param backing.cache.image [string] Replace the synthetic digest with a reviewed Dragonfly server image
+## @param backing.controlPlaneEgress [array] Replace the documentation-only API CIDR with the selected control-plane endpoint
+workloads:
+  enabled: true
+iis:
+  image: example.invalid/iis@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+sql:
+  connectionBudget: 128
+queued:
+  enabled: true
+  image: example.invalid/api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  read:
+    secret: queued-read-runtime
+  write:
+    secret: queued-write-runtime
+  collector:
+    secret: queued-collector-runtime
+  dependencyEgress:
+    - to:
+        - podSelector:
+            matchLabels:
+              strimzi.io/cluster: orders
+      ports:
+        - protocol: TCP
+          port: 9093
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dragonfly
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: sql-data
+      ports:
+        - protocol: TCP
+          port: 1433
+backing:
+  enabled: true
+  kafka:
+    image: example.invalid/kafka@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  cache:
+    image: example.invalid/dragonfly@sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+  controlPlaneEgress:
+    - to:
+        - ipBlock:
+            cidr: 192.0.2.1/32
+      ports:
+        - protocol: TCP
+          port: 443

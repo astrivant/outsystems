@@ -1,0 +1,75 @@
+## @section Namespace ownership
+## @param namespaces.create [boolean] Reuse namespaces retained by the controller release
+namespaces:
+  create: false
+
+## @section Observability
+## @param monitoring.enabled [boolean] Render IIS ServiceMonitors after Prometheus operator CRDs are available
+## @param monitoring.dashboards.enabled [boolean] Provision source-generated scaling, pool-capacity and measured traffic-map dashboards
+## @param monitoring.rules.enabled [boolean] Install topology and cross-OS resource recording rules
+## @param kube-prometheus-stack [object] Observability settings for kube-prometheus-stack.
+
+# Apply to the existing monitoring release; exporters observe every eligible role pool.
+monitoring:
+  enabled: true
+  dashboards:
+    enabled: true
+  rules:
+    enabled: true
+kube-prometheus-stack:
+  enabled: true
+  crds:
+    enabled: false
+  kubelet:
+    serviceMonitor:
+      resource: true
+      resourcePath: /metrics/resource
+      resourceInterval: 10s
+  kube-state-metrics:
+    metricLabelsAllowlist:
+    - nodes=[cloud.google.com/gke-nodepool,outsystems.astrivant.com/class,kubernetes.io/os]
+    - pods=[app.kubernetes.io/name,app.kubernetes.io/component]
+    nodeSelector: &id001
+      kubernetes.io/os: linux
+      outsystems.astrivant.com/class: observability
+    tolerations: &id002
+    - key: outsystems.astrivant.com/class
+      operator: Equal
+      value: observability
+      effect: NoSchedule
+  grafana:
+    sidecar:
+      dashboards:
+        enabled: true
+        searchNamespace: ALL
+        label: grafana_dashboard
+    nodeSelector: *id001
+    tolerations: *id002
+  prometheus:
+    prometheusSpec:
+      serviceMonitorSelectorNilUsesHelmValues: false
+      podMonitorSelectorNilUsesHelmValues: false
+      ruleSelectorNilUsesHelmValues: false
+      nodeSelector: *id001
+      tolerations: *id002
+  prometheus-node-exporter:
+    prometheus:
+      monitor:
+        relabelings:
+        - sourceLabels:
+          - __meta_kubernetes_pod_node_name
+          targetLabel: node
+    nodeSelector:
+      kubernetes.io/os: linux
+    tolerations:
+    - operator: Exists
+      effect: NoSchedule
+  prometheusOperator:
+    nodeSelector: *id001
+    tolerations: *id002
+    admissionWebhooks:
+      patch: &id003
+        nodeSelector: *id001
+        tolerations: *id002
+  alertmanager:
+    alertmanagerSpec: *id003

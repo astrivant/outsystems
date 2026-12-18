@@ -1,0 +1,71 @@
+## @section Restore admission
+## @param restore.manifest [string] Explicit immutable final manifest object in the backup bucket
+## @param restore.confirmDatabase [string] Exact target database confirmation
+## @param restore.replaceExisting [boolean] Explicit approval to replace the live target
+## @param restore.writesQuiesced [boolean] Operator confirmation that application writers and the backup CronJob are suspended
+## @param restore.activeDeadlineSeconds [integer] Maximum Job duration
+restore:
+  manifest: ""
+  confirmDatabase: ""
+  replaceExisting: false
+  writesQuiesced: false
+  activeDeadlineSeconds: 14400
+## @section Worker delivery
+## @param image [string] Immutable private worker image including @sha256
+## @param serviceAccount.name [string] Kubernetes reader identity bound by Terraform
+## @param serviceAccount.gcpEmail [string] Read-only Google service-account identity from Terraform
+## @param storage.bucket [string] Private archive bucket
+## @param storage.prefix [string] Source recovery-chain prefix
+## @param staging.claimName [string] Existing native staging claim mounted by the SQL server
+## @param database.name [string] Target database
+## @param database.server [string] Target SQL endpoint including its port
+## @param database.username [string] SQL restore administrator
+## @param database.credentialsSecret [string] Existing SQL administrator Secret in this release namespace
+## @param database.passwordKey [string] SQL credential key
+## @param database.trustServerCertificate [boolean] Explicit development trust override
+## @param limits.maxBytes [integer] Maximum total native restore-chain bytes
+## @param limits.sqlTimeoutSeconds [integer] Native SQL statement deadline
+## @param resources [object] Bounded restore worker resources
+image: ""
+serviceAccount:
+  name: sql-restore
+  gcpEmail: ""
+storage:
+  bucket: ""
+  prefix: database
+staging:
+  claimName: sql-backup-staging
+database:
+  name: outsystems
+  server: sql-writer.sql-data.svc.cluster.local,1433
+  username: sa
+  credentialsSecret: sql-runtime
+  passwordKey: sa-password
+  trustServerCertificate: false
+limits:
+  maxBytes: 34359738368
+  sqlTimeoutSeconds: 3600
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: '1'
+    memory: 1Gi
+
+## @section Native staging placement
+## @param placement.nodeSelector [object] SQL node-group eligibility for the retained staging volume
+## @param placement.tolerations [array] SQL node-group scheduling tolerations
+## @param placement.sqlPodSelector [object] SQL pod labels used for required same-node staging affinity
+placement:
+  nodeSelector:
+    kubernetes.io/os: linux
+    kubernetes.io/arch: amd64
+    outsystems.astrivant.com/class: sql-write
+  tolerations:
+    - key: outsystems.astrivant.com/class
+      operator: Equal
+      value: sql-write
+      effect: NoSchedule
+  sqlPodSelector:
+    app.kubernetes.io/name: sql-writer

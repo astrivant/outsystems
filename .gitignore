@@ -4,3 +4,33 @@ dist/
 .env.*.local
 playwright-report/
 test-results/
+
+# Terraform caches and protected runtime inputs.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+.cache/
+# Short-lived federation credential files remain outside source and build contexts.
+gha-creds-*.json
+
+# Reproducible local development and generated test state.
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
+.mypy_cache/
+helm/*/charts/
+
+# Keep the schema tool native fallback outside project source.
+/schemas/
+
+# Local environment files and macOS filesystem metadata.
+.env
+.env.*
+.DS_Store
+._*

@@ -1,0 +1,43 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.network.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: iis-gateway-and-metrics
+  namespace: {{ .Values.namespaces.iis }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: iis
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        {{- range .Values.network.gatewaySources }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+        {{- end }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.network.monitoringNamespace }}
+        {{- if .Values.load.enabled }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.network.generatorNamespace }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: load-generator
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.iis.port }}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.namespaces.sql }}
+      ports:
+        - protocol: TCP
+          port: 1433
+{{- end }}

@@ -1,0 +1,23 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.gateway.enabled }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public-https
+  namespace: {{ .Values.namespaces.iis }}
+  annotations:
+    networking.gke.io/certmap: {{ required "gateway.certificateMap requires a ready certificate map" .Values.gateway.certificateMap | quote }}
+spec:
+  gatewayClassName: gke-l7-global-external-managed
+  addresses:
+    - type: NamedAddress
+      value: {{ required "gateway.addressName requires the approved static address" .Values.gateway.addressName | quote }}
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: {{ required "gateway.hostname requires the delegated public hostname" .Values.gateway.hostname | quote }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+{{- end }}

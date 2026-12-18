@@ -1,0 +1,40 @@
+default_stages: [pre-commit, pre-push, manual]
+repos:
+  - repo: local
+    hooks:
+      - id: source
+        name: Python tooling and frontend unit contracts
+        entry: poetry run python -m scripts.check source
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: powershell
+        name: Windows IIS e2e PowerShell contracts
+        entry: pwsh -NoLogo -NoProfile -File scripts/ci/Test-PowerShell.ps1
+        language: system
+        files: '^(services/iis/.*\.ps(m)?1|tests/(e2e|services)/iis/.*\.ps(m)?1|scripts/(ci|powershell)/.*\.ps1|\.config/windows-e2e\.json)$'
+        pass_filenames: false
+      - id: terraform
+        name: Terraform validation and mocked pool plans
+        entry: poetry run python -m scripts.check terraform
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: helm
+        name: Helm capacity properties and native resource schemas
+        entry: poetry run python -m scripts.check helm
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: documentation-contents
+        name: Maintain README contents
+        entry: poetry run python scripts/documentation/update-contents.py
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: docs
+        name: Generated chart documentation and values schema
+        entry: poetry run python -m scripts.check docs
+        language: system
+        pass_filenames: false
+        always_run: true

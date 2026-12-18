@@ -1,0 +1,83 @@
+{{- include "outsystems.validate" . }}
+{{- if .Values.sql.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  namespace: {{ .Values.namespaces.sql }}
+  name: sql-writer
+spec:
+  serviceName: sql-writer
+  replicas: 1
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sql-writer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sql-writer
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 0
+        fsGroup: 10001
+      {{- include "outsystems.placement" (dict "os" "linux" "role" "sql-write") | nindent 6 }}
+      containers:
+        - name: sql
+          image: {{ .Values.sql.image | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: sql
+              containerPort: 1433
+          env:
+            - name: ACCEPT_EULA
+              value: 'Y'
+            - name: MSSQL_PID
+              value: Developer
+            - name: MSSQL_SA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.sql.credentialsSecret }}
+                  key: sa-password
+          resources:
+            {{- toYaml .Values.sql.resources | nindent 12 }}
+          startupProbe:
+            tcpSocket:
+              port: sql
+            failureThreshold: 60
+            periodSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: sql
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: sql
+            failureThreshold: 6
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /var/opt/mssql
+      {{- if .Values.backups.enabled }}
+            - name: backup-staging
+              mountPath: /var/opt/mssql/backup
+      volumes:
+        - name: backup-staging
+          persistentVolumeClaim:
+            claimName: {{ .Values.backups.staging.claimName }}
+      {{- end }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: {{ .Values.sql.storageClass }}
+        resources:
+          requests:
+            storage: {{ .Values.sql.storage }}
+{{- end }}

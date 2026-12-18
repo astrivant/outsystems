@@ -1,0 +1,105 @@
+[tool.poetry]
+name = "outsystems"
+version = "0.1.0"
+license = "Apache-2.0"
+description = "Queued order collection and cached SQL reads for OutSystems"
+packages = [{include = "outsystems", from = "pkg"}]
+homepage = "https://astrivant.github.io/outsystems/"
+repository = "https://github.com/astrivant/outsystems"
+documentation = "https://github.com/astrivant/outsystems/blob/main/docs/api.md"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Intended Audience :: System Administrators",
+    "Operating System :: POSIX :: Linux",
+    "Framework :: Flask",
+    "Topic :: System :: Distributed Computing",
+]
+
+[tool.poetry.scripts]
+outsystems = "outsystems.cli:main"
+
+[tool.poetry.dependencies]
+python = ">=3.14,<3.16"
+attrs = "25.4.0"
+cattrs = "26.2.1"
+Flask = "3.1.3"
+waitress = "3.0.2"
+confluent-kafka = "2.16.2"
+mssql-python = "1.19.0"
+redis = "8.2.0"
+prometheus-client = "0.26.0"
+google-cloud-storage = "3.18.1"
+
+[tool.poetry.group.dev.dependencies]
+types-waitress = "3.0.1.20261202"
+hypothesis-helm = "2.0.0"
+# jsonschema generation still uses the many API present in this compatible Hypothesis patch.
+hypothesis = "6.170.5"
+pytest = "9.1.1"
+PyYAML = "6.0.3"
+ruff = "0.17.1"
+pre-commit = "4.7.0"
+psutil = "7.2.2"
+mypy = "2.4.1"
+pydoclint = "0.12.0"
+pydocstyle = "6.3.0"
+types-pyyaml = "6.0.12.20261206"
+types-psutil = "7.2.2.20261206"
+ruamel-yaml = "0.18.17"
+shellcheck-py = "0.11.0.1"
+shfmt-py = "4.3.0"
+grafana-foundation-sdk = "1769699998!10.1.0"
+pytest-cov = "7.1.0"
+coverage = "7.18.0"
+actionlint-py = "1.7.12.25"
+pip-audit = "2.10.1"
+openapi-spec-validator = "0.9.0"
+types-jsonschema = "4.26.0.20261006"
+[tool.poetry.group.benchmark.dependencies]
+outsystems-client = {path = "pkg/outsystems-client", develop = true}
+
+[tool.ruff]
+line-length = 140
+target-version = "py314"
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "D"]
+ignore = ["D200", "D202", "D212"]
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+strict = true
+mypy_path = ".config/typing"
+python_version = "3.14"
+exclude = [".cache", ".venv"]
+
+[tool.pydocstyle]
+convention = "google"
+add-select = ["D213"]
+add-ignore = ["D200", "D202", "D212"]
+
+[tool.pydoclint]
+allow-init-docstring = true
+style = "google"
+arg-type-hints-in-docstring = true
+arg-type-hints-in-signature = true
+check-return-types = true
+skip-checking-short-docstrings = false
+
+[build-system]
+requires = ["poetry-core==2.5.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.coverage.run]
+source = ["pkg/outsystems", "pkg/outsystems-client/outsystems_client"]
+relative_files = true
+data_file = ".cache/coverage/.coverage"
+
+[tool.coverage.report]
+show_missing = true

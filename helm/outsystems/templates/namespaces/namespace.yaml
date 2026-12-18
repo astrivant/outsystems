@@ -1,0 +1,14 @@
+{{- include "outsystems.validate" . }}
+{{- if .Values.namespaces.create }}
+{{- range $namespace := (include "outsystems.applicationNamespaces" . | fromYamlArray) }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $namespace | quote }}
+  annotations:
+    helm.sh/resource-policy: keep
+  labels:
+    app.kubernetes.io/part-of: outsystems
+{{- end }}
+{{- end }}

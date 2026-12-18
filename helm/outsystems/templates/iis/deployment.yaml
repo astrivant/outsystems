@@ -1,0 +1,124 @@
+{{- include "outsystems.validate" . }}
+{{- if .Values.workloads.enabled }}
+{{- range $role := list "read" "write" }}
+{{- $tier := index $.Values.iis $role }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: {{ $.Values.namespaces.iis }}
+  name: iis-{{ $role }}
+  labels:
+    app.kubernetes.io/name: iis
+    app.kubernetes.io/component: {{ $role }}
+spec:
+  replicas: {{ $tier.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: {{ $.Values.iis.surge }}
+      maxUnavailable: {{ ternary 1 0 (eq (int $.Values.iis.surge) 0) }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: iis
+      app.kubernetes.io/component: {{ $role }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: iis
+        app.kubernetes.io/component: {{ $role }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      {{- include "outsystems.placement" (dict "os" "windows" "role" (printf "iis-%s" $role)) | nindent 6 }}
+      containers:
+        - name: iis
+          image: {{ $.Values.iis.image | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: {{ $.Values.iis.port }}
+          env:
+            - name: IIS_IP_ADDRESS
+              value: {{ $.Values.iis.bindAddress | quote }}
+            - name: IIS_PORT
+              value: {{ $.Values.iis.port | quote }}
+            - name: SQL_TARGET_ROLE
+              value: {{ ternary "sql-read" "sql-write" (and (eq $role "read") (ne $.Values.iis.readServer "")) | quote }}
+            - name: OUTSYSTEMS_ROLE
+              value: {{ $role | quote }}
+            - name: IIS_WORKER_PROCESSES
+              value: {{ $.Values.iis.runtime.workerProcesses | quote }}
+            - name: IIS_MAX_WORKER_PROCESSES
+              value: {{ $.Values.iis.runtime.maxWorkerProcesses | quote }}
+            - name: IIS_MIN_WORKER_MEMORY_MIB
+              value: {{ $.Values.iis.runtime.minimumWorkerMemoryMiB | quote }}
+            - name: IIS_MEMORY_RESERVE_PERCENT
+              value: {{ $.Values.iis.runtime.memoryReservePercent | quote }}
+            - name: IIS_CPU_LIMIT_MILLICORES
+              valueFrom:
+                resourceFieldRef:
+                  containerName: iis
+                  resource: limits.cpu
+                  divisor: 1m
+            - name: IIS_MEMORY_LIMIT_BYTES
+              valueFrom:
+                resourceFieldRef:
+                  containerName: iis
+                  resource: limits.memory
+                  divisor: '1'
+            - name: IIS_ADMISSION_MODE
+              value: {{ $.Values.iis.runtime.admission.mode | quote }}
+            - name: IIS_ADMISSION_MINIMUM
+              value: {{ $.Values.iis.runtime.admission.minimum | quote }}
+            - name: IIS_ADMISSION_INITIAL
+              value: {{ $.Values.iis.runtime.admission.initial | quote }}
+            - name: IIS_ADMISSION_MAXIMUM_STEP
+              value: {{ $.Values.iis.runtime.admission.maximumStep | quote }}
+            - name: IIS_ADMISSION_QUEUE_LIMIT
+              value: {{ $.Values.iis.runtime.admission.queueLimit | quote }}
+            - name: IIS_ADMISSION_INTERVAL_SECONDS
+              value: {{ $.Values.iis.runtime.admission.intervalSeconds | quote }}
+            - name: IIS_ADMISSION_KP
+              value: {{ $.Values.iis.runtime.admission.kp | quote }}
+            - name: IIS_ADMISSION_KI
+              value: {{ $.Values.iis.runtime.admission.ki | quote }}
+            - name: IIS_ADMISSION_KD
+              value: {{ $.Values.iis.runtime.admission.kd | quote }}
+            - name: IIS_ADMISSION_DEADBAND
+              value: {{ $.Values.iis.runtime.admission.deadband | quote }}
+            - name: IIS_ADMISSION_CPU_CEILING
+              value: {{ $.Values.iis.runtime.admission.cpuCeiling | quote }}
+            - name: IIS_ADMISSION_MEMORY_CEILING
+              value: {{ $.Values.iis.runtime.admission.memoryCeiling | quote }}
+            - name: IIS_ADMISSION_TARGET_MILLISECONDS
+              value: {{ $tier.targetLatencyMilliseconds | quote }}
+            - name: SQL_POD_CONNECTION_LIMIT
+              value: {{ $.Values.iis.connectionPool | quote }}
+            - name: SQL_SERVER
+              value: {{ ternary $.Values.iis.readServer (printf "sql-writer.%s.svc.cluster.local" $.Values.namespaces.sql) (and (eq $role "read") (ne $.Values.iis.readServer "")) | quote }}
+            - name: SQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.iis.sqlSecret }}
+                  key: {{ $role }}-password
+          resources:
+            {{- toYaml $.Values.iis.resources | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /startupz
+              port: http
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+{{- end }}
+{{- end }}

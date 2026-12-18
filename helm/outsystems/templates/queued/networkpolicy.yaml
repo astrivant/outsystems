@@ -1,0 +1,37 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.queued.enabled .Values.network.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: queued-boundaries
+  namespace: {{ .Values.namespaces.iis | quote }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: queued
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        {{- range .Values.network.gatewaySources }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+        {{- end }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.network.monitoringNamespace | quote }}
+        {{- if .Values.load.enabled }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.network.generatorNamespace | quote }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: load-generator
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.queued.port }}
+  egress:
+    {{- toYaml .Values.queued.dependencyEgress | nindent 4 }}
+{{- end }}

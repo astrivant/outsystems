@@ -1,0 +1,23 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.network.enabled (or .Values.namespaces.includeGenerator .Values.load.enabled) }}
+{{- if .Values.network.generatorVip }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: generator-public-https
+  namespace: {{ .Values.network.generatorNamespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: load-generator
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: {{ .Values.network.generatorVip | quote }}
+      ports:
+        - protocol: TCP
+          port: 443
+{{- end }}
+{{- end }}

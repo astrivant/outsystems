@@ -1,0 +1,22 @@
+{
+  "name": "orders-smoke",
+  "question": "Do ordinary orders reach durable receipts while preserving inventory decisions?",
+  "kind": "elastic",
+  "requirements": [
+    "orders",
+    "durable-receipts",
+    "stock-decisions"
+  ],
+  "stages": [
+    {
+      "name": "mixed",
+      "requests": 20,
+      "concurrency": 4,
+      "rate": 5,
+      "read_fraction": 0.75,
+      "write_kind": "orders"
+    }
+  ],
+  "max_failure_fraction": 0.01,
+  "max_p95_seconds": 2.0
+}

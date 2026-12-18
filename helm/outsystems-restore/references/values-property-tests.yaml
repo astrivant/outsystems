@@ -1,0 +1,20 @@
+## @section Manual restore properties
+## @param image [string] Immutable private worker image including @sha256
+## @param restore.manifest [string] Explicit immutable final manifest object in the backup bucket
+## @param restore.confirmDatabase [string] Exact target database confirmation
+## @param restore.replaceExisting [boolean] Explicit approval to replace the live target
+## @param restore.writesQuiesced [boolean] Operator confirmation that application writers and the backup CronJob are suspended
+## @param storage.bucket [string] Private archive bucket
+## @param serviceAccount.gcpEmail [string] Read-only Google service-account identity from Terraform
+
+# Synthetic renderer input. Live targets and credentials are supplied through protected configuration.
+image: example.invalid/recovery@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+restore:
+  manifest: database/manifests/synthetic.json
+  confirmDatabase: outsystems
+  replaceExisting: true
+  writesQuiesced: true
+storage:
+  bucket: synthetic-database-archives
+serviceAccount:
+  gcpEmail: restore@synthetic-project.iam.gserviceaccount.com

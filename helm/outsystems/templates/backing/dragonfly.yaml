@@ -1,0 +1,38 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.backing.enabled .Values.backing.cache.enabled }}
+{{- $cache := .Values.backing.cache }}
+apiVersion: dragonflydb.io/v1alpha1
+kind: Dragonfly
+metadata:
+  name: {{ $cache.name | quote }}
+  namespace: {{ .Values.namespaces.iis | quote }}
+spec:
+  replicas: {{ $cache.replicas }}
+  image: {{ $cache.image | quote }}
+  authentication:
+    passwordFromSecret:
+      name: {{ $cache.passwordSecret | quote }}
+      key: {{ $cache.passwordKey }}
+  args:
+    - {{ printf "--maxmemory=%s" $cache.maxMemory | quote }}
+  resources:
+    {{- toYaml $cache.resources | nindent 4 }}
+  {{- include "outsystems.placement" (dict "os" "linux" "role" "sql-services") | nindent 2 }}
+  podMetadata:
+    labels:
+      app.kubernetes.io/name: dragonfly
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: dragonfly
+          topologyKey: kubernetes.io/hostname
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: topology.kubernetes.io/zone
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/name: dragonfly
+{{- end }}

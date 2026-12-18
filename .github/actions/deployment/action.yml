@@ -1,0 +1,43 @@
+name: Execute the protected deployment plan operation
+description: Mask protected inputs, mint the separate keyless deployer and execute an immutable plan coordinate
+inputs:
+  operation:
+    description: plan or independently reviewed apply
+    required: true
+  target:
+    description: cluster or platform Terraform state owner
+    required: true
+  phase:
+    description: cluster or ordered platform frontier
+    required: true
+  plan-sha256:
+    description: Independently reviewed binary plan identity for apply
+    required: false
+    default: ''
+  source-sha:
+    description: Exact verified source commit selected by the caller
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Mask protected configuration fields
+      shell: bash
+      run: .venv/bin/python -m scripts.deployment mask
+    - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+      with:
+        workload_identity_provider: ${{ fromJSON(env.GKE_LAB_CONFIGURATION).workload_identity_provider }}
+        service_account: ${{ fromJSON(env.GKE_LAB_CONFIGURATION).deployer }}
+        create_credentials_file: true
+    - name: Execute the finite reviewed operation
+      shell: bash
+      env:
+        OPERATION: ${{ inputs.operation }}
+        TARGET: ${{ inputs.target }}
+        PHASE: ${{ inputs.phase }}
+        PLAN_SHA256: ${{ inputs.plan-sha256 }}
+        SOURCE_SHA: ${{ inputs.source-sha }}
+      run: |
+        set -euo pipefail
+        receipt=$(.venv/bin/python -m scripts.deployment "$OPERATION" --target "$TARGET" --phase "$PHASE" --source "$SOURCE_SHA" --plan-sha256 "$PLAN_SHA256")
+        printf '%s\n' "$receipt"
+        printf 'Deployment %s receipt: `%s`\n' "$OPERATION" "$receipt" >> "$GITHUB_STEP_SUMMARY"

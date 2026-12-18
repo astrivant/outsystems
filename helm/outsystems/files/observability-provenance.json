@@ -1,0 +1,35 @@
+{
+  "outputs": {
+    "files/dashboards/node-groups.json": "bf2020f0834648c5e7ee5cd46b04118bfad5a2c82d6a21a98ffd4be58ada296d",
+    "files/dashboards/scaling.json": "0df98c1598fea711720c13ff93bd1ba87a2c841c45112fda3d01553315da8799",
+    "files/dashboards/traffic-map.json": "61fd1fbbec0b23c7f172cdeda81545e4bb4bf575befd2eed293593d94a45ac36",
+    "files/recording-rules.yaml": "efc393026f389bb836f6b92b244bf02e9fffc337184b6e42617a0b1ed6564a21",
+    "files/service-inventory.json": "3e0ed4d6b8cc46984d162bf5bf41286f24195ae6a44470a1333721cd86f469ec"
+  },
+  "sources": {
+    ".config/observability-palette.json": "8ef68c23a36433b74927a5893142f12ab27ae4c9a68ffb4441cc225eb3534b66",
+    ".config/observability.json": "969b732934a7e37bd5011eb4f49f78d0c9533702241d520cfcb35cc6ed0483cb",
+    "helm/outsystems/files/load/mixed-1000.json": "15da33f2565c0b384f23eb7ed5cd0f13609e402ba1e2afa18cf4f4db78e015d9",
+    "helm/outsystems/files/load/orders-smoke.json": "39b3f4f63209289505d2ed1a3614110c5a9383b206481a351e4e8c2be0746365",
+    "helm/outsystems/files/load/outer-autoscaling.json": "b71ffba562e821d2ba9ab19f385bce6388d29481761ed55a78f577e578d8b8da",
+    "helm/outsystems/files/load/smoke.json": "fb1405e2e5fb6b8968bc1637bbc3648d344c73f7c801bb250d46b5d454dc23c1",
+    "helm/outsystems/files/load/strong-cached-read.json": "895e3042bd60c2f6b379e26b4eb7544471d7103d108fa358fab4d0586dcdced8",
+    "helm/outsystems/files/load/strong-read.json": "9afae9c42ef8dc08697fc6544e88f8b70aa5183cbfe22eeaa25fa0962b123a2f",
+    "helm/outsystems/files/load/strong-write.json": "a1f3b3a0c72759b5bdf82314f65b6b16e7879660a00dc18a724c08e10e21294f",
+    "helm/outsystems/files/load/traffic-cycle.json": "3356c6dc01056d36cce5584cac6594db59d8447b61aec0d33568879de7308068",
+    "helm/outsystems/files/load/traffic-knee.json": "d5e0edccd4d60f63bcb4b238d7c344020f1c4b2bbd4e4d7b3a1a52193c6bff62",
+    "helm/outsystems/files/load/weak-cached-read.json": "eb9f7f1b2fd7180454dfa31c1e3bf4cf416d6c195af6c190c342f95e68132b3f",
+    "helm/outsystems/files/load/weak-read.json": "96620cea042f61471ea1a90767cbb985b9bb7135696f00c7e0617531b10f1f2d",
+    "helm/outsystems/files/load/weak-write.json": "2ce50e00814da0d76f09c063d758ae2c7e8c2ad07e9c2b3b7cfa3171b05e6138",
+    "scripts/observability/__init__.py": "9b8a99a62b07dcaae5bf09796df485004d16fdd5603f85ba8ee547ea24be5f10",
+    "scripts/observability/__main__.py": "51e533a3b19c7367af03137fb2ed7809b08fe7afac573f6f8146668717347b65",
+    "scripts/observability/contracts.py": "a52eac8008f6143e96b7a4c7d8770e5f66a1ea5a226de78ca7cfa299a5f7cf20",
+    "scripts/observability/native.py": "b864bc4b3ee5d8e538bde2a75eb00e3efd6311a17de3ac22ddd8ce84dfa957f4",
+    "scripts/observability/render.py": "8f1e4775aea97f9119973ec55bf88e0ab5a6638fcd13608fcb2438c2204a6e47",
+    "scripts/observability/rules.py": "ba7d9481b4c463b789efb69f9076d1f748989940a893c881e7f004b51ec2b1d5",
+    "scripts/observability/vendor.py": "3e4ad05e2b50d010d17380ca1384657c1875ec8d68efdc84a43497ad376fac45",
+    "scripts/observability/views.py": "b6b16668b2b63c170bc6027720ccf518c2d8133465c1b461b4a18a7fc9919e5a",
+    "terraform/modules/cluster/files/pools.json": "802660d60ab2e63f1323954f594334e97ed0bd105a03fa2db618271791485120"
+  },
+  "version": 1
+}

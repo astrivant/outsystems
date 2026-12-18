@@ -1,0 +1,106 @@
+{{- include "outsystems.validate" . }}
+{{- if .Values.load.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "outsystems.loadName" . }}
+  namespace: {{ .Values.network.generatorNamespace }}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: {{ .Values.load.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: {{ .Values.load.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: load-generator
+        app.kubernetes.io/component: {{ .Values.load.profile }}
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      {{- include "outsystems.placement" (dict "os" "linux" "role" "load") | nindent 6 }}
+      containers:
+        - name: load
+          image: {{ .Values.load.image | quote }}
+          args:
+            - benchmark
+            - run
+            - --profile
+            - /profiles/profile.json
+            - --capacity
+            - {{ .Values.load.capacity | quote }}
+            - --capacity-unit
+            - {{ .Values.load.capacityUnit | quote }}
+            - --study-id
+            - {{ .Values.load.studyId | quote }}
+            - --controller
+            - {{ .Values.load.controller | quote }}
+            - --client
+            - {{ .Values.load.client | quote }}
+            - --target
+            - {{ .Values.load.target | quote }}
+            - --trial
+            - {{ .Values.load.trial | quote }}
+            - --seed
+            - {{ .Values.load.seed | quote }}
+            - --deadline-seconds
+            - {{ sub .Values.load.activeDeadlineSeconds (add .Values.load.holdSeconds 120) | quote }}
+            - --hold-seconds
+            - {{ .Values.load.holdSeconds | quote }}
+            - --report
+            - /reports/{{ include "outsystems.loadName" . }}.json
+          envFrom:
+            - secretRef:
+                name: {{ .Values.load.configurationSecret }}
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: OUTSYSTEMS_STACK
+              value: {{ .Values.monitoring.stack | quote }}
+            - name: OUTSYSTEMS_LOAD_ALLOW_WRITES
+              value: {{ .Values.load.allowWrites | quote }}
+            - name: OUTSYSTEMS_BENCHMARK_BIND_ADDRESS
+              value: {{ .Values.load.bindAddress | quote }}
+            - name: OUTSYSTEMS_BENCHMARK_PORT
+              value: {{ .Values.load.metricsPort | quote }}
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.load.metricsPort }}
+          resources:
+            {{- toYaml .Values.load.resources | nindent 12 }}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: profiles
+              mountPath: /profiles
+              readOnly: true
+            - name: reports
+              mountPath: /reports
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: profiles
+          configMap:
+            name: {{ include "outsystems.loadName" . }}
+        - name: reports
+          persistentVolumeClaim:
+            claimName: {{ default "load-reports" .Values.load.reports.existingClaim }}
+        - name: temporary
+          emptyDir:
+            sizeLimit: 64Mi
+{{- end }}

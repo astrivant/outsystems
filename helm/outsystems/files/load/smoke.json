@@ -1,0 +1,22 @@
+{
+  "name": "smoke",
+  "question": "Do reads, durable stock corrections and timing evidence survive the complete route?",
+  "kind": "elastic",
+  "requirements": [
+    "read-write-routing",
+    "durable-receipts",
+    "sql-budget",
+    "timing-coverage"
+  ],
+  "stages": [
+    {
+      "name": "mixed",
+      "requests": 40,
+      "concurrency": 4,
+      "rate": 5,
+      "read_fraction": 0.75
+    }
+  ],
+  "max_failure_fraction": 0.01,
+  "max_p95_seconds": 2.0
+}

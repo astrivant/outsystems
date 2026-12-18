@@ -1,0 +1,23 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.queued.enabled }}
+{{- range $role := list "read" "write" "collector" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: queued-{{ $role }}
+  namespace: {{ $.Values.namespaces.iis | quote }}
+  labels:
+    app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role | quote }}
+    app.kubernetes.io/component: {{ $role }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: {{ include "outsystems.queuedApp" $role | quote }}
+    app.kubernetes.io/component: {{ $role }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+{{- end }}
+{{- end }}

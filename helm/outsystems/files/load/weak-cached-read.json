@@ -1,0 +1,22 @@
+{
+  "name": "weak-cached-read",
+  "question": "How does cache-backed read capacity scale under the same declared work geometry?",
+  "kind": "weak",
+  "requirements": [
+    "weak-scaling",
+    "work-per-capacity-unit",
+    "cache-backed-read"
+  ],
+  "stages": [
+    {
+      "name": "measure",
+      "requests": 500,
+      "concurrency": 8,
+      "rate": 0,
+      "read_fraction": 1.0,
+      "fresh_reads": false
+    }
+  ],
+  "max_failure_fraction": 0.01,
+  "max_p95_seconds": 1.0
+}

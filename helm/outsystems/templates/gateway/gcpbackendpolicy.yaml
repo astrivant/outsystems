@@ -1,0 +1,23 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.gateway.enabled }}
+{{- $roles := list "iis-read" "iis-write" }}
+{{- if and .Values.queued.enabled .Values.queued.routeTraffic }}
+{{- $roles = concat $roles (list "queued-read" "queued-write") }}
+{{- end }}
+{{- range $role := $roles }}
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: {{ $role }}
+  namespace: {{ $.Values.namespaces.iis }}
+spec:
+  default:
+    securityPolicy: {{ required "gateway.securityPolicy requires the reviewed Cloud Armor policy" $.Values.gateway.securityPolicy | quote }}
+    timeoutSec: 10
+  targetRef:
+    group: ""
+    kind: Service
+    name: {{ $role }}
+{{- end }}
+{{- end }}

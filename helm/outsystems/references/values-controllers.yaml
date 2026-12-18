@@ -1,0 +1,72 @@
+## @section Core controllers
+## @param workloads.enabled [boolean] Render workload resources after controllers and CRDs are ready
+## @param keda [object] Core controllers settings for keda.
+## @param external-secrets [object] Core controllers settings for external-secrets.
+## @param sealed-secrets [object] Core controllers settings for sealed-secrets.
+## @param kube-prometheus-stack [object] Core controllers settings for kube-prometheus-stack.
+
+# Controller phase after the separately owned CRDs are Established.
+workloads:
+  enabled: false
+keda:
+  enabled: true
+  crds:
+    install: false
+  nodeSelector:
+    outsystems.astrivant.com/class: core
+  tolerations:
+  - key: outsystems.astrivant.com/class
+    operator: Equal
+    value: core
+    effect: NoSchedule
+  operator:
+    replicaCount: 2
+  metricsServer:
+    replicaCount: 2
+  webhooks:
+    replicaCount: 2
+external-secrets:
+  enabled: true
+  installCRDs: false
+  replicaCount: 2
+  leaderElect: true
+  nodeSelector:
+    kubernetes.io/os: linux
+    outsystems.astrivant.com/class: core
+  tolerations:
+  - key: outsystems.astrivant.com/class
+    operator: Equal
+    value: core
+    effect: NoSchedule
+  webhook:
+    replicaCount: 2
+    nodeSelector:
+      kubernetes.io/os: linux
+      outsystems.astrivant.com/class: core
+    tolerations:
+    - key: outsystems.astrivant.com/class
+      operator: Equal
+      value: core
+      effect: NoSchedule
+  certController:
+    replicaCount: 2
+    nodeSelector:
+      kubernetes.io/os: linux
+      outsystems.astrivant.com/class: core
+    tolerations:
+    - key: outsystems.astrivant.com/class
+      operator: Equal
+      value: core
+      effect: NoSchedule
+sealed-secrets:
+  enabled: true
+  nodeSelector:
+    kubernetes.io/os: linux
+    outsystems.astrivant.com/class: core
+  tolerations:
+  - key: outsystems.astrivant.com/class
+    operator: Equal
+    value: core
+    effect: NoSchedule
+kube-prometheus-stack:
+  enabled: false

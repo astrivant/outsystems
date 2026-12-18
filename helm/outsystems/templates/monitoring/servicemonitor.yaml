@@ -1,0 +1,28 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.monitoring.enabled }}
+{{- range $role := list "read" "write" }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: iis-{{ $role }}
+  namespace: {{ $.Values.namespaces.iis }}
+  {{- with $.Values.monitoring.labels }}
+  labels:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: iis
+      app.kubernetes.io/component: {{ $role }}
+  namespaceSelector:
+    matchNames:
+      - {{ $.Values.namespaces.iis }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: {{ $.Values.monitoring.interval }}
+      honorLabels: false
+{{- end }}
+{{- end }}

@@ -1,0 +1,309 @@
+name: Verify workload infrastructure without credentials
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [source, terraform, docs, security]
+    # Public Linux x64 standard runners: 4 vCPU / 16 GiB each; independent validation starts together.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      POETRY_VIRTUALENVS_IN_PROJECT: 'true'
+      PYTHONUNBUFFERED: '1'
+      JOB_STAGE: ${{ matrix.stage }}
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.cache/terraform/providers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - if: matrix.stage == 'source' || matrix.stage == 'docs' || matrix.stage == 'security'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.3'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            .venv
+            .cache/terraform/providers
+            .cache/go/modules
+            .cache/go/build
+          key: outsystems-tools-${{ runner.os }}-${{ runner.arch }}-3.15.3-${{ hashFiles('poetry.lock', 'pyproject.toml', 'pkg/outsystems-client/pyproject.toml', 'terraform/**/.terraform.lock.hcl', '.config/native-tools.json', 'scripts/tools.py') }}
+      - name: Install the locked tooling environment
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/poetry"
+          "$RUNNER_TEMP/poetry/bin/python" -m pip install poetry==2.5.1
+          "$RUNNER_TEMP/poetry/bin/poetry" sync
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+      - name: Install locked JavaScript check dependencies
+        if: matrix.stage == 'source' || matrix.stage == 'docs' || matrix.stage == 'security'
+        run: npm ci
+      - name: Read the checked native tool versions
+        if: matrix.stage == 'terraform'
+        id: native-tools
+        run: .venv/bin/python -m scripts.tools --github-output
+      - if: matrix.stage == 'terraform'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1, Node 24
+        with:
+          terraform_version: ${{ steps.native-tools.outputs.terraform }}
+          terraform_wrapper: false
+      - name: Verify the selected source, Terraform or documentation contract
+        run: |
+          set -euo pipefail
+          flags=()
+          if [[ "$JOB_STAGE" == source ]]; then flags+=(--coverage); fi
+          .venv/bin/python -m scripts.check "$JOB_STAGE" "${flags[@]}"
+      - name: Bind measured coverage to this immutable source
+        if: matrix.stage == 'source'
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: .venv/bin/python -m scripts.coverage --source "$SOURCE_COMMIT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: matrix.stage == 'source'
+        with:
+          name: python-runtime-coverage
+          path: .cache/coverage/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: matrix.stage == 'security' && always()
+        with:
+          name: universal-dependency-audit
+          path: |
+            .cache/validation/python-audit.json
+            .cache/validation/dependency-requirements.txt
+          if-no-files-found: error
+          retention-days: 7
+  trivy:
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB; independent, credential-free source scanning.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/trivy
+        with:
+          scan-type: fs
+          report-name: source
+  versions:
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB; read-only public metadata.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.discovery.outputs.matrix }}
+      schema-revision: ${{ steps.discovery.outputs.schema-revision }}
+    env:
+      POETRY_VIRTUALENVS_IN_PROJECT: 'true'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.3'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .venv
+          key: outsystems-tools-${{ runner.os }}-${{ runner.arch }}-3.15.3-${{ hashFiles('poetry.lock', 'pyproject.toml', 'pkg/outsystems-client/pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
+      - name: Install the locked discovery environment
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/poetry"
+          "$RUNNER_TEMP/poetry/bin/python" -m pip install poetry==2.5.1
+          "$RUNNER_TEMP/poetry/bin/poetry" sync
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .cache/schemas/matrix.json
+          key: gke-metadata-${{ hashFiles('.config/schemas/**', 'scripts/schemas/**', 'scripts/downloads.py', 'poetry.lock') }}-current
+          restore-keys: |
+            gke-metadata-${{ hashFiles('.config/schemas/**', 'scripts/schemas/**', 'scripts/downloads.py', 'poetry.lock') }}-
+      - name: Freeze three current GKE minor and patch targets
+        id: discovery
+        # Runtime validates the observation epoch and source identities even after a cache restore.
+        run: .venv/bin/python -m scripts.schemas resolve --github-output
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .cache/schemas/matrix.json
+          key: gke-metadata-${{ hashFiles('.config/schemas/**', 'scripts/schemas/**', 'scripts/downloads.py', 'poetry.lock') }}-${{ steps.discovery.outputs.cache-key }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: gke-schema-matrix
+          path: .cache/schemas/matrix.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+  charts:
+    needs: versions
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
+    # Public Linux x64 standard runners: 4 vCPU / 16 GiB per compatibility coordinate.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      POETRY_VIRTUALENVS_IN_PROJECT: 'true'
+      PYTHONUNBUFFERED: '1'
+      KUBERNETES_VERSION: ${{ matrix.kubernetes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.3'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .venv
+          key: outsystems-tools-${{ runner.os }}-${{ runner.arch }}-3.15.3-${{ hashFiles('poetry.lock', 'pyproject.toml', 'pkg/outsystems-client/pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
+      - name: Install the locked chart environment
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/poetry"
+          "$RUNNER_TEMP/poetry/bin/python" -m pip install poetry==2.5.1
+          "$RUNNER_TEMP/poetry/bin/poetry" sync
+      - name: Resolve declared native tool versions
+        id: native-tools
+        run: .venv/bin/python -m scripts.tools --github-output
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0, Node 24
+        with:
+          go-version: ${{ steps.native-tools.outputs.go }}
+          cache: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0, Node 24
+        with:
+          version: ${{ steps.native-tools.outputs.helm }}
+          checksum-policy: required
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: gke-schema-matrix
+          path: .cache/schemas
+      - name: Restore immutable upstream schema and native verification caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            .cache/go
+            .cache/tools/prometheus
+            .cache/crd-licenses
+            .cache/schemas/upstream
+          key: outsystems-schemas-${{ runner.os }}-${{ runner.arch }}-${{ matrix.kubernetes }}-${{ needs.versions.outputs.schema-revision }}-${{ hashFiles('.config/observability-tools.json', 'scripts/observability/native.py', '.config/native-tools.json', '.config/crd-sources.lock.json', 'scripts/schemas/**', 'poetry.lock') }}
+      - name: Verify chart properties and all served CRD schemas
+        # Both validators consume the same exact patch and frozen upstream schema commit.
+        # GKE regional admission and mixed-OS runtime acceptance remain rollout checks.
+        run: .venv/bin/python -m scripts.check helm --kubernetes-version "$KUBERNETES_VERSION"
+      - name: Retain source-bound compatibility reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: helm-${{ matrix.kubernetes }}-${{ github.run_attempt }}
+          path: |
+            .cache/schemas/matrix.json
+            .cache/validation/helm/${{ matrix.kubernetes }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+  recovery:
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB; SQL is capped at 2 vCPU / 2 GiB.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      POETRY_VIRTUALENVS_IN_PROJECT: 'true'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.3'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .venv
+          key: outsystems-tools-${{ runner.os }}-${{ runner.arch }}-3.15.3-${{ hashFiles('poetry.lock', 'pyproject.toml', 'pkg/outsystems-client/pyproject.toml', 'terraform/**/.terraform.lock.hcl') }}
+      - name: Install the locked native recovery test environment
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/poetry"
+          "$RUNNER_TEMP/poetry/bin/python" -m pip install poetry==2.5.1
+          "$RUNNER_TEMP/poetry/bin/poetry" sync
+      - name: Install the SQL client system libraries
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libltdl7 libgssapi-krb5-2
+      - name: Verify committed SQL changes through full and log restore
+        run: .venv/bin/python -m pytest tests/backups/test_native.py tests/client/test_native.py --native-sql -q --log-cli-level=INFO
+  backup-image:
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [backup, load, api]
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB per role; independent native image and help probes.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build and smoke both Linux image targets
+        env:
+          IMAGE_ROLE: ${{ matrix.role }}
+        run: |
+          set -euo pipefail
+          docker build --progress=plain --file "services/$IMAGE_ROLE/Dockerfile" --target production --tag "outsystems-$IMAGE_ROLE:verification" .
+          if [[ "$IMAGE_ROLE" == load ]]; then
+            docker run --rm --read-only --tmpfs /tmp "outsystems-$IMAGE_ROLE:verification" benchmark --help
+            docker run --rm --read-only --tmpfs /tmp --entrypoint python "outsystems-$IMAGE_ROLE:verification" -c 'import outsystems_client; assert "/build/" not in outsystems_client.__file__'
+          elif [[ "$IMAGE_ROLE" == api ]]; then
+            docker run --rm --read-only --tmpfs /tmp "outsystems-$IMAGE_ROLE:verification" api --help
+            docker run --rm --read-only --tmpfs /tmp "outsystems-$IMAGE_ROLE:verification" consumer --help
+          else
+            docker run --rm --read-only --tmpfs /tmp "outsystems-$IMAGE_ROLE:verification" database --help
+          fi
+          docker build --progress=plain --file "services/$IMAGE_ROLE/Dockerfile" --target development --tag "outsystems-$IMAGE_ROLE:development" .
+          docker run --rm --read-only --network none --tmpfs /tmp "outsystems-$IMAGE_ROLE:development" --help
+          docker run --rm --read-only --network none --tmpfs /tmp \
+            --mount "type=bind,src=$PWD/tests/services/python/check-import.py,dst=/run/check-import.py,readonly" \
+            --entrypoint /usr/bin/tini "outsystems-$IMAGE_ROLE:development" \
+            -- python /run/check-import.py --expected-root /workspace/pkg
+      - name: Scan the built production image
+        uses: ./.github/actions/trivy
+        with:
+          scan-type: image
+          image-ref: outsystems-${{ matrix.role }}:verification
+          report-name: ${{ matrix.role }}
+
+  client:
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB; standalone wheels and credential-free SDK tests.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.14.11', '3.15.3']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: poetry.lock
+      - name: Build and install the standalone client
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/client"
+          "$RUNNER_TEMP/client/bin/python" -m pip install ./pkg/outsystems-client pytest==9.1.1 hypothesis==6.170.5
+          "$RUNNER_TEMP/client/bin/python" -m pip check
+          "$RUNNER_TEMP/client/bin/python" -m pytest tests/client/test_client.py -q

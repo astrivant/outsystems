@@ -1,0 +1,49 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled (eq .Values.iisAutoscaling.mode "keda") }}
+{{- range $role := list "read" "write" }}
+{{- $tier := index $.Values.iis $role }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: iis-{{ $role }}
+  namespace: {{ $.Values.namespaces.iis }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: iis-{{ $role }}
+  pollingInterval: {{ $.Values.iisAutoscaling.pollingInterval }}
+  cooldownPeriod: {{ $.Values.iisAutoscaling.cooldownPeriod }}
+  minReplicaCount: {{ $tier.replicas }}
+  maxReplicaCount: {{ $tier.maxReplicas }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 300
+        scaleUp:
+          stabilizationWindowSeconds: 30
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 60
+  triggers:
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: {{ $.Values.iis.cpuPercent | quote }}
+    - type: memory
+      metricType: Utilization
+      metadata:
+        value: {{ $.Values.iis.memoryPercent | quote }}
+    {{- if $.Values.iisAutoscaling.prometheus.enabled }}
+    - type: prometheus
+      metricType: AverageValue
+      metadata:
+        serverAddress: {{ $.Values.iisAutoscaling.prometheus.serverAddress | quote }}
+        query: {{ index $.Values.iisAutoscaling.prometheus (printf "%sQuery" $role) | quote }}
+        threshold: {{ $.Values.iisAutoscaling.prometheus.threshold | quote }}
+    {{- end }}
+{{- end }}
+{{- end }}

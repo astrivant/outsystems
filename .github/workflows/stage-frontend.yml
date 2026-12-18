@@ -1,0 +1,146 @@
+name: Verify the static preview and native containers
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  verify:
+    timeout-minutes: 15
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24.22.3"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: relay-supply-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  browser:
+    name: Exercise the browser preview
+    needs: verify
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB; independent of native image consumers.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: relay-supply-dist
+          path: dist
+      - run: npx playwright install --with-deps chromium firefox
+      - run: npm run test:e2e
+      - name: Retain browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: browser-test-results
+          path: .cache/playwright/test-results/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  nginx:
+    name: Build and test Linux nginx
+    needs: verify
+    # Public Linux x64 standard runner: 4 vCPU / 16 GiB.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: relay-supply-dist
+          path: dist
+      - name: Build the Linux service
+        run: docker build --file services/nginx/Dockerfile --tag relay-demo:nginx .
+      - name: Scan the built nginx image
+        uses: ./.github/actions/trivy
+        with:
+          scan-type: image
+          image-ref: relay-demo:nginx
+          report-name: nginx
+      - name: Exercise the Linux service
+        run: bash tests/services/nginx/test-service.sh --image relay-demo:nginx
+
+  iis:
+    name: Build and test Windows IIS with real SQL
+    needs: verify
+    # Public Windows x64 standard runner: 4 vCPU / 16 GiB, LTSC 2022 process isolation.
+    # SQL Express is capped at 512 MiB; four browser/viewport projects share one serial worker.
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24.22.3"
+          cache: npm
+      - name: Install locked browser tooling
+        run: npm ci
+      - name: Parse and lint Windows e2e scripts
+        shell: pwsh
+        run: ./scripts/ci/Test-PowerShell.ps1
+      - name: Install the pinned Chromium and Firefox builds
+        run: npx playwright install chromium firefox
+      - name: Start and verify the hosted Windows Docker service
+        shell: pwsh
+        timeout-minutes: 2
+        run: ./scripts/ci/Start-WindowsDocker.ps1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: relay-supply-dist
+          path: dist
+      - name: Build the Windows service
+        shell: pwsh
+        run: |
+          docker build --isolation=process --file services/iis/Dockerfile --tag relay-demo:iis .
+          if ($LASTEXITCODE -ne 0) { throw 'IIS image build failed.' }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.3'
+      - name: Install the standalone Python API client
+        shell: powershell
+        run: |
+          python -m venv "$env:RUNNER_TEMP/outsystems-client"
+          if ($LASTEXITCODE -ne 0) { throw 'Client environment creation failed.' }
+          & "$env:RUNNER_TEMP/outsystems-client/Scripts/python.exe" -m pip install ./pkg/outsystems-client pytest==9.1.1
+          if ($LASTEXITCODE -ne 0) { throw 'Client installation failed.' }
+      - name: Exercise the Windows service
+        timeout-minutes: 7
+        shell: pwsh
+        run: |
+          ./tests/services/iis/Test-Service.ps1 -Image relay-demo:iis -WorkerProcesses 1
+          ./tests/services/iis/Test-Service.ps1 -Image relay-demo:iis -WorkerProcesses 2 -Automatic
+      - name: Exercise browser to IIS to real SQL
+        shell: powershell
+        timeout-minutes: 20
+        run: ./tests/e2e/iis/Test-EndToEnd.ps1 -Image relay-demo:iis -ClientPython "$env:RUNNER_TEMP/outsystems-client/Scripts/python.exe"
+      - name: Release owned Windows e2e resources
+        if: always()
+        timeout-minutes: 3
+        shell: powershell
+        run: ./tests/e2e/iis/Stop-Fixture.ps1
+      - name: Retain Windows e2e failure evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-iis-sql-failure
+          path: .cache/iis-e2e/evidence/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 1

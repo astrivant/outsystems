@@ -1,0 +1,34 @@
+## @section Adaptive IIS pools and replica scaling
+## @param workloads.enabled [boolean] Render workload resources after controllers and CRDs are ready
+## @param iis.runtime.admission.mode [string] pid adjusts application request slots; static holds the configured initial slots
+## @param iis.runtime.admission.minimum [integer] Minimum request slots per worker, within its SQL share
+## @param iis.runtime.admission.initial [integer] Initial request-slot hint capped by the worker SQL share
+## @param iis.runtime.admission.maximumStep [integer] Maximum slot change per feedback window, capped by the SQL share
+## @param iis.runtime.admission.queueLimit [integer] Maximum owned FIFO waiters per worker
+## @param iis.runtime.admission.intervalSeconds [number] Minimum feedback sample interval
+## @param iis.read.targetLatencyMilliseconds [integer] PID mean admitted read-latency objective in milliseconds
+## @param iis.write.targetLatencyMilliseconds [integer] PID mean admitted write-latency objective in milliseconds
+## @param iisAutoscaling.mode [string] hpa uses native resource scaling; keda renders mutually exclusive ScaledObjects
+## @param monitoring.enabled [boolean] Render IIS ServiceMonitors after Prometheus operator CRDs are available
+
+# Install the pinned operators in their controller release before enabling these resources.
+# Supply the workload image digest through protected environment-specific values.
+workloads:
+  enabled: true
+iis:
+  runtime:
+    admission:
+      mode: pid
+      minimum: 1
+      initial: 2
+      maximumStep: 1
+      queueLimit: 128
+      intervalSeconds: 1
+  read:
+    targetLatencyMilliseconds: 250
+  write:
+    targetLatencyMilliseconds: 500
+iisAutoscaling:
+  mode: keda
+monitoring:
+  enabled: true

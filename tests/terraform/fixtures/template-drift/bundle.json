@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "namespace": "platform-system",
+  "controller_release": "controllers",
+  "manifest_sha256": "6c3af941c3cfdefd5919b472a615234cd74efd8051ec8b17bbc6391590c8b91b",
+  "charts": [
+    {
+      "name": "probes.example.invalid",
+      "directory": "charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc",
+      "suffix": "a7be831f3d88df34feeda074",
+      "manifest_sha256": "6c3af941c3cfdefd5919b472a615234cd74efd8051ec8b17bbc6391590c8b91b"
+    }
+  ],
+  "artifacts": {
+    "charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/Chart.yaml": "2becd66b3bb65b3d19675e9625bbe0466f9154b81d5a7acf71289469a1072ada",
+    "charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/files/crds.yaml": "6c3af941c3cfdefd5919b472a615234cd74efd8051ec8b17bbc6391590c8b91b",
+    "charts/a7be831f3d88df34feeda0740a3cf688932f973805e7e3744874b3bb035e58cc/templates/definitions.yaml": "530f49285646c66119b2a5a9eaf2953ad2c124f64f2862f3bd90a64130df57e5",
+    "files/crds.yaml": "6c3af941c3cfdefd5919b472a615234cd74efd8051ec8b17bbc6391590c8b91b"
+  }
+}

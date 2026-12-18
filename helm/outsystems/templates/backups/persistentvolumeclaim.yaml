@@ -1,0 +1,18 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.sql.enabled .Values.backups.enabled }}
+{{- $backup := .Values.backups }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  namespace: {{ .Values.namespaces.sql }}
+  name: {{ $backup.staging.claimName }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ default .Values.sql.storageClass $backup.staging.storageClass | quote }}
+  resources:
+    requests:
+      storage: {{ $backup.staging.size }}
+{{- end }}

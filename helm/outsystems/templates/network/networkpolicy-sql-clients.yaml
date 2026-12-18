@@ -1,0 +1,36 @@
+{{- include "outsystems.validate" . }}
+{{- if and .Values.workloads.enabled .Values.network.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sql-clients
+  namespace: {{ .Values.namespaces.sql }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sql-writer
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.namespaces.iis }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: iis
+        {{- if .Values.queued.enabled }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.namespaces.iis }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: queued
+        {{- end }}
+        - podSelector:
+            matchLabels:
+              job-name: sql-initialize
+      ports:
+        - protocol: TCP
+          port: 1433
+{{- end }}

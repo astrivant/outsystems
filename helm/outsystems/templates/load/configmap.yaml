@@ -1,0 +1,11 @@
+{{- include "outsystems.validate" . }}
+{{- if .Values.load.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "outsystems.loadName" . }}
+  namespace: {{ .Values.network.generatorNamespace }}
+data:
+  profile.json: |
+    {{- .Files.Get (printf "files/load/%s.json" .Values.load.profile) | nindent 4 }}
+{{- end }}
