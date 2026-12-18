@@ -20,6 +20,10 @@ Independent node groups make each tier's capacity and bottlenecks visible.
   - [4. Recommended tuning](#4-recommended-tuning)
   - [General requirements and acceptance](#general-requirements-and-acceptance)
 - [OutSystems architecture](#outsystems-architecture)
+  - [Live IIS request path](#live-iis-request-path)
+  - [Optional queued Python request path](#optional-queued-python-request-path)
+  - [SDK, load generator, and network path](#sdk-load-generator-and-network-path)
+  - [GKE node pools and workload placement](#gke-node-pools-and-workload-placement)
 - [Python API client](#python-api-client)
 - [Inputs and configuration](#inputs-and-configuration)
 - [Operations](#operations)
@@ -236,6 +240,40 @@ Kafka-backed write admission, Dragonfly reads and durable SQL collectors.
 independent KEDA deployments and Gateway routing. Existing Kafka and Dragonfly
 services, protected role credentials and explicit dependency egress are required.
 See [delivery acceptance](docs/delivery.md) for publication and rollout gates.
+
+The four expanded diagrams below open at full size when selected. The source links under each diagram take you directly to the maintained declarations.
+
+### Live IIS request path
+
+[![Live IIS request path. Click to open the full-size diagram.](docs/architecture/live-iis.png)](docs/architecture/live-iis.svg)
+
+The browser uses the same public HTTPS origin for storefront assets and APIs. In direct mode, the Gateway sends reads to Windows IIS read pods and writes to Windows IIS write pods. Both use the SQL primary by default; IIS reads can use an independently configured readable replica.
+
+[Gateway and route](helm/outsystems/templates/gateway/httproute.yaml#L8-L48) · [Windows IIS placement and SQL routing](helm/outsystems/templates/iis/deployment.yaml#L30-L49) · [SQL writer StatefulSet](helm/outsystems/templates/sql/statefulset.yaml#L3-L13)
+
+### Optional queued Python request path
+
+[![Optional queued Python request path. Click to open the full-size diagram.](docs/architecture/queued-python.png)](docs/architecture/queued-python.svg)
+
+Static assets still come from IIS. With queued traffic enabled, the Gateway sends business reads and receipt lookups to the Linux read API, with Dragonfly for catalog reads and SQL on cache misses. Write admission sends work to Kafka; the collector commits the SQL transaction before acknowledging the Kafka offset.
+
+[Gateway read and write routes](helm/outsystems/templates/gateway/httproute.yaml#L46-L78) · [Queued Deployments](helm/outsystems/templates/queued/deployment.yaml#L1-L36) · [Commit and acknowledgment contract](docs/api.md#L28-L40)
+
+### SDK, load generator, and network path
+
+[![SDK, load generator, and network path. Click to open the full-size diagram.](docs/architecture/client-network.png)](docs/architecture/client-network.svg)
+
+The SDK can run on a laptop or in a Linux load Job. In-cluster load runs on the dedicated generator subnet and exits through its NAT to the external HTTPS hostname, then enters through the public GKE Gateway and HTTPRoute into the workload subnet. IIS or the queued services reach private dependencies; the SDK never connects directly to SQL.
+
+[SDK load guide](pkg/outsystems-client/README.md#traffic-for-load-tests) · [Load Job](helm/outsystems/templates/load/job.yaml#L3-L21) · [Generator subnet assignment](terraform/modules/cluster/main.tf#L115-L119) · [HTTPS listener](helm/outsystems/templates/gateway/gateway.yaml#L10-L21)
+
+### GKE node pools and workload placement
+
+[![GKE node pools and workload placement. Click to open the full-size diagram.](docs/architecture/node-placement.png)](docs/architecture/node-placement.svg)
+
+Terraform defines Linux default and core on-demand pools, paired observability pools, and separate on-demand Windows IIS read and write pools. SQL uses one selected OS, with an optional reader pool. Linux `sql-services` and `load` each have Spot and on-demand pools in the same class; the Helm placement helper matches OS and class, not Spot-first preference. Load alone uses the separate generator subnet.
+
+[Pool catalog](terraform/modules/cluster/files/pools.json#L1-L16) · [SQL OS and reader admission](terraform/modules/cluster/main.tf#L3-L9) · [Node-pool resource and subnet](terraform/modules/cluster/main.tf#L92-L119) · [Helm placement labels and tolerations](helm/outsystems/templates/_helpers.tpl#L1-L16)
 
 ## Python API client
 
