@@ -1,0 +1,5 @@
+apiVersion: v2
+name: o11-app
+description: Opt-in O11 application image for a separate Windows GKE workload
+type: application
+version: 0.1.0

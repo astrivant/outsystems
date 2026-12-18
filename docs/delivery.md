@@ -5,6 +5,7 @@
 
 - [Admission sequence](#admission-sequence)
 - [Publication hold](#publication-hold)
+- [Licensed O11 artifact handoff](#licensed-o11-artifact-handoff)
 - [Pending implementation and live evidence](#pending-implementation-and-live-evidence)
 - [Kubernetes compatibility](#kubernetes-compatibility)
 - [Windows runner readiness](#windows-runner-readiness)
@@ -37,6 +38,53 @@ before federation or uploads. Complete managed signing-generation enrollment,
 artifact signatures and independent verification before removing that hold.
 The protected foundation configuration alone grants the registry route; it carries
 zero signing keys.
+
+## Licensed O11 artifact handoff
+
+**Existing pipeline:** Relay Supply builds its own Windows/IIS image. No O11
+artifact enters that workflow or the existing Helm IIS deployments.
+
+**Windows VM path:** The opt-in [Terraform root](../terraform/projects/outsystems/o11)
+declares four private Windows hosts (LifeTime, one deployment controller and two
+IIS front ends in different zones) and an immutable-tag Docker Artifact Registry.
+It consumes existing project, subnet and state-bucket inputs without changing
+Cloud. It does not install O11, add a load balancer, install SQL, open firewalls or
+grant IAM. Use a separately approved SQL HA endpoint, management path, O11
+license/installation, backups and edge rollout. LifeTime and the target Deployment
+Controller publish to the registered IIS hosts; no image or pod rollout is involved.
+
+**Optional GKE path:** Confirm vendor support for the exact O11 version, license,
+Windows image and GKE topology before starting. O11 must generate the approved
+container bundle. The builder expects a ZIP with the vendor Dockerfile at the
+root; confirm the actual export layout with a licensed fixture before enabling CI.
+Keep the ZIP and any proprietary content out of the public repository and public
+CI. Record the O11 app and release version, source environment, bundle digest,
+review approval and final image digest in a private release record. Use a reviewed
+bundle on an isolated, least-privilege Windows build runner. Do not pass secrets
+as Docker build arguments or embed them in the bundle.
+
+```powershell
+python scripts/o11/build-image.py --bundle app.zip --sha256 APPROVED_SHA256 --image o11-catalog:v123
+```
+
+The builder only builds locally. Validate the image on LTSC 2022 with an
+approved application health path and a real staging database. Sign and
+independently verify the exact registry digest under the existing publication
+policy before admitting it to Helm. Registry publish and GKE pull permissions
+must be approved separately and scoped to this repository; the Relay signing
+hold is unchanged. Apply only from a separately approved deployment workflow:
+
+```sh
+helm upgrade --install catalog helm/o11-app --namespace o11-staging \
+  --set enabled=true --set-string image=REGISTRY/IMAGE@sha256:APPROVED_DIGEST \
+  --set-string readinessPath=/APP_HEALTH --wait --timeout 10m
+```
+
+The chart creates a distinct Deployment and ClusterIP Service on an existing
+Windows IIS pool. It never changes Relay's pods, Service or Gateway. Compare
+previous and new releases against database/schema compatibility before rollback;
+an image rollback does not reverse schema changes. No live licensed build,
+registry publication, traffic cutover, or GKE acceptance is claimed.
 
 ## Pending implementation and live evidence
 

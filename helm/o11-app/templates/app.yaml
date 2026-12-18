@@ -1,0 +1,76 @@
+{{- if .Values.enabled }}
+{{- if not (regexMatch "^[a-z0-9][a-z0-9.:-]*(/[a-z0-9][a-z0-9._-]*)+@sha256:[a-f0-9]{64}$" .Values.image) }}
+{{- fail "o11-app requires an approved registry image pinned by SHA-256 digest" }}
+{{- end }}
+{{- if not (has .Values.nodeClass (list "iis-read" "iis-write")) }}
+{{- fail "nodeClass must be an existing LTSC 2022 IIS pool class" }}
+{{- end }}
+{{- if lt (int .Values.replicas) 1 }}
+{{- fail "replicas must be positive" }}
+{{- end }}
+{{- if not (hasPrefix "/" .Values.readinessPath) }}
+{{- fail "readinessPath must name the licensed app's verified HTTP health endpoint" }}
+{{- end }}
+{{- $name := printf "%s-o11" .Release.Name | trunc 63 | trimSuffix "-" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: {{ .Values.replicas }}
+  progressDeadlineSeconds: 600
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: o11-app
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: o11-app
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/os: windows
+        kubernetes.io/arch: amd64
+        cloud.google.com/gke-windows-os-version: "2022"
+        outsystems.astrivant.com/class: {{ .Values.nodeClass }}
+      tolerations:
+        - key: outsystems.astrivant.com/class
+          operator: Equal
+          value: {{ .Values.nodeClass }}
+          effect: NoSchedule
+      containers:
+        - name: o11-app
+          image: {{ .Values.image | quote }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.httpPort }}
+          readinessProbe:
+            httpGet:
+              port: http
+              path: {{ .Values.readinessPath | quote }}
+          {{- with .Values.runtimeSecret }}
+          envFrom:
+            - secretRef:
+                name: {{ . | quote }}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: o11-app
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - port: 80
+      targetPort: http
+{{- end }}

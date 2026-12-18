@@ -201,6 +201,29 @@ set the backup cadence to meet RPO, then measure restore, application validation
 and traffic cutover against RTO. The [Relay recovery runbook](docs/database-recovery.md)
 exercises SQL backup and restore mechanics only.
 
+#### O11 artifact handoff and infrastructure ownership
+
+The recommended O11 installation and the Relay GKE reference are separate.
+This repository can declare private Windows VMs and a dedicated Artifact Registry
+repository for O11. The licensed O11 installation, environment database, deployment
+configuration and applications are operated separately.
+
+```mermaid
+flowchart LR
+    Studio["Service Studio / LifeTime"] --> Target["Licensed O11 target environment"]
+    Target -->|"Standard VM publishing"| IIS["O11-managed IIS VMs"]
+    Target -->|"Optional container-zone bundle"| Bundle["Reviewed bundle and separately recorded SHA-256"]
+    Bundle --> Build["Native Windows image build"]
+    Build -->|"After separate signing and publication approval"| Registry["O11 Artifact Registry"]
+    Registry -->|"Approved image digest"| Helm["Separate Helm release / Windows GKE pool"]
+    Build -.->|"Not an input to"| Relay["Existing Relay Supply build and release"]
+```
+
+[Terraform O11 root](terraform/projects/outsystems/o11) ·
+[Bundle builder](scripts/o11/build-image.py) ·
+[Separate O11 chart](helm/o11-app) ·
+[Acceptance and ownership](docs/delivery.md#licensed-o11-artifact-handoff)
+
 ### 4. Recommended tuning
 
 | Boundary | Tuning and evidence |
