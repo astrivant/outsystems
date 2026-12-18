@@ -56,10 +56,10 @@ performance and sound operating practices, using Windows Server, IIS, SQL Server
 and OutSystems 11. This design selects **Google Cloud**. Relay Supply supplies the
 small, executable storefront used to test the application and infrastructure boundaries.
 
-| Channel | Daily visits | Average visits/second | Capacity implication |
-| --- | ---: | ---: | --- |
-| B2C shoppers | 500,000 | 5.79 | Catalog browsing, campaign peaks and inventory-consuming orders |
-| B2B retailers | 5,000 | 0.058 | Partner API calls, larger batches, durable retry identities and separate quotas |
+| Channel | Daily visits | Average visits/second | Average seconds between visits | Capacity implication |
+| --- | ---: | ---: | ---: | --- |
+| B2C shoppers | 500,000 | 5.79 | 0.173 | Catalog browsing, campaign peaks and inventory-consuming orders |
+| B2B retailers | 5,000 | 0.058 | 17.28 | Partner API calls, larger batches, durable retry identities and separate quotas |
 
 Visits and backend requests have different units. For daily visits $V$, measured
 backend calls per visit $r$, and peak-to-average factor $p$, size the offered rate as
@@ -69,9 +69,9 @@ logical units/s test workload**; receipt polling and retries add HTTP attempts.
 
 ### 1. Introduction to the OutSystems Platform
 
-OutSystems 11 is a low-code application platform: Service Studio defines apps,
-Platform Server builds and deploys them, Service Center operates each environment,
-and LifeTime coordinates applications and releases across environments. The
+OutSystems 11 is a low-code application platform: [Service Studio](https://success.outsystems.com/documentation/11/getting_started/service_studio_overview/) defines apps,
+[Platform Server](https://success.outsystems.com/documentation/11/setup_outsystems_infrastructure_and_platform/setting_up_outsystems/possible_setups_for_an_outsystems_infrastructure/infrastructure_architecture_and_deployment_options/) builds and deploys them, [Service Center](https://success.outsystems.com/documentation/11/setup_outsystems_infrastructure_and_platform/setting_up_outsystems/configure_your_outsystems_environment/) operates each environment,
+and [LifeTime](https://success.outsystems.com/documentation/11/managing_outsystems_platform_and_application_lifecycle/) coordinates applications and releases across environments. The
 [installation guide](https://success.outsystems.com/documentation/11/setup_outsystems_infrastructure_and_platform/setting_up_outsystems/)
 places Platform Server in each application environment and LifeTime in its own
 management environment. Separate development, quality and production release paths
@@ -119,33 +119,144 @@ spot-capacity options while preserving their availability floor.
 
 ### 3. Blueprint diagram
 
-This is the **recommended licensed O11 topology**. The following architecture
-section shows the **implemented GKE reference** and its deployment paths.
+- [O11 production versus Relay GKE evidence](#o11-production-versus-relay-gke-evidence)
+- [O11 release control](#o11-release-control)
+- [O11 high availability and disaster recovery](#o11-high-availability-and-disaster-recovery)
+
+#### O11 production versus Relay GKE evidence
 
 ```mermaid
-flowchart TB
-    shoppers[B2C shoppers] --> edge[HTTPS load balancing]
-    partners[B2B partner clients] --> edge
-    subgraph serving[Private Windows Server and IIS frontend farms]
-        retail[B2C deployment zone - frontend pair across zones]
-        trade[B2B deployment zone - frontend pair across zones]
+---
+config:
+  theme: base
+  themeVariables:
+    darkMode: false
+    background: "#EAF8F7"
+    primaryColor: "#D3E3F1"
+    primaryTextColor: "#15384A"
+    primaryBorderColor: "#537B91"
+    secondaryColor: "#D3E3F1"
+    secondaryTextColor: "#15384A"
+    tertiaryColor: "#EAF8F7"
+    tertiaryTextColor: "#15384A"
+    clusterBkg: "#EAF8F7"
+    clusterBorder: "#94B8BA"
+    lineColor: "#4D6D7C"
+    textColor: "#15384A"
+    edgeLabelBackground: "#EAF8F7"
+---
+flowchart LR
+    subgraph O11["Recommended: licensed OutSystems 11 on private Compute Engine VMs"]
+        OEdge["HTTPS load balancer"] --> OFarm["B2C and B2B Windows / IIS frontend farms"]
+        OFarm --> ODb["Licensed SQL Server with zonal HA"]
+        ORelease["LifeTime and Deployment Controller"] -.-> OFarm
     end
-    edge --> retail
-    edge --> trade
-    retail --> primary[SQL Server write primary]
-    trade --> primary
-    primary <-->|Synchronous replication and managed failover| secondary[Cross-zone SQL secondary]
-    primary --> archives[Full and log archives - separate recovery storage]
-    archives --> recovery[Regional recovery environment]
-    lifetime[LifeTime - dedicated management environment] -. Release control .-> controller[Deployment Controller - per application environment]
-    controller -. Deploy .-> retail
-    controller -. Deploy .-> trade
+    subgraph Relay["Implemented reference: Relay Supply on GKE"]
+        REdge["External HTTPS Gateway"] --> RFarm["Handwritten Windows / IIS read and write APIs"]
+        RFarm --> RDb["SQL Server fixture: one writer"]
+        REdge --> RQueue["Optional Linux read cache and queued writes"]
+        RQueue --> RDb
+    end
 ```
 
-The design's failure domains are the serving instance, availability zone and region.
-A frontend replacement uses health checks and drain; database promotion uses its
-replication and quorum contract; regional recovery uses verified data and application
-restoration before traffic cutover. These are distinct operating procedures.
+Relay exercises routing, read/write isolation and durable order receipts.
+Its [hosted IIS/SQL acceptance test](tests/e2e/iis/README.md) does not install,
+publish to or fail over licensed O11. Browse the implemented
+[Terraform cluster root](terraform/projects/outsystems/cluster),
+[Helm chart](helm/outsystems/README.md) and
+[delivery acceptance](docs/delivery.md) for code and rollout status.
+
+#### O11 release control
+
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    darkMode: false
+    background: "#EAF8F7"
+    primaryColor: "#D3E3F1"
+    primaryTextColor: "#15384A"
+    primaryBorderColor: "#537B91"
+    secondaryColor: "#D3E3F1"
+    secondaryTextColor: "#15384A"
+    tertiaryColor: "#EAF8F7"
+    tertiaryTextColor: "#15384A"
+    clusterBkg: "#EAF8F7"
+    clusterBorder: "#94B8BA"
+    lineColor: "#4D6D7C"
+    textColor: "#15384A"
+    edgeLabelBackground: "#EAF8F7"
+---
+flowchart LR
+    Life["LifeTime: dedicated management environment"]
+    Life -->|"Promote through Dev and QA to approved production release"| Control["Production Deployment Controller: one active role"]
+    Control -->|"Compile and deploy B2C modules"| Retail["B2C deployment zone: private Windows / IIS app farm"]
+    Control -->|"Compile and deploy B2B modules"| Trade["B2B deployment zone: private Windows / IIS app farm"]
+    Edge["Public HTTPS load balancer"] -->|"Shopper route"| Retail
+    Edge -->|"Authenticated partner route"| Trade
+```
+
+Solid arrows show direction, not a shared ingress path. LifeTime coordinates releases;
+each target environment has its own Deployment Controller. An O11 deployment zone
+selects the frontends that receive a module; a GCP availability zone is a physical
+failure domain. Spread each IIS farm across at least two availability zones and
+point each deployment-zone address to the correct farm. Keep release control off the
+public request path. See [O11 architecture and server roles](https://success.outsystems.com/documentation/11/setup_outsystems_infrastructure_and_platform/setting_up_outsystems/possible_setups_for_an_outsystems_infrastructure/infrastructure_architecture_and_deployment_options/)
+and [deployment-zone routing](https://success.outsystems.com/documentation/11/deploying_apps/selective_deployment_using_deployment_zones/recommended_network_architecture/).
+
+#### O11 high availability and disaster recovery
+
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    darkMode: false
+    background: "#EAF8F7"
+    primaryColor: "#D3E3F1"
+    primaryTextColor: "#15384A"
+    primaryBorderColor: "#537B91"
+    secondaryColor: "#D3E3F1"
+    secondaryTextColor: "#15384A"
+    tertiaryColor: "#EAF8F7"
+    tertiaryTextColor: "#15384A"
+    clusterBkg: "#EAF8F7"
+    clusterBorder: "#94B8BA"
+    lineColor: "#4D6D7C"
+    textColor: "#15384A"
+    edgeLabelBackground: "#EAF8F7"
+---
+flowchart TB
+    subgraph Primary["Primary region: two or more availability zones"]
+        LB["HTTPS load balancer: health checks and drain"] --> A["Zone A: B2C and B2B IIS frontends"]
+        LB --> B["Zone B: B2C and B2B IIS frontends"]
+        A --> Listener["Supported SQL listener / endpoint"]
+        B --> Listener
+        Listener --> SQLA["SQL writer - zone A"]
+        Listener -.->|"After authorized failover"| SQLB["SQL synchronous secondary - zone B"]
+        SQLA -->|"Synchronous replication; quorum governs promotion"| SQLB
+        Ctrl["Active Deployment Controller"] -.->|"Manual recovery and validation"| CtrlR["Recovery host: controller role inactive"]
+    end
+    subgraph Recovery["Separate recovery region"]
+        Vault["Cloud Storage: verified full and log backups"]
+        Target["Restore SQL and O11 environment; validate app traffic"]
+        Cutover["Authorize traffic cutover"]
+        Vault --> Target --> Cutover
+    end
+    SQLA -->|"Export full and transaction-log backups"| Vault
+    Ctrl -.->|"Preserve platform release and configuration recovery inputs"| Target
+```
+
+The load balancer can keep traffic on healthy frontends; a controller outage can block
+new publishing without taking healthy frontends out of service. The controller is
+not an active-active tier: use the [OutSystems manual recovery procedure](https://success.outsystems.com/documentation/11/setup_outsystems_infrastructure_and_platform/designing_outsystems_infrastructures/disaster_recovery_and_high_availability_for_outsystems_platform_servers/).
+Implement the SQL topology only after checking edition, listener compatibility and
+quorum; [Google's SQL Server on Compute Engine design](https://docs.cloud.google.com/architecture/sql-server-alwayson-availability-group-compute-engine)
+covers zonal HA and off-region backup choices. Regional recovery is not automatic:
+set the backup cadence to meet RPO, then measure restore, application validation
+and traffic cutover against RTO. The [Relay recovery runbook](docs/database-recovery.md)
+exercises SQL backup and restore mechanics only.
 
 ### 4. Recommended tuning
 
@@ -184,6 +295,25 @@ download, database restore, application validation and traffic cutover together.
 ## OutSystems architecture
 
 ```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    darkMode: false
+    background: "#EAF8F7"
+    primaryColor: "#D3E3F1"
+    primaryTextColor: "#15384A"
+    primaryBorderColor: "#537B91"
+    secondaryColor: "#D3E3F1"
+    secondaryTextColor: "#15384A"
+    tertiaryColor: "#EAF8F7"
+    tertiaryTextColor: "#15384A"
+    clusterBkg: "#EAF8F7"
+    clusterBorder: "#94B8BA"
+    lineColor: "#4D6D7C"
+    textColor: "#15384A"
+    edgeLabelBackground: "#EAF8F7"
+---
 flowchart LR
     browser[Browser or bounded load] --> edge[Public HTTPS Gateway]
     edge --> read[Windows IIS read tier]
@@ -241,11 +371,50 @@ independent KEDA deployments and Gateway routing. Existing Kafka and Dragonfly
 services, protected role credentials and explicit dependency egress are required.
 See [delivery acceptance](docs/delivery.md) for publication and rollout gates.
 
-The four expanded diagrams below open at full size when selected. The source links under each diagram take you directly to the maintained declarations.
+The diagrams below link to declarations where Mermaid links are supported. Use the plain source links when a renderer disables interactions. The node-placement inventory opens as an SVG.
 
 ### Live IIS request path
 
-[![Live IIS request path. Click to open the full-size diagram.](docs/architecture/live-iis.png)](docs/architecture/live-iis.svg)
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    darkMode: false
+    background: "#EAF8F7"
+    primaryColor: "#D3E3F1"
+    primaryTextColor: "#15384A"
+    primaryBorderColor: "#537B91"
+    secondaryColor: "#D3E3F1"
+    secondaryTextColor: "#15384A"
+    tertiaryColor: "#EAF8F7"
+    tertiaryTextColor: "#15384A"
+    clusterBkg: "#EAF8F7"
+    clusterBorder: "#94B8BA"
+    lineColor: "#4D6D7C"
+    textColor: "#15384A"
+    edgeLabelBackground: "#EAF8F7"
+---
+flowchart LR
+    Browser["Browser"] -->|"HTTPS"| Route["Gateway / HTTPRoute"]
+    subgraph Serving["GKE · workload subnet"]
+        Read["Windows IIS · storefront and reads"]
+        Write["Windows IIS · writes"]
+        Primary["SQL Server · primary"]
+        Reader["SQL Server · optional reader"]
+    end
+    Route -->|"Assets and reads"| Read
+    Route -->|"Orders and stock writes"| Write
+    Read -->|"Default"| Primary
+    Write --> Primary
+    Read -.->|"If configured and ready"| Reader
+    click Browser href "https://github.com/astrivant/outsystems/blob/main/pkg/frontend/vite.config.mjs#L1-L15" "Open vite.config.mjs" _blank
+    click Route href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/gateway/httproute.yaml#L8-L78" "Open httproute.yaml" _blank
+    click Read href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/iis/deployment.yaml#L30-L49" "Open deployment.yaml" _blank
+    click Write href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/iis/deployment.yaml#L30-L49" "Open deployment.yaml" _blank
+    click Primary href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/sql/statefulset.yaml#L3-L13" "Open statefulset.yaml" _blank
+    click Reader href "https://github.com/astrivant/outsystems/blob/main/terraform/modules/cluster/main.tf#L3-L9" "Open main.tf" _blank
+```
 
 The browser uses the same public HTTPS origin for storefront assets and APIs. In direct mode, the Gateway sends reads to Windows IIS read pods and writes to Windows IIS write pods. Both use the SQL primary by default; IIS reads can use an independently configured readable replica.
 
@@ -253,7 +422,47 @@ The browser uses the same public HTTPS origin for storefront assets and APIs. In
 
 ### Optional queued Python request path
 
-[![Optional queued Python request path. Click to open the full-size diagram.](docs/architecture/queued-python.png)](docs/architecture/queued-python.svg)
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    darkMode: false
+    background: "#EAF8F7"
+    primaryColor: "#D3E3F1"
+    primaryTextColor: "#15384A"
+    primaryBorderColor: "#537B91"
+    secondaryColor: "#D3E3F1"
+    secondaryTextColor: "#15384A"
+    tertiaryColor: "#EAF8F7"
+    tertiaryTextColor: "#15384A"
+    clusterBkg: "#EAF8F7"
+    clusterBorder: "#94B8BA"
+    lineColor: "#4D6D7C"
+    textColor: "#15384A"
+    edgeLabelBackground: "#EAF8F7"
+---
+flowchart LR
+    Browser["Browser"] -->|"HTTPS"| Route["Gateway / HTTPRoute"]
+    Route -->|"Static assets"| IIS["Windows IIS"]
+    Route -->|"Catalog and receipts"| Read["Python · read API"]
+    Route -->|"Submit writes"| Write["Python · write admission"]
+    Read -->|"Catalog cache"| Cache["Dragonfly"]
+    Read -->|"Cache miss or receipt lookup"| SQL["SQL Server"]
+    Write -->|"Enqueue"| Kafka["Kafka"]
+    Kafka --> Collector["Python · collector"]
+    Collector -->|"Commit transaction"| SQL
+    Collector -.->|"Acknowledge after commit"| Kafka
+    click Browser href "https://github.com/astrivant/outsystems/blob/main/pkg/frontend/vite.config.mjs#L1-L15" "Open vite.config.mjs" _blank
+    click Route href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/gateway/httproute.yaml#L46-L78" "Open httproute.yaml" _blank
+    click IIS href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/iis/deployment.yaml#L30-L49" "Open deployment.yaml" _blank
+    click Read href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/queued/deployment.yaml#L3-L36" "Open deployment.yaml" _blank
+    click Write href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/queued/deployment.yaml#L3-L36" "Open deployment.yaml" _blank
+    click Cache href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/queued/deployment.yaml#L87-L94" "Open deployment.yaml" _blank
+    click SQL href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/sql/statefulset.yaml#L3-L13" "Open statefulset.yaml" _blank
+    click Kafka href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/queued/deployment.yaml#L63-L73" "Open deployment.yaml" _blank
+    click Collector href "https://github.com/astrivant/outsystems/blob/main/docs/api.md#L28-L40" "Open api.md" _blank
+```
 
 Static assets still come from IIS. With queued traffic enabled, the Gateway sends business reads and receipt lookups to the Linux read API, with Dragonfly for catalog reads and SQL on cache misses. Write admission sends work to Kafka; the collector commits the SQL transaction before acknowledging the Kafka offset.
 
@@ -261,7 +470,52 @@ Static assets still come from IIS. With queued traffic enabled, the Gateway send
 
 ### SDK, load generator, and network path
 
-[![SDK, load generator, and network path. Click to open the full-size diagram.](docs/architecture/client-network.png)](docs/architecture/client-network.svg)
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    darkMode: false
+    background: "#EAF8F7"
+    primaryColor: "#D3E3F1"
+    primaryTextColor: "#15384A"
+    primaryBorderColor: "#537B91"
+    secondaryColor: "#D3E3F1"
+    secondaryTextColor: "#15384A"
+    tertiaryColor: "#EAF8F7"
+    tertiaryTextColor: "#15384A"
+    clusterBkg: "#EAF8F7"
+    clusterBorder: "#94B8BA"
+    lineColor: "#4D6D7C"
+    textColor: "#15384A"
+    edgeLabelBackground: "#EAF8F7"
+---
+flowchart LR
+    Local["External caller · Python SDK"] -->|"DNS and HTTPS"| Edge["Public HTTPS · GKE Gateway"]
+    subgraph Generator["Dedicated generator subnet"]
+        Load["Linux load pool · SDK Job"] --> NAT["Generator NAT"]
+    end
+    NAT -->|"Public HTTPS"| Edge
+    subgraph Workload["Private workload subnet"]
+        IIS["Windows IIS"]
+        Python["Queued Python APIs · optional"]
+        DB["SQL Server"]
+        Queue["Kafka and Dragonfly"]
+    end
+    Edge -->|"Default routes"| IIS
+    Edge -->|"Queued routes if enabled"| Python
+    IIS --> DB
+    Python --> DB
+    Python --> Queue
+    click Local href "https://github.com/astrivant/outsystems/blob/main/pkg/outsystems-client/README.md#traffic-for-load-tests" "Open README.md" _blank
+    click Edge href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/gateway/gateway.yaml#L10-L21" "Open gateway.yaml" _blank
+    click Load href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/load/job.yaml#L3-L21" "Open job.yaml" _blank
+    click NAT href "https://github.com/astrivant/outsystems/blob/main/terraform/README.md#foundation-network-contract" "Open README.md" _blank
+    click IIS href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/iis/deployment.yaml#L30-L49" "Open deployment.yaml" _blank
+    click Python href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/gateway/httproute.yaml#L46-L78" "Open httproute.yaml" _blank
+    click DB href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/sql/statefulset.yaml#L3-L13" "Open statefulset.yaml" _blank
+    click Queue href "https://github.com/astrivant/outsystems/blob/main/helm/outsystems/references/values-queued.yaml" "Open values-queued.yaml" _blank
+```
 
 The SDK can run on a laptop or in a Linux load Job. In-cluster load runs on the dedicated generator subnet and exits through its NAT to the external HTTPS hostname, then enters through the public GKE Gateway and HTTPRoute into the workload subnet. IIS or the queued services reach private dependencies; the SDK never connects directly to SQL.
 
@@ -273,7 +527,7 @@ The SDK can run on a laptop or in a Linux load Job. In-cluster load runs on the 
 
 Terraform defines Linux default and core on-demand pools, paired observability pools, and separate on-demand Windows IIS read and write pools. SQL uses one selected OS, with an optional reader pool. Linux `sql-services` and `load` each have Spot and on-demand pools in the same class; the Helm placement helper matches OS and class, not Spot-first preference. Load alone uses the separate generator subnet.
 
-[Pool catalog](terraform/modules/cluster/files/pools.json#L1-L16) · [SQL OS and reader admission](terraform/modules/cluster/main.tf#L3-L9) · [Node-pool resource and subnet](terraform/modules/cluster/main.tf#L92-L119) · [Helm placement labels and tolerations](helm/outsystems/templates/_helpers.tpl#L1-L16)
+[Pool catalog](terraform/modules/cluster/files/pools.json#L1-L16) · [Figure source](scripts/documentation/plot-node-placement.py) · [SQL OS and reader admission](terraform/modules/cluster/main.tf#L3-L9) · [Node-pool resource and subnet](terraform/modules/cluster/main.tf#L92-L119) · [Helm placement labels and tolerations](helm/outsystems/templates/_helpers.tpl#L1-L16)
 
 ## Python API client
 

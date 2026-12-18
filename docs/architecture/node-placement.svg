@@ -1,75 +1,287 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="990" height="588" viewBox="0 0 990 588" role="img" aria-label="OutSystems GKE node placement"><title>OutSystems GKE node placement</title>
-<rect x="0" y="0" width="990" height="588" rx="0" fill="#F4F8FC"/>
-<rect x="0" y="0" width="990" height="102" rx="0" fill="#10283E"/>
-<text x="32" y="32" fill="#A9E9DE" font-family="system-ui, sans-serif" font-size="11" font-weight="700">RELAY SUPPLY  /  INFRASTRUCTURE REFERENCE</text>
-<text x="32" y="66" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="30" font-weight="700">GKE node placement</text>
-<text x="33" y="87" fill="#E2EDF4" font-family="system-ui, sans-serif" font-size="12" font-weight="400">Terraform creates capacity pools. Helm selectors and tolerations place workloads by role and OS.</text>
-<rect x="30" y="118" width="930" height="125" rx="12" fill="#E6EFF7"/>
-<text x="44" y="138" fill="#476079" font-family="system-ui, sans-serif" font-size="10" font-weight="700">SYSTEM &amp; CONTROLLERS</text>
-<a href="https://github.com/astrivant/outsystems/blob/main/terraform/modules/cluster/files/pools.json" target="_blank"><title>Default pool source</title>
-<rect x="45.0" y="149" width="292.0" height="81" rx="9" fill="#FFFFFF"/>
-<text x="57.0" y="168" fill="#18334B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Default pool</text>
-<text x="57.0" y="186" fill="#476079" font-family="system-ui, sans-serif" font-size="9.5" font-weight="400">Unclassified / system workloads</text>
-<text x="57.0" y="205" fill="#2077A8" font-family="system-ui, sans-serif" font-size="9" font-weight="700">On-demand  |  e2-standard-2  |  1-2 nodes</text>
-</a>
-<a href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/values.yaml" target="_blank"><title>Core pool source</title>
-<rect x="349.0" y="149" width="292.0" height="81" rx="9" fill="#FFFFFF"/>
-<text x="361.0" y="168" fill="#18334B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Core pool</text>
-<text x="361.0" y="186" fill="#476079" font-family="system-ui, sans-serif" font-size="9.5" font-weight="400">Controllers and core add-ons</text>
-<text x="361.0" y="205" fill="#2077A8" font-family="system-ui, sans-serif" font-size="9" font-weight="700">On-demand  |  e2-standard-4  |  1-3 nodes</text>
-</a>
-<a href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/values.yaml" target="_blank"><title>Observability source</title>
-<rect x="653.0" y="149" width="292.0" height="81" rx="9" fill="#FFFFFF"/>
-<text x="665.0" y="168" fill="#18334B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Observability</text>
-<text x="665.0" y="186" fill="#476079" font-family="system-ui, sans-serif" font-size="9.5" font-weight="400">Monitoring workloads</text>
-<text x="665.0" y="205" fill="#147F73" font-family="system-ui, sans-serif" font-size="9" font-weight="700">Spot  |  e2-standard-4  |  0-2 nodes</text>
-<text x="665.0" y="218" fill="#2077A8" font-family="system-ui, sans-serif" font-size="9" font-weight="700">On-demand  |  e2-standard-4  |  0-2 nodes</text>
-</a>
-<rect x="30" y="256" width="930" height="125" rx="12" fill="#E6EFF7"/>
-<text x="44" y="276" fill="#476079" font-family="system-ui, sans-serif" font-size="10" font-weight="700">APPLICATION &amp; DATABASE</text>
-<a href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/iis/deployment.yaml" target="_blank"><title>Windows IIS read source</title>
-<rect x="45.0" y="287" width="216.0" height="81" rx="9" fill="#FFFFFF"/>
-<text x="57.0" y="306" fill="#18334B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Windows IIS read</text>
-<text x="57.0" y="324" fill="#476079" font-family="system-ui, sans-serif" font-size="9.5" font-weight="400">Storefront + catalog read pods</text>
-<text x="57.0" y="343" fill="#2077A8" font-family="system-ui, sans-serif" font-size="9" font-weight="700">On-demand  |  n2-standard-4  |  1-4 nodes</text>
-</a>
-<a href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/iis/deployment.yaml" target="_blank"><title>Windows IIS write source</title>
-<rect x="273.0" y="287" width="216.0" height="81" rx="9" fill="#FFFFFF"/>
-<text x="285.0" y="306" fill="#18334B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Windows IIS write</text>
-<text x="285.0" y="324" fill="#476079" font-family="system-ui, sans-serif" font-size="9.5" font-weight="400">Order / inventory write pods</text>
-<text x="285.0" y="343" fill="#2077A8" font-family="system-ui, sans-serif" font-size="9" font-weight="700">On-demand  |  n2-standard-4  |  1-4 nodes</text>
-</a>
-<a href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/sql/statefulset.yaml" target="_blank"><title>SQL writer source</title>
-<rect x="501.0" y="287" width="216.0" height="81" rx="9" fill="#FFFFFF"/>
-<text x="513.0" y="306" fill="#18334B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">SQL writer</text>
-<text x="513.0" y="324" fill="#476079" font-family="system-ui, sans-serif" font-size="9.5" font-weight="400">One chart-managed SQL primary</text>
-<text x="513.0" y="343" fill="#2077A8" font-family="system-ui, sans-serif" font-size="9" font-weight="700">Linux option  |  n2-standard-4  |  1-2 nodes</text>
-<text x="513.0" y="356" fill="#2077A8" font-family="system-ui, sans-serif" font-size="9" font-weight="700">Windows option  |  n2-standard-4  |  1-2 nodes</text>
-</a>
-<a href="https://github.com/astrivant/outsystems/blob/main/terraform/modules/cluster/files/pools.json" target="_blank"><title>SQL readers  /  optional source</title>
-<rect x="729.0" y="287" width="216.0" height="81" rx="9" fill="#FFFFFF"/>
-<text x="741.0" y="306" fill="#18334B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">SQL readers  /  optional</text>
-<text x="741.0" y="324" fill="#476079" font-family="system-ui, sans-serif" font-size="9.5" font-weight="400">Enable only for configured reader topology</text>
-<text x="741.0" y="343" fill="#2077A8" font-family="system-ui, sans-serif" font-size="9" font-weight="700">Linux option  |  n2-standard-4  |  1-4 nodes</text>
-<text x="741.0" y="356" fill="#2077A8" font-family="system-ui, sans-serif" font-size="9" font-weight="700">Windows option  |  n2-standard-4  |  1-4 nodes</text>
-</a>
-<rect x="30" y="394" width="930" height="125" rx="12" fill="#E6EFF7"/>
-<text x="44" y="414" fill="#476079" font-family="system-ui, sans-serif" font-size="10" font-weight="700">OPTIONAL SERVICES &amp; ISOLATED TRAFFIC</text>
-<a href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/queued/deployment.yaml" target="_blank"><title>SQL services  /  Linux source</title>
-<rect x="45.0" y="425" width="444.0" height="81" rx="9" fill="#FFFFFF"/>
-<text x="57.0" y="444" fill="#18334B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">SQL services  /  Linux</text>
-<text x="57.0" y="462" fill="#476079" font-family="system-ui, sans-serif" font-size="9.5" font-weight="400">Queued read, admission, and collector pods</text>
-<text x="57.0" y="481" fill="#147F73" font-family="system-ui, sans-serif" font-size="9" font-weight="700">Spot  |  e2-standard-2  |  0-3 nodes</text>
-<text x="57.0" y="494" fill="#2077A8" font-family="system-ui, sans-serif" font-size="9" font-weight="700">On-demand  |  e2-standard-2  |  0-3 nodes</text>
-</a>
-<a href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/load/job.yaml" target="_blank"><title>Load pool  /  separate subnet source</title>
-<rect x="501.0" y="425" width="444.0" height="81" rx="9" fill="#FFFFFF"/>
-<text x="513.0" y="444" fill="#18334B" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Load pool  /  separate subnet</text>
-<text x="513.0" y="462" fill="#476079" font-family="system-ui, sans-serif" font-size="9.5" font-weight="400">Load Job in generator namespace</text>
-<text x="513.0" y="481" fill="#147F73" font-family="system-ui, sans-serif" font-size="9" font-weight="700">Spot  |  e2-standard-2  |  0-3 nodes</text>
-<text x="513.0" y="494" fill="#2077A8" font-family="system-ui, sans-serif" font-size="9" font-weight="700">On-demand  |  e2-standard-2  |  0-3 nodes</text>
-</a>
-<text x="33" y="548" fill="#18334B" font-family="system-ui, sans-serif" font-size="10" font-weight="700">Bounds are pool totals, not replicas or per-zone counts. SQL OS options are alternatives, not additive.</text>
-<text x="33" y="565" fill="#476079" font-family="system-ui, sans-serif" font-size="10" font-weight="400">Spot and on-demand pools share a placement class where both are offered. The selector does not enforce Spot-first.</text>
-<text x="33" y="582" fill="#476079" font-family="system-ui, sans-serif" font-size="9" font-weight="400">Click a card to open its source. Catalog defaults may be overridden; this is not live cluster inventory.</text>
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1080pt" height="658.8pt" viewBox="0 0 1080 658.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.8, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 658.8 
+L 1080 658.8 
+L 1080 0 
+L 0 0 
+z
+" style="fill: #edf6f7"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 29.88 109.08 
+L 520.92 109.08 
+Q 526.68 109.08 526.68 114.84 
+L 526.68 190.44 
+Q 526.68 196.2 520.92 196.2 
+L 29.88 196.2 
+Q 24.12 196.2 24.12 190.44 
+L 24.12 114.84 
+Q 24.12 109.08 29.88 109.08 
+z
+" clip-path="url(#pf9fb37dcde)" style="fill: #ffffff; stroke: #bfd3dc; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 559.08 109.08 
+L 1050.12 109.08 
+Q 1055.88 109.08 1055.88 114.84 
+L 1055.88 190.44 
+Q 1055.88 196.2 1050.12 196.2 
+L 559.08 196.2 
+Q 553.32 196.2 553.32 190.44 
+L 553.32 114.84 
+Q 553.32 109.08 559.08 109.08 
+z
+" clip-path="url(#pf9fb37dcde)" style="fill: #ffffff; stroke: #bfd3dc; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 29.88 204.12 
+L 520.92 204.12 
+Q 526.68 204.12 526.68 209.88 
+L 526.68 285.48 
+Q 526.68 291.24 520.92 291.24 
+L 29.88 291.24 
+Q 24.12 291.24 24.12 285.48 
+L 24.12 209.88 
+Q 24.12 204.12 29.88 204.12 
+z
+" clip-path="url(#pf9fb37dcde)" style="fill: #ffffff; stroke: #bfd3dc; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 559.08 204.12 
+L 1050.12 204.12 
+Q 1055.88 204.12 1055.88 209.88 
+L 1055.88 285.48 
+Q 1055.88 291.24 1050.12 291.24 
+L 559.08 291.24 
+Q 553.32 291.24 553.32 285.48 
+L 553.32 209.88 
+Q 553.32 204.12 559.08 204.12 
+z
+" clip-path="url(#pf9fb37dcde)" style="fill: #ffffff; stroke: #bfd3dc; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 29.88 299.16 
+L 520.92 299.16 
+Q 526.68 299.16 526.68 304.92 
+L 526.68 380.52 
+Q 526.68 386.28 520.92 386.28 
+L 29.88 386.28 
+Q 24.12 386.28 24.12 380.52 
+L 24.12 304.92 
+Q 24.12 299.16 29.88 299.16 
+z
+" clip-path="url(#pf9fb37dcde)" style="fill: #ffffff; stroke: #bfd3dc; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 559.08 299.16 
+L 1050.12 299.16 
+Q 1055.88 299.16 1055.88 304.92 
+L 1055.88 380.52 
+Q 1055.88 386.28 1050.12 386.28 
+L 559.08 386.28 
+Q 553.32 386.28 553.32 380.52 
+L 553.32 304.92 
+Q 553.32 299.16 559.08 299.16 
+z
+" clip-path="url(#pf9fb37dcde)" style="fill: #ffffff; stroke: #bfd3dc; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 29.88 394.2 
+L 520.92 394.2 
+Q 526.68 394.2 526.68 399.96 
+L 526.68 475.56 
+Q 526.68 481.32 520.92 481.32 
+L 29.88 481.32 
+Q 24.12 481.32 24.12 475.56 
+L 24.12 399.96 
+Q 24.12 394.2 29.88 394.2 
+z
+" clip-path="url(#pf9fb37dcde)" style="fill: #ffffff; stroke: #bfd3dc; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 559.08 394.2 
+L 1050.12 394.2 
+Q 1055.88 394.2 1055.88 399.96 
+L 1055.88 475.56 
+Q 1055.88 481.32 1050.12 481.32 
+L 559.08 481.32 
+Q 553.32 481.32 553.32 475.56 
+L 553.32 399.96 
+Q 553.32 394.2 559.08 394.2 
+z
+" clip-path="url(#pf9fb37dcde)" style="fill: #ffffff; stroke: #bfd3dc; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 29.88 489.24 
+L 520.92 489.24 
+Q 526.68 489.24 526.68 495 
+L 526.68 570.6 
+Q 526.68 576.36 520.92 576.36 
+L 29.88 576.36 
+Q 24.12 576.36 24.12 570.6 
+L 24.12 495 
+Q 24.12 489.24 29.88 489.24 
+z
+" clip-path="url(#pf9fb37dcde)" style="fill: #ffffff; stroke: #bfd3dc; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 24px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #15384a" x="28.8" y="37.44" transform="rotate(-0 28.8 37.44)">Relay Supply · GKE workload placement</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="28.8" y="64.8" transform="rotate(-0 28.8 64.8)">Terraform pool catalog · Helm OS and role selectors</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="28.8" y="87.84" transform="rotate(-0 28.8 87.84)">Configured eligibility, not live occupancy. Bounds are totals per pool, not per zone.</text>
+   </g>
+   <g id="text_4">
+    <a xlink:href="https://github.com/astrivant/outsystems/blob/main/terraform/modules/cluster/files/pools.json">
+     <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #617498" x="38.16" y="130.32" transform="rotate(-0 38.16 130.32)">default</text>
+    </a>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #15384a" x="38.16" y="152.64" transform="rotate(-0 38.16 152.64)">GKE system and unclassified pods</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="38.16" y="170.64" transform="rotate(-0 38.16 170.64)">linux · on-demand · e2-standard-2 · 1–2 nodes</text>
+   </g>
+   <g id="text_7">
+    <a xlink:href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/values.yaml">
+     <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #617498" x="567.36" y="130.32" transform="rotate(-0 567.36 130.32)">core</text>
+    </a>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #15384a" x="567.36" y="152.64" transform="rotate(-0 567.36 152.64)">Core controllers and add-ons</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="567.36" y="170.64" transform="rotate(-0 567.36 170.64)">linux · on-demand · e2-standard-4 · 1–3 nodes</text>
+   </g>
+   <g id="text_10">
+    <a xlink:href="https://github.com/astrivant/outsystems/blob/main/terraform/modules/cluster/files/pools.json">
+     <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #337e93" x="38.16" y="225.36" transform="rotate(-0 38.16 225.36)">observability</text>
+    </a>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #15384a" x="38.16" y="247.68" transform="rotate(-0 38.16 247.68)">Monitoring workloads</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="38.16" y="265.68" transform="rotate(-0 38.16 265.68)">linux · Spot · e2-standard-4 · 0–2 nodes</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="38.16" y="281.52" transform="rotate(-0 38.16 281.52)">linux · on-demand · e2-standard-4 · 0–2 nodes</text>
+   </g>
+   <g id="text_14">
+    <a xlink:href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/iis/deployment.yaml">
+     <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #617498" x="567.36" y="225.36" transform="rotate(-0 567.36 225.36)">iis-read</text>
+    </a>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #15384a" x="567.36" y="247.68" transform="rotate(-0 567.36 247.68)">Storefront and catalog IIS pods [D]</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="567.36" y="265.68" transform="rotate(-0 567.36 265.68)">windows · on-demand · n2-standard-4 · 1–4 nodes</text>
+   </g>
+   <g id="text_17">
+    <a xlink:href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/iis/deployment.yaml">
+     <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #617498" x="38.16" y="320.4" transform="rotate(-0 38.16 320.4)">iis-write</text>
+    </a>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #15384a" x="38.16" y="342.72" transform="rotate(-0 38.16 342.72)">Orders and inventory IIS pods [D]</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="38.16" y="360.72" transform="rotate(-0 38.16 360.72)">windows · on-demand · n2-standard-4 · 1–4 nodes</text>
+   </g>
+   <g id="text_20">
+    <a xlink:href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/sql/statefulset.yaml">
+     <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #617498" x="567.36" y="320.4" transform="rotate(-0 567.36 320.4)">sql-write</text>
+    </a>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #15384a" x="567.36" y="342.72" transform="rotate(-0 567.36 342.72)">One chart-managed SQL writer [STS]</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="567.36" y="360.72" transform="rotate(-0 567.36 360.72)">linux · on-demand · n2-standard-4 · 1–2 nodes</text>
+   </g>
+   <g id="text_23">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="567.36" y="376.56" transform="rotate(-0 567.36 376.56)">windows · on-demand · n2-standard-4 · 1–2 nodes</text>
+   </g>
+   <g id="text_24">
+    <a xlink:href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/sql/statefulset.yaml">
+     <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #617498" x="38.16" y="415.44" transform="rotate(-0 38.16 415.44)">sql-read</text>
+    </a>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #15384a" x="38.16" y="437.76" transform="rotate(-0 38.16 437.76)">Optional: configured readable replica</text>
+   </g>
+   <g id="text_26">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="38.16" y="455.76" transform="rotate(-0 38.16 455.76)">linux · on-demand · n2-standard-4 · 1–4 nodes</text>
+   </g>
+   <g id="text_27">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="38.16" y="471.6" transform="rotate(-0 38.16 471.6)">windows · on-demand · n2-standard-4 · 1–4 nodes</text>
+   </g>
+   <g id="text_28">
+    <a xlink:href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/queued/deployment.yaml">
+     <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #337e93" x="567.36" y="415.44" transform="rotate(-0 567.36 415.44)">sql-services</text>
+    </a>
+   </g>
+   <g id="text_29">
+    <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #15384a" x="567.36" y="437.76" transform="rotate(-0 567.36 437.76)">Optional: queued read, write and collector [D]</text>
+   </g>
+   <g id="text_30">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="567.36" y="455.76" transform="rotate(-0 567.36 455.76)">linux · Spot · e2-standard-2 · 0–3 nodes</text>
+   </g>
+   <g id="text_31">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="567.36" y="471.6" transform="rotate(-0 567.36 471.6)">linux · on-demand · e2-standard-2 · 0–3 nodes</text>
+   </g>
+   <g id="text_32">
+    <a xlink:href="https://github.com/astrivant/outsystems/blob/main/helm/outsystems/templates/load/job.yaml">
+     <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #337e93" x="38.16" y="510.48" transform="rotate(-0 38.16 510.48)">load</text>
+    </a>
+   </g>
+   <g id="text_33">
+    <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #15384a" x="38.16" y="532.8" transform="rotate(-0 38.16 532.8)">Traffic generator [Job] · dedicated subnet</text>
+   </g>
+   <g id="text_34">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="38.16" y="550.8" transform="rotate(-0 38.16 550.8)">linux · Spot · e2-standard-2 · 0–3 nodes</text>
+   </g>
+   <g id="text_35">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="38.16" y="566.64" transform="rotate(-0 38.16 566.64)">linux · on-demand · e2-standard-2 · 0–3 nodes</text>
+   </g>
+   <g id="text_36">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #15384a" x="28.8" y="601.2" transform="rotate(-0 28.8 601.2)">D Deployment · STS StatefulSet · Job Kubernetes Job</text>
+   </g>
+   <g id="text_37">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="28.8" y="622.08" transform="rotate(-0 28.8 622.08)">Linux and Windows SQL are alternatives. Shared Spot/on-demand labels do not establish preference.</text>
+   </g>
+   <g id="text_38">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start; fill: #496778" x="28.8" y="643.68" transform="rotate(-0 28.8 643.68)">Click a pool-class heading in the SVG to see its declaration or workload template.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pf9fb37dcde">
+   <rect x="0" y="0" width="1080" height="658.8"/>
+  </clipPath>
+ </defs>
 </svg>
