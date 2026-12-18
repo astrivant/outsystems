@@ -1,0 +1,7 @@
+enabled: false
+image: ""
+nodeClass: iis-read
+replicas: 2
+httpPort: 80
+readinessPath: ""
+runtimeSecret: ""
